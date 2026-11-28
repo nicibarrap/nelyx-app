@@ -17,4 +17,7 @@ export const MODULOS: { ruta: string; tituloEsperado: string }[] = [
   { ruta: "/dashboard/clientes", tituloEsperado: "Clientes" },
   { ruta: "/dashboard/proveedores", tituloEsperado: "Proveedores" },
   { ruta: "/dashboard/aprende", tituloEsperado: "Centro de Aprendizaje" },
+  { ruta: "/dashboard/configuracion", tituloEsperado: "Configuración" },
+  // La cuenta sembrada (E2E_EMAIL) es ADMIN — puede entrar acá sin cuenta aparte.
+  { ruta: "/admin/clientes", tituloEsperado: "Clientes NELYX" },
 ]
