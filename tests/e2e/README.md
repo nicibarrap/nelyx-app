@@ -48,6 +48,20 @@ vuelve a fallar dos veces seguidas, revisa el trace
 (`npx playwright show-trace test-results/.../trace.zip`) antes de asumir que
 es "solo flakiness" — podría ser real.
 
+## Nota sobre emojis y `getByText`
+
+`EmojiConsistente` (`components/shared/emoji-consistente.tsx`) reemplaza en
+todo el DOM cada emoji literal por un `<img alt="...">` (vía Twemoji), para
+que se vea igual en todos los sistemas operativos. Por eso `getByText()`
+nunca matchea un string que incluya un emoji: el emoji deja de ser texto en
+el DOM (pasa a ser el `alt` de una imagen) y `getByText()` solo mira
+`textContent`. Si el texto que buscás tiene un emoji, usa
+`getByRole(..., { name: "..." })` en su lugar — el nombre accesible por ARIA
+sí incluye el `alt` de la imagen. Este fue un bug real encontrado en la
+PR #195 (`mi-suscripcion.spec.ts` y `revisar-comprobante.spec.ts`): los
+`getByText()` con un emoji literal nunca encontraban el elemento una vez que
+`EmojiConsistente` ya había corrido — no era flakiness.
+
 ## Agregar un test para un módulo nuevo
 
 1. Si el flujo necesita datos propios (ej. un cliente, una deuda), agrégalos
