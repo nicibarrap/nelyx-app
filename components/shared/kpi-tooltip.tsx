@@ -47,6 +47,15 @@ export function InfoTooltip({ tip, className = "" }: { tip: string; className?: 
     setOffsetX(ajuste)
   }, [])
 
+  // Se posiciona una vez al montar — aunque esté cerrado (opacity-0), el
+  // span ya ocupa su lugar en el layout, y <main> lo recorta en silencio
+  // con overflow-x-hidden si se sale de la pantalla (ver tests/e2e/responsive.spec.ts,
+  // que lo detectó: en una tarjeta de la columna derecha en celular, un
+  // tooltip de 224px centrado en el ícono se salía por la derecha).
+  useEffect(() => {
+    ajustarPosicion()
+  }, [ajustarPosicion])
+
   // En celular no hay "hover" real, así que el tap abre/cierra el tooltip —
   // y como ahí no existe un "mouse leave" que lo cierre solo, un toque o
   // click fuera del ícono lo cierra.
