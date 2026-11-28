@@ -9,13 +9,18 @@ import { MODULOS } from "./modulos"
 // verdad):
 //
 // 1. Scroll horizontal: se revisa el <main> de ContenidoDashboard, no
-//    document.documentElement. El layout del dashboard es
+//    document.documentElement, cuando existe. El layout del dashboard es
 //    "overflow-hidden" de punta a punta a propósito (ver
 //    app/dashboard/layout.tsx) y <main> tiene "overflow-x-hidden" — un
 //    desborde ahí nunca mueve el scroll del documento, solo recorta el
 //    contenido en silencio. scrollWidth del propio <main> sigue
 //    reflejando el ancho real del contenido aunque esté recortado, así
 //    que es el lugar correcto para mirar.
+//    Pantallas sin ese layout (ej. /admin, que no tiene <main> — ver
+//    app/admin/layout.tsx) no tienen ese recorte silencioso para empezar,
+//    así que ahí se cae directo a document.documentElement: un desborde
+//    real en esas pantallas sí mueve el scroll del documento, y es
+//    exactamente lo que ese fallback detecta.
 // 2. Una captura de cada pantalla en cada ancho, subida como artifact de
 //    CI (ver tests.yml) para revisión humana — detecta cosas que un
 //    número no puede, como un texto que se ve pero quedó mal alineado.
@@ -42,9 +47,15 @@ for (const viewport of VIEWPORTS) {
       test(`${ruta} no desborda horizontalmente`, async ({ page }) => {
         await page.goto(ruta)
         const main = page.locator("main").first()
-        await expect(main).toBeVisible()
+        const tieneMain = await main.count() > 0
 
-        const { scrollWidth, clientWidth } = await main.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }))
+        let scrollWidth: number, clientWidth: number
+        if (tieneMain) {
+          await expect(main).toBeVisible()
+          ;({ scrollWidth, clientWidth } = await main.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth })))
+        } else {
+          ;({ scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth })))
+        }
         expect(scrollWidth, `${ruta} en ${viewport.width}px: el contenido es más ancho que la pantalla`).toBeLessThanOrEqual(clientWidth)
 
         const archivo = ruta.replace(/^\//, "").replace(/\//g, "-")
