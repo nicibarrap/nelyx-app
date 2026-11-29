@@ -17,7 +17,7 @@ test("el admin puede revisar y rechazar un comprobante subido por un cliente", a
   await login(page, E2E_EMAIL, E2E_PASSWORD)
   await page.goto("/admin/clientes")
 
-  await page.getByPlaceholder("Buscar cliente...").fill(E2E_CLIENTE_REVISION_NEGOCIO)
+  await page.getByPlaceholder("Buscar cliente o código...").fill(E2E_CLIENTE_REVISION_NEGOCIO)
 
   // El mismo nombre de negocio también aparece en el banner de alertas
   // ("...: pago pendiente") y en la vista de tarjetas de celular (oculta
