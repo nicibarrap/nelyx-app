@@ -27,42 +27,28 @@ test("el admin puede revisar y rechazar un comprobante subido por un cliente", a
   await expect(filaCliente).toBeVisible()
   await filaCliente.click()
 
-  // El panel de detalle del cliente se monta DOS veces a la vez (una para
-  // escritorio, oculta en celular; otra como bottom-sheet de celular,
-  // oculta en escritorio — ver ClientesAdminClient) — ambas con el mismo
-  // contenido, así que cada texto/botón de acá adentro aparece dos veces
-  // en el DOM. La versión de escritorio es la primera en el documento
-  // (viewport de los tests ya es "Desktop Chrome"), de ahí el .first() en
-  // cada locator que sigue.
-  //
   // Ninguno de estos textos incluye el emoji con el que arrancan en el
   // código: EmojiConsistente (components/shared/emoji-consistente.tsx)
   // reemplaza todo emoji renderizado por un <img> (Twemoji) apenas se
   // pinta — getByText mira el texto del nodo, que ya no lo incluye una
   // vez reemplazado, así que buscarlo con el emoji adelante nunca matchea.
-  await expect(page.getByText("El cliente subió un comprobante — pendiente de revisar").first()).toBeVisible()
+  await expect(page.getByText("El cliente subió un comprobante — pendiente de revisar")).toBeVisible()
 
-  await page.getByRole("button", { name: "Revisar comprobante" }).first().click()
+  await page.getByRole("button", { name: "Revisar comprobante" }).click()
 
-  await expect(page.getByText(`Comprobante recibido — ${montoFormateado}`).first()).toBeVisible()
-  await expect(page.getByRole("link", { name: "Ver comprobante" }).first()).toBeVisible()
+  await expect(page.getByText(`Comprobante recibido — ${montoFormateado}`)).toBeVisible()
+  await expect(page.getByRole("link", { name: "Ver comprobante" })).toBeVisible()
 
-  await page.getByRole("button", { name: "Rechazar", exact: true }).first().click()
-  await page.getByPlaceholder("Motivo del rechazo (se le muestra al cliente)").first().fill("Comprobante de prueba E2E — monto no coincide")
-  await page.getByRole("button", { name: "Rechazar", exact: true }).first().click()
+  await page.getByRole("button", { name: "Rechazar", exact: true }).click()
+  await page.getByPlaceholder("Motivo del rechazo (se le muestra al cliente)").fill("Comprobante de prueba E2E — monto no coincide")
+  await page.getByRole("button", { name: "Rechazar", exact: true }).click()
 
   await expect(page.getByText("Comprobante rechazado")).toBeVisible()
 
   // El cobro vuelve a quedar pendiente SIN comprobante en revisión — el
   // panel debería ofrecer "Registrar pago" (no "Revisar comprobante") de
   // nuevo, confirmando que el estado se actualizó de verdad, no solo que
-  // apareció el toast. Se verifica con una espera positiva (no con
-  // ".not.toBeVisible()" sobre el texto viejo): el refresco del Server
-  // Component tarda un instante en llegar tras la Server Action, y
-  // mientras tanto el texto viejo sigue montado en las DOS copias del
-  // panel (ver más arriba) — un locator ambiguo con ".not.toBeVisible()"
-  // lanza un error de "strict mode" de inmediato en vez de esperar a que
-  // se resuelva, a diferencia de ".toBeVisible()" sobre contenido nuevo.
-  await expect(page.getByRole("button", { name: "Registrar pago" }).first()).toBeVisible()
+  // apareció el toast.
+  await expect(page.getByRole("button", { name: "Registrar pago" })).toBeVisible()
   await expect(page.getByText("El cliente subió un comprobante — pendiente de revisar")).not.toBeVisible()
 })

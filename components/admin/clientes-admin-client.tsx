@@ -14,6 +14,7 @@ import { CampoFecha } from "@/components/shared/campo-fecha"
 import { crearPlan, actualizarPlan, cambiarActivoPlan, type PlanDTO } from "@/app/actions/planes-acciones"
 import { actualizarDatosBancarios, type DatosBancariosDTO } from "@/app/actions/datos-bancarios-acciones"
 import { generarLinkWhatsapp, generarLinkGmail } from "@/lib/cobranza"
+import { PanelLateral } from "@/components/shared/panel-lateral"
 
 type Pago = { id: string; fecha: string; monto: number; metodoPago: string; observacion: string | null; estado: string; comprobanteUrl?: string | null; motivoRechazo?: string | null }
 type Cobro = {
@@ -658,35 +659,39 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
   }, [c.pagos, c.historialCobros, c.eventos])
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--c-border)] flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black text-[var(--c-text)] flex-shrink-0"
-            style={{background:"linear-gradient(135deg,#3b82f6,#8b5cf6)"}}>
-            {initials(c.nombre)}
+    <div>
+      {/* Header — sticky: el panel entero scrollea (PanelLateral ya trae su
+          propio overflow-y-auto), mismo patrón que la ficha de Cuentas por
+          cobrar y Deudas. */}
+      <div className="sticky top-0 z-10 bg-[var(--c-card)]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--c-border)]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black text-[var(--c-text)] flex-shrink-0"
+              style={{background:"linear-gradient(135deg,#3b82f6,#8b5cf6)"}}>
+              {initials(c.nombre)}
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[var(--c-text)]">{c.negocio ?? c.nombre}</p>
+              <p className="text-[11px] text-[var(--c-text4)]">{c.email}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-bold text-[var(--c-text)]">{c.negocio ?? c.nombre}</p>
-            <p className="text-[11px] text-[var(--c-text4)]">{c.email}</p>
-          </div>
+          <button onClick={onClose} className="w-7 h-7 rounded-full bg-[var(--c-card2)] text-[var(--c-text4)] text-sm flex items-center justify-center hover:bg-[var(--c-hover)]">✕</button>
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-full bg-[var(--c-card2)] text-[var(--c-text4)] text-sm flex items-center justify-center hover:bg-[var(--c-hover)]">✕</button>
+
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-[var(--c-border)] flex-wrap">
+          <div className="flex gap-2 flex-wrap">
+            <span className={`text-xs px-2.5 py-1 rounded-full border font-semibold ${cfg.cls}`}>{cfg.label}</span>
+            <span className="text-xs px-2.5 py-1 rounded-full border border-[var(--c-border)] text-[var(--c-text3)]">{c.planLabel}</span>
+            <span className={`text-xs px-2.5 py-1 rounded-full border font-semibold ${ACCESO_CFG[c.cuentaAcceso].cls}`}>{ACCESO_CFG[c.cuentaAcceso].label}</span>
+            {c.esPrueba && <span className="text-xs px-2.5 py-1 rounded-full border font-semibold bg-purple-500/10 text-purple-400 border-purple-500/20">🧪 Prueba</span>}
+          </div>
+          <button onClick={() => setShowEditarDatos(!showEditarDatos)} className="text-xs text-sky-400 hover:text-sky-300 whitespace-nowrap">✎ Editar datos</button>
+        </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-[var(--c-border)] flex-shrink-0 flex-wrap">
-        <div className="flex gap-2 flex-wrap">
-          <span className={`text-xs px-2.5 py-1 rounded-full border font-semibold ${cfg.cls}`}>{cfg.label}</span>
-          <span className="text-xs px-2.5 py-1 rounded-full border border-[var(--c-border)] text-[var(--c-text3)]">{c.planLabel}</span>
-          <span className={`text-xs px-2.5 py-1 rounded-full border font-semibold ${ACCESO_CFG[c.cuentaAcceso].cls}`}>{ACCESO_CFG[c.cuentaAcceso].label}</span>
-          {c.esPrueba && <span className="text-xs px-2.5 py-1 rounded-full border font-semibold bg-purple-500/10 text-purple-400 border-purple-500/20">🧪 Prueba</span>}
-        </div>
-        <button onClick={() => setShowEditarDatos(!showEditarDatos)} className="text-xs text-sky-400 hover:text-sky-300 whitespace-nowrap">✎ Editar datos</button>
-      </div>
+      {showEditarDatos && <div className="px-5 pt-3"><FormEditarDatosCliente c={c} onClose={() => setShowEditarDatos(false)} /></div>}
 
-      {showEditarDatos && <div className="px-5 pt-3 flex-shrink-0"><FormEditarDatosCliente c={c} onClose={() => setShowEditarDatos(false)} /></div>}
-
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+      <div className="px-5 py-4 space-y-5">
 
         {/* Suscripción */}
         {c.suscripcionId ? (
@@ -963,8 +968,11 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
         <MetricCard icon="🔄" label="Tasa de renovación" value={`${metricas.tasaRenovacion}%`} sub={metricas.tasaRenovacion >= 80 ? "Excelente" : "A mejorar"} subColor={metricas.tasaRenovacion >= 80 ? "text-emerald-400" : "text-[var(--c-warning)]"} />
       </div>
 
-      {/* Main area */}
-      <div className={`grid gap-4 ${selectedUpdated ? "lg:grid-cols-[1fr_340px]" : "grid-cols-1"}`}>
+      {/* Lista — a lo ancho completo. El detalle ya no se incrusta al lado
+          (columna angosta de 340px en desktop) ni abajo (bottom sheet en
+          celular) — ahora se abre en un panel lateral de 460px que se
+          desliza desde la derecha, mismo patrón que Cuentas por cobrar,
+          Productos y Deudas. */}
         <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden">
           {/* Tabs */}
           <div className="flex items-center gap-1 px-4 pt-3 overflow-x-auto">
@@ -1095,27 +1103,15 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
           )}
         </div>
 
-        {/* Detail panel — desktop: columna lateral */}
+      {/* Ficha del cliente — panel lateral */}
+      <PanelLateral abierto={!!selectedUpdated} onClose={() => setSelected(null)}>
         {selectedUpdated && (
-          <div className="hidden lg:block bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden min-h-[500px]">
-            {/* key remonta el panel al cambiar de cliente — evita que
-                showPago/showEditar/nota queden pegados del cliente anterior
-                (mismo fix que ClientePanel/ProveedorPanel). */}
-            <DetailPanel key={selectedUpdated.id} c={selectedUpdated} planes={planes} onClose={() => setSelected(null)} />
-          </div>
+          // key remonta el panel al cambiar de cliente — evita que
+          // showPago/showEditar/nota queden pegados del cliente anterior
+          // (mismo fix que ClientePanel/ProveedorPanel).
+          <DetailPanel key={selectedUpdated.id} c={selectedUpdated} planes={planes} onClose={() => setSelected(null)} />
         )}
-      </div>
-
-      {/* Detail panel — mobile: bottom sheet */}
-      {selectedUpdated && (
-        <div className="lg:hidden fixed inset-0 z-50 flex items-end">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSelected(null)} />
-          <div className="relative w-full max-h-[88vh] bg-[var(--c-card)] border-t border-[var(--c-border)] rounded-t-3xl overflow-hidden flex flex-col animate-fade-up">
-            <div className="w-10 h-1 rounded-full bg-white/15 mx-auto mt-2.5 mb-1 flex-shrink-0" />
-            <DetailPanel key={selectedUpdated.id} c={selectedUpdated} planes={planes} onClose={() => setSelected(null)} />
-          </div>
-        </div>
-      )}
+      </PanelLateral>
     </div>
   )
 }
