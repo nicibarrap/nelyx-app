@@ -1,14 +1,16 @@
 "use server"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { db } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { Prisma } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { randomBytes } from "crypto"
 import { sumarMeses, DIAS_PRUEBA_GRATUITA, DIAS_GRACIA_PAGO, determinarEstadoAlReactivar, registrarEventoSuscripcion } from "@/lib/suscripciones"
-import { cancelarNotificacionesPorPrefijo } from "@/lib/notificaciones"
+import { cancelarNotificacionesPorPrefijo, notificar } from "@/lib/notificaciones"
 import { formatCLP } from "@/lib/utils"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
+import * as Sentry from "@sentry/nextjs"
 
 async function getAdminSession() {
   const session = await auth()
@@ -298,34 +300,62 @@ export async function confirmarPagoCliente(pagoId: string) {
     await tx.suscripcionNelyxEvento.create({
       data: { suscripcionId: pago.suscripcionId, tipo: "pago_confirmado", detalle: `${formatCLP(Number(pago.monto))} — comprobante confirmado`, adminNombre: session.user.name },
     })
-    return pago.suscripcionId
+    return { suscripcionId: pago.suscripcionId, userId: pago.suscripcion.userId, monto: Number(pago.monto) }
   })
 
   if (!resultado) return
-  await cancelarNotificacionesPorPrefijo(`nelyx:${resultado}:pagopendiente`)
+  await cancelarNotificacionesPorPrefijo(`nelyx:${resultado.suscripcionId}:pagopendiente`)
   revalidatePath("/admin/clientes")
   revalidatePath("/dashboard/configuracion")
+
+  // El aviso de "subí un comprobante" solo avisaba admin→cliente en una
+  // dirección (ver reportarPagoCliente) — sin esto, el cliente se enteraba
+  // de que ya quedó al día recién la próxima vez que entraba por su cuenta.
+  after(() => notificar({
+    userId: resultado.userId,
+    categoria: "renovaciones",
+    prioridad: "media",
+    titulo: "✅ Tu pago fue confirmado",
+    mensaje: `${formatCLP(resultado.monto)} — tu suscripción está al día`,
+    accionUrl: "/dashboard/configuracion",
+    claveUnica: `nelyx:pago:${pagoId}:confirmado`,
+  }).catch(err => Sentry.captureException(err, { extra: { pagoId, etapa: "notificar-pago-confirmado" } })))
 }
 
 export async function rechazarPagoCliente(pagoId: string, motivo: string) {
   const session = await getAdminSession()
-  const pago = await db.pagoNelyx.findUnique({ where: { id: pagoId } })
+  const pago = await db.pagoNelyx.findUnique({ where: { id: pagoId }, include: { suscripcion: true } })
   if (!pago || pago.estado !== "pendiente_confirmacion") return
 
+  const motivoLimpio = motivo.trim() || null
+
   await db.$transaction([
-    db.pagoNelyx.update({ where: { id: pagoId }, data: { estado: "rechazado", motivoRechazo: motivo.trim() || null } }),
+    db.pagoNelyx.update({ where: { id: pagoId }, data: { estado: "rechazado", motivoRechazo: motivoLimpio } }),
     // Se desvincula del cobro (que sigue "pendiente"/"vencido" tal cual
     // estaba) para que el cliente pueda subir un comprobante nuevo —
     // CobroNelyx.pagoId es 1 a 1, así que mientras siga apuntando al
     // rechazado no habría espacio para el siguiente intento.
     db.cobroNelyx.updateMany({ where: { pagoId }, data: { pagoId: null } }),
     db.suscripcionNelyxEvento.create({
-      data: { suscripcionId: pago.suscripcionId, tipo: "pago_rechazado", detalle: motivo.trim() || null, adminNombre: session.user.name },
+      data: { suscripcionId: pago.suscripcionId, tipo: "pago_rechazado", detalle: motivoLimpio, adminNombre: session.user.name },
     }),
   ])
 
   revalidatePath("/admin/clientes")
   revalidatePath("/dashboard/configuracion")
+
+  // Mismo motivo que en confirmarPagoCliente — sin esto, el cliente no
+  // tenía forma de enterarse de que su comprobante fue rechazado hasta la
+  // próxima vez que entrara por su cuenta a "Mi suscripción".
+  after(() => notificar({
+    userId: pago.suscripcion.userId,
+    categoria: "renovaciones",
+    prioridad: "alta",
+    titulo: "❌ Tu comprobante fue rechazado",
+    mensaje: motivoLimpio ?? "Subí un comprobante nuevo desde Mi suscripción",
+    accionUrl: "/dashboard/configuracion",
+    claveUnica: `nelyx:pago:${pagoId}:rechazado`,
+  }).catch(err => Sentry.captureException(err, { extra: { pagoId, etapa: "notificar-pago-rechazado" } })))
 }
 
 export async function crearSuscripcionParaUsuario(userId: string) {
