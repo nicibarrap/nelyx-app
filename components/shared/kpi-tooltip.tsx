@@ -1,5 +1,6 @@
 "use client"
 import { useState, useRef, useCallback, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { Info } from "lucide-react"
 
 const ANCHO_TOOLTIP = 224 // corresponde a w-56
@@ -14,11 +15,28 @@ const MARGEN_PANTALLA = 12 // separación mínima respecto al borde de la ventan
  * antemano en qué columna de la grilla está. Se abre con hover (mouse) o
  * con un tap (pantallas táctiles, donde no existe hover) y se cierra solo
  * al sacar el mouse, tocar fuera, o perder el foco.
+ *
+ * El globo se renderiza con un portal a document.body (posición fija en
+ * coordenadas de pantalla, no relativa al ícono) en vez de vivir dentro de
+ * la tarjeta del KPI. Antes vivía ahí con position:absolute + z-30, y en la
+ * práctica eso no alcanzaba: ".card-hover" transiciona "transform" al
+ * pasar el mouse, y eso crea un contexto de apilamiento nuevo en esa
+ * tarjeta — si una tarjeta vecina (ej. la de abajo en la misma columna)
+ * tiene uno activo, su contenido (ícono, texto) puede terminar pintándose
+ * arriba del globo de esta, aunque tenga z-30, porque ese z-30 solo compite
+ * dentro del contexto de apilamiento que lo contiene, y ese contexto puede
+ * quedar "atrapado" un nivel antes de llegar a compararse con la tarjeta
+ * vecina. document.body no tiene ese problema nunca. Como ahora la posición
+ * es fija en vez de relativa al scroll de <main>, se cierra solo al
+ * scrollear (en vez de quedar pegado en el lugar equivocado).
  */
 export function InfoTooltip({ tip, className = "" }: { tip: string; className?: string }) {
   const [abierto, setAbierto] = useState(false)
-  const [offsetX, setOffsetX] = useState(0)
+  const [montado, setMontado] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0 })
   const wrapRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => setMontado(true), [])
 
   const ajustarPosicion = useCallback(() => {
     const el = wrapRef.current
@@ -36,22 +54,21 @@ export function InfoTooltip({ tip, className = "" }: { tip: string; className?: 
     const limiteIzq = areaContenido ? areaContenido.getBoundingClientRect().left : 0
     const limiteDer = window.innerWidth
 
-    let ajuste = 0
+    let left = centro
     const bordeIzquierdo = centro - mitadTooltip
     const bordeDerecho = centro + mitadTooltip
     if (bordeIzquierdo < limiteIzq + MARGEN_PANTALLA) {
-      ajuste = (limiteIzq + MARGEN_PANTALLA) - bordeIzquierdo
+      left = centro + ((limiteIzq + MARGEN_PANTALLA) - bordeIzquierdo)
     } else if (bordeDerecho > limiteDer - MARGEN_PANTALLA) {
-      ajuste = (limiteDer - MARGEN_PANTALLA) - bordeDerecho
+      left = centro + ((limiteDer - MARGEN_PANTALLA) - bordeDerecho)
     }
-    setOffsetX(ajuste)
+    setPos({ top: rect.bottom + 8, left })
   }, [])
 
-  // Se posiciona una vez al montar — aunque esté cerrado (opacity-0), el
-  // span ya ocupa su lugar en el layout, y <main> lo recorta en silencio
-  // con overflow-x-hidden si se sale de la pantalla (ver tests/e2e/responsive.spec.ts,
-  // que lo detectó: en una tarjeta de la columna derecha en celular, un
-  // tooltip de 224px centrado en el ícono se salía por la derecha).
+  // Se posiciona una vez al montar — aunque esté cerrado (opacity-0), ya
+  // ocupa coordenadas reales, y abrirlo sin haber medido antes mostraría un
+  // primer frame en la posición "ingenua" (centrado en el ícono, sin el
+  // ajuste de borde) antes de corregirse.
   useEffect(() => {
     ajustarPosicion()
   }, [ajustarPosicion])
@@ -72,6 +89,18 @@ export function InfoTooltip({ tip, className = "" }: { tip: string; className?: 
     }
   }, [abierto])
 
+  // Posición fija en coordenadas de pantalla (ver comentario de arriba) —
+  // si el usuario scrollea <main> mientras está abierto, no lo sigue, así
+  // que se cierra solo en vez de quedar flotando en el lugar equivocado.
+  // capture:true porque <main> scrollea de adentro hacia afuera y ese
+  // evento no burbujea.
+  useEffect(() => {
+    if (!abierto) return
+    function alScrollear() { setAbierto(false) }
+    window.addEventListener("scroll", alScrollear, { capture: true, passive: true })
+    return () => window.removeEventListener("scroll", alScrollear, { capture: true } as any)
+  }, [abierto])
+
   return (
     <span ref={wrapRef} className={`relative inline-flex ${className}`}>
       <button
@@ -86,13 +115,16 @@ export function InfoTooltip({ tip, className = "" }: { tip: string; className?: 
       >
         <Info className="w-full h-full" strokeWidth={2} />
       </button>
-      <span
-        role="tooltip"
-        style={{ left: `calc(50% + ${offsetX}px)` }}
-        className={`pointer-events-none absolute -translate-x-1/2 top-full mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-3 text-[11px] font-normal normal-case text-[var(--c-text2)] leading-relaxed z-30 shadow-2xl transition-opacity duration-150 ${abierto ? "opacity-100" : "opacity-0"}`}
-      >
-        {tip}
-      </span>
+      {montado && createPortal(
+        <span
+          role="tooltip"
+          style={{ top: pos.top, left: pos.left }}
+          className={`pointer-events-none fixed -translate-x-1/2 w-56 max-w-[calc(100vw-1.5rem)] bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-3 text-[11px] font-normal normal-case text-[var(--c-text2)] leading-relaxed z-[100] shadow-2xl transition-opacity duration-150 ${abierto ? "opacity-100" : "opacity-0"}`}
+        >
+          {tip}
+        </span>,
+        document.body
+      )}
     </span>
   )
 }
