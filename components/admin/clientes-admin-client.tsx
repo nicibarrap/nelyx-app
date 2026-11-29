@@ -958,12 +958,12 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
 
       <AlertasBanner alertas={alertas} onSelect={seleccionarPorId} />
 
-      {/* Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <MetricCard icon="👥" label="Clientes al día" value={String(metricas.activos)} sub={`${metricas.total} en total`} />
-        <MetricCard icon="🎁" label="En prueba gratuita" value={String(metricas.enPrueba)} />
-        <MetricCard icon="⏰" label="Próximos vencimientos" value={String(metricas.proximosVencer)} sub="En los próximos días" subColor="text-orange-400" />
-        <MetricCard icon="⚠️" label="Pagos pendientes" value={String(metricas.pagosPendientes)} sub={`Total ${formatCLP(metricas.montoPendiente)}`} subColor="text-red-400" />
+      {/* Metrics — antes había 3 tarjetas más (Clientes al día, En prueba
+          gratuita, Próximos vencimientos) que repetían el mismo número que
+          ya muestran las pestañas de la tabla, justo abajo. Quedan solo las
+          3 que no existen en ningún otro lado de esta pantalla. */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <MetricCard icon="⚠️" label="Pendientes y vencidos" value={String(metricas.pagosPendientes)} sub={`Total ${formatCLP(metricas.montoPendiente)}`} subColor="text-red-400" />
         <MetricCard icon="💰" label="MRR" value={formatCLP(metricas.mrr)} sub="Ingreso mensual recurrente" subColor="text-emerald-400" />
         <MetricCard icon="🔄" label="Tasa de renovación" value={`${metricas.tasaRenovacion}%`} sub={metricas.tasaRenovacion >= 80 ? "Excelente" : "A mejorar"} subColor={metricas.tasaRenovacion >= 80 ? "text-emerald-400" : "text-[var(--c-warning)]"} />
       </div>
