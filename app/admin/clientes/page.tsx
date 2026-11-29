@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { ClientesAdminClient } from "@/components/admin/clientes-admin-client"
 import { sincronizarSuscripciones, referenciaCobro } from "@/lib/suscripciones"
 import { obtenerPlanes } from "@/app/actions/planes-acciones"
-import { calcularMetricasClientes } from "@/lib/metricas-clientes"
+import { calcularMetricasClientes, prioridadUrgenciaCliente } from "@/lib/metricas-clientes"
 import { obtenerDatosBancarios } from "@/app/actions/datos-bancarios-acciones"
 
 export const metadata: Metadata = { title: "Clientes NELYX" }
@@ -168,6 +168,10 @@ export default async function ClientesAdminPage() {
       })),
     }
   })
+
+  // Sort estable (garantizado desde ES2019) — dentro de un mismo nivel de
+  // urgencia se mantiene el orden original (más reciente primero).
+  clientes.sort((a, b) => prioridadUrgenciaCliente(a) - prioridadUrgenciaCliente(b))
 
   // ── Métricas ──────────────────────────────────────────────────────
   const metricas = calcularMetricasClientes(clientes)

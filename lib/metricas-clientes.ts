@@ -38,3 +38,19 @@ export function calcularMetricasClientes(clientes: ClienteParaMetricas[]) {
     total: clientes.length,
   }
 }
+
+type ClienteParaOrden = {
+  estado: string
+  cobroPendiente: { pagoPendienteRevision: unknown } | null
+}
+
+// Orden por urgencia en vez de por fecha de alta: lo que necesita acción del
+// admin queda arriba, sin importar cuándo se dio de alta el cliente.
+export function prioridadUrgenciaCliente(c: ClienteParaOrden): number {
+  if (c.cobroPendiente?.pagoPendienteRevision) return 0
+  if (c.estado === "vencido") return 1
+  if (c.estado === "proximo_vencer") return 2
+  if (c.estado === "pendiente") return 3
+  if (c.estado === "prueba_gratuita" || c.estado === "al_dia") return 4
+  return 5 // suspendido, cancelado
+}

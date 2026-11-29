@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { calcularMetricasClientes } from "@/lib/metricas-clientes"
+import { calcularMetricasClientes, prioridadUrgenciaCliente } from "@/lib/metricas-clientes"
 
 function cliente(overrides: Partial<Parameters<typeof calcularMetricasClientes>[0][number]> = {}) {
   return {
@@ -54,5 +54,32 @@ describe("calcularMetricasClientes — cuentas de prueba no tergiversan el diner
     expect(m.mrr).toBe(40000)
     expect(m.montoPendiente).toBe(20000)
     expect(m.pagosPendientes).toBe(2)
+  })
+})
+
+describe("prioridadUrgenciaCliente — ordena por lo que necesita acción del admin, no por fecha de alta", () => {
+  it("un comprobante pendiente de revisar es siempre lo más urgente, incluso sobre un cliente vencido", () => {
+    const conComprobante = { estado: "al_dia", cobroPendiente: { pagoPendienteRevision: { id: "p1" } } }
+    const vencido = { estado: "vencido", cobroPendiente: null }
+    expect(prioridadUrgenciaCliente(conComprobante)).toBeLessThan(prioridadUrgenciaCliente(vencido))
+  })
+
+  it("respeta el orden vencido > próximo a vencer > pendiente > al día/prueba > suspendido/cancelado", () => {
+    const orden = ["vencido", "proximo_vencer", "pendiente", "al_dia", "prueba_gratuita", "suspendido", "cancelado"]
+      .map(estado => prioridadUrgenciaCliente({ estado, cobroPendiente: null }))
+    for (let i = 1; i < orden.length; i++) {
+      expect(orden[i]).toBeGreaterThanOrEqual(orden[i - 1])
+    }
+    // al_dia y prueba_gratuita son igual de urgentes entre sí (ninguno
+    // necesita acción), pero ambos por debajo de pendiente/vencido/próximo.
+    expect(orden[3]).toBe(orden[4])
+  })
+
+  it("suspendido y cancelado quedan al final, por debajo de al día", () => {
+    const alDia = prioridadUrgenciaCliente({ estado: "al_dia", cobroPendiente: null })
+    const suspendido = prioridadUrgenciaCliente({ estado: "suspendido", cobroPendiente: null })
+    const cancelado = prioridadUrgenciaCliente({ estado: "cancelado", cobroPendiente: null })
+    expect(suspendido).toBeGreaterThan(alDia)
+    expect(cancelado).toBeGreaterThan(alDia)
   })
 })
