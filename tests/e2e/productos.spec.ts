@@ -61,8 +61,24 @@ test("ajustar el stock de un producto existente", async ({ page }) => {
 
   // Abre el detalle del producto sembrado por seed.ts (stock inicial: 100) —
   // la fila completa es clickeable (onClick en el <tr>, sin rol de botón),
-  // así que se hace click directo sobre el texto del nombre.
-  await page.getByText(E2E_PRODUCTO_NOMBRE, { exact: false }).first().click()
+  // así que se hace click directo sobre el texto del nombre. La fila
+  // intercala un emoji antes del nombre ({emoji} {nombre}, como texto plano
+  // — no como <img>, a diferencia del patrón de otros módulos), así que no
+  // se puede matchear con exact:true; en su lugar se ancla el final del
+  // texto (vía regex) para no matchear "Producto E2E Wizard <timestamp>"
+  // (el test anterior de este mismo archivo crea uno, y con un match
+  // parcial también calzaba — y como la lista ordena por más nuevo
+  // primero, terminaba agarrando siempre ese producto recién creado en vez
+  // del sembrado).
+  //
+  // Ese mismo regex, SIN acotar a la tabla, también calza con la tarjeta
+  // "Más vendido" de más arriba (muestra el nombre tal cual, sin emoji) en
+  // cuanto el producto sembrado registra alguna venta (ej. después de que
+  // corra venta.spec.ts) — esa tarjeta no es clickeable, así que un
+  // .first() sin acotar termina clickeando ahí y no pasa nada: el bug
+  // original de este archivo, reproducido y confirmado con capturas antes
+  // de este fix. getByRole("table") descarta esa tarjeta de entrada.
+  await page.getByRole("table").getByText(new RegExp(`${E2E_PRODUCTO_NOMBRE}$`)).click()
 
   await page.getByRole("button", { name: "Ajustar stock", exact: true }).click()
 
