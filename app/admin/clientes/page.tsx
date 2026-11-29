@@ -156,7 +156,7 @@ export default async function ClientesAdminPage() {
       historialCobros: (sus?.cobros ?? []).map(c => ({
         id: c.id, plan: c.plan, monto: Number(c.monto),
         fechaEmision: c.fechaEmision.toISOString(), fechaVencimiento: c.fechaVencimiento.toISOString(),
-        estado: c.estado,
+        estado: c.estado, referencia: referenciaCobro(c.id),
       })),
       pagos: (sus?.pagos ?? []).map(p => ({
         id: p.id, fecha: p.fecha.toISOString(), monto: Number(p.monto),
@@ -176,6 +176,14 @@ export default async function ClientesAdminPage() {
   const alertas = clientes.flatMap(c => {
     const items: { tipo: string; mensaje: string; clienteId: string; color: string }[] = []
     const nombreCliente = c.negocio ?? c.nombre
+    // Comprobante ya subido y esperando revisión — la señal más accionable
+    // de todas (nadie más que el admin puede resolverla), así que va
+    // primero sin importar el orden de los clientes (ver el .sort() de
+    // abajo). Antes no generaba ninguna alerta acá, así que un comprobante
+    // nuevo solo se notaba abriendo cliente por cliente.
+    if (c.cobroPendiente?.pagoPendienteRevision) {
+      items.push({ tipo: "comprobante", mensaje: `${nombreCliente}: comprobante nuevo — pendiente de revisar`, clienteId: c.id, color: "violet" })
+    }
     if (c.estado === "prueba_gratuita" && c.fechaFinPrueba) {
       const dias = Math.ceil((new Date(c.fechaFinPrueba).getTime() - hoy.getTime()) / 86400000)
       if (dias >= 0 && dias <= 5) items.push({ tipo: "prueba", mensaje: `${nombreCliente}: la prueba gratuita termina en ${dias}d`, clienteId: c.id, color: "blue" })
@@ -186,6 +194,7 @@ export default async function ClientesAdminPage() {
     if (c.estado === "suspendido") items.push({ tipo: "suspendido", mensaje: `${nombreCliente}: cuenta suspendida`, clienteId: c.id, color: "slate" })
     return items
   })
+  alertas.sort((a, b) => (a.tipo === "comprobante" ? 0 : 1) - (b.tipo === "comprobante" ? 0 : 1))
 
   return <ClientesAdminClient clientes={clientes} metricas={metricas} alertas={alertas} planes={planes} datosBancarios={datosBancarios} />
 }

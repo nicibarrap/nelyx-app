@@ -112,6 +112,7 @@ function AlertasBanner({ alertas, onSelect }: { alertas: Alerta[]; onSelect: (id
   const [open, setOpen] = useState(true)
   if (alertas.length === 0) return null
   const colorCls: Record<string, string> = {
+    violet: "border-violet-500/20 bg-violet-500/5 text-violet-300",
     blue: "border-blue-500/20 bg-blue-500/5 text-blue-300",
     amber: "border-amber-500/20 bg-amber-500/5 text-[var(--c-warning)]",
     red: "border-red-500/20 bg-red-500/5 text-red-300",
@@ -881,7 +882,15 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
     if (filtro !== "todos") list = list.filter(c => c.estado === filtro)
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase()
-      list = list.filter(c => c.nombre.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.negocio?.toLowerCase().includes(q)))
+      list = list.filter(c =>
+        c.nombre.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.negocio?.toLowerCase().includes(q)) ||
+        // Código de referencia (el que ve el cliente en "Mi suscripción" y
+        // puede usar como glosa al transferir) — se busca tanto en el cobro
+        // pendiente actual como en los ya resueltos, por si transfiere tarde
+        // referenciando uno viejo.
+        c.cobroPendiente?.referencia?.toLowerCase().includes(q) ||
+        c.historialCobros.some(h => h.referencia?.toLowerCase().includes(q))
+      )
     }
     return list
   }, [clientes, filtro, busqueda])
@@ -922,7 +931,7 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
           </div>
           <div className="flex gap-2 flex-wrap">
             <div className="relative">
-              <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar cliente..."
+              <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar cliente o código..."
                 className="h-9 pl-8 pr-4 w-full sm:w-48 bg-[var(--c-card)] border border-[var(--c-border)] rounded-xl text-sm text-[var(--c-text)] outline-none focus:border-sky-500 placeholder:text-[var(--c-text4)]" />
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--c-text4)] text-sm">🔍</span>
             </div>
@@ -1004,6 +1013,12 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                         <div className="flex items-center gap-1.5">
                           <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${cfg.cls}`}>{cfg.label}</span>
                           {c.esPrueba && <span className="px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap bg-purple-500/10 text-purple-400 border-purple-500/20">🧪</span>}
+                          {c.cobroPendiente?.pagoPendienteRevision && (
+                            <span title="Comprobante pendiente de revisar"
+                              className="px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap bg-violet-500/10 text-violet-400 border-violet-500/20">
+                              📎 {c.cobroPendiente.referencia?.replace(/^NLX-/, "")}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -1056,6 +1071,9 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {c.esPrueba && <span className="px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap bg-purple-500/10 text-purple-400 border-purple-500/20">🧪</span>}
+                      {c.cobroPendiente?.pagoPendienteRevision && (
+                        <span className="px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap bg-violet-500/10 text-violet-400 border-violet-500/20">📎</span>
+                      )}
                       <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${cfg.cls}`}>{cfg.label}</span>
                     </div>
                   </div>
