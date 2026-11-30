@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import { CONCEPTOS_APRENDE, CATEGORIAS_APRENDE } from "@/lib/conceptos-aprende"
+import { VIDEOS_APRENDE, CATEGORIAS_VIDEOS_APRENDE, type VideoAprende } from "@/lib/videos-aprende"
 
 type Concepto = typeof CONCEPTOS_APRENDE[number]
 
@@ -129,13 +130,58 @@ function PanelDetalle({ c, mostrarHeader = true, anterior, siguiente, onIr }: {
   )
 }
 
+function TarjetaVideo({ video }: { video: VideoAprende }) {
+  const [reproduciendo, setReproduciendo] = useState(false)
+
+  return (
+    <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden">
+      <div className="relative aspect-video bg-black">
+        {reproduciendo ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1`}
+            title={video.titulo}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 w-full h-full"
+          />
+        ) : (
+          <button type="button" onClick={() => setReproduciendo(true)}
+            className="absolute inset-0 w-full h-full group"
+            aria-label={`Reproducir: ${video.titulo}`}>
+            <img src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`} alt=""
+              className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/35 transition-all flex items-center justify-center">
+              <div className="w-14 h-14 rounded-full bg-sky-500 group-hover:bg-sky-400 flex items-center justify-center shadow-lg transition-all">
+                <span className="text-white text-xl ml-1">▶</span>
+              </div>
+            </div>
+          </button>
+        )}
+      </div>
+      <div className="p-4">
+        <p className="text-sm font-bold text-[var(--c-text)]">{video.titulo}</p>
+        <p className="text-xs text-[var(--c-text3)] mt-1 leading-relaxed">{video.descripcion}</p>
+      </div>
+    </div>
+  )
+}
+
+function agruparVideosPorCategoria(videos: readonly VideoAprende[]) {
+  return CATEGORIAS_VIDEOS_APRENDE.map(categoria => ({
+    categoria,
+    items: videos.filter(v => v.categoria === categoria),
+  })).filter(g => g.items.length > 0)
+}
+
 export function AprendeClient() {
+  const [vista, setVista] = useState<"conceptos" | "videos">("conceptos")
   const [seleccionado, setSeleccionado] = useState<string>(CONCEPTOS_APRENDE[0].titulo)
   const indiceActivo = CONCEPTOS_APRENDE.findIndex(c => c.titulo === seleccionado)
   const conceptoActivo = CONCEPTOS_APRENDE[indiceActivo]
   const anterior = indiceActivo > 0 ? CONCEPTOS_APRENDE[indiceActivo - 1] : null
   const siguiente = indiceActivo < CONCEPTOS_APRENDE.length - 1 ? CONCEPTOS_APRENDE[indiceActivo + 1] : null
   const grupos = agruparPorCategoria(CONCEPTOS_APRENDE)
+  const gruposVideos = agruparVideosPorCategoria(VIDEOS_APRENDE)
 
   return (
     <div className="space-y-6 animate-fade-up">
@@ -146,11 +192,27 @@ export function AprendeClient() {
           <p className="text-sm text-[var(--c-text3)] mt-0.5">Conceptos financieros explicados simple para emprendedores reales</p>
         </div>
         <div className="flex items-center gap-2 bg-sky-500/10 border border-sky-500/20 rounded-xl px-4 py-2.5">
-          <span>📚</span>
-          <span className="text-xs font-semibold text-sky-400">{CONCEPTOS_APRENDE.length} conceptos explicados</span>
+          <span>{vista === "conceptos" ? "📚" : "🎬"}</span>
+          <span className="text-xs font-semibold text-sky-400">
+            {vista === "conceptos" ? `${CONCEPTOS_APRENDE.length} conceptos explicados` : `${VIDEOS_APRENDE.length} video${VIDEOS_APRENDE.length === 1 ? "" : "s"} tutorial${VIDEOS_APRENDE.length === 1 ? "" : "es"}`}
+          </span>
         </div>
       </div>
 
+      {/* Selector de pestaña */}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setVista("conceptos")}
+          className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${vista === "conceptos" ? "bg-sky-500 text-white" : "bg-[var(--c-card2)] text-[var(--c-text2)] hover:text-[var(--c-text)]"}`}>
+          📚 Conceptos
+        </button>
+        <button type="button" onClick={() => setVista("videos")}
+          className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${vista === "videos" ? "bg-sky-500 text-white" : "bg-[var(--c-card2)] text-[var(--c-text2)] hover:text-[var(--c-text)]"}`}>
+          🎬 Videos tutoriales
+        </button>
+      </div>
+
+      {vista === "conceptos" && (
+      <>
       {/* Intro card */}
       <div className="bg-gradient-to-r from-sky-500/10 to-violet-500/10 border border-sky-500/20 rounded-2xl p-5">
         <p className="text-sm font-semibold text-[var(--c-text)] mb-1">💡 ¿Por qué aprender finanzas?</p>
@@ -217,6 +279,25 @@ export function AprendeClient() {
           </div>
         ))}
       </div>
+      </>
+      )}
+
+      {vista === "videos" && (
+        <div className="space-y-6">
+          {gruposVideos.length === 0 ? (
+            <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-8 text-center">
+              <p className="text-sm text-[var(--c-text3)]">Todavía no hay videos tutoriales — vuelve pronto.</p>
+            </div>
+          ) : gruposVideos.map(g => (
+            <div key={g.categoria} className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--c-text4)] px-1">{g.categoria}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {g.items.map(v => <TarjetaVideo key={v.youtubeId} video={v} />)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
