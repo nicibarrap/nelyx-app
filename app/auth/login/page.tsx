@@ -134,7 +134,7 @@ export default function LoginPage() {
           </div>
 
           {/* Mini Dashboard */}
-          <div className="mt-4 flex-1 animate-fade-up" style={{animationDelay:"240ms",animationFillMode:"backwards"}}>
+          <div className="mt-4 flex-1 flex flex-col justify-center animate-fade-up" style={{animationDelay:"240ms",animationFillMode:"backwards"}}>
             <MiniDashboard/>
           </div>
 
