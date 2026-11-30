@@ -630,7 +630,8 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           "se movía" al hacer scroll, aunque el CSS técnicamente funcionara).
           Con paneles de altura fija, ninguno de los dos se mueve nunca: solo
           scrollea el contenido DENTRO de cada uno, si no entra completo. */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start lg:flex-1 lg:min-h-0 lg:grid-rows-1">
+      <div className="lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:justify-center">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:max-h-full lg:grid-rows-1">
         <div className="lg:col-span-2 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
 
       {/* Productos */}
@@ -1021,6 +1022,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
       </div>
 
         </div>
+      </div>
       </div>
     </div>
 
