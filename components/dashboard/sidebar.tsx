@@ -309,10 +309,11 @@ export function Sidebar({ userRole, modulosPermitidos, esEmpleado }: { userRole:
           sola al sacar el mouse de ahí (o al navegar, o clickeando el velo). */}
       {collapsed && hoverExpanded && (
         <>
-          <div className="hidden md:block fixed inset-0 bg-black/30 z-40" onClick={() => setHoverExpanded(false)} />
+          <div className="hidden md:block fixed inset-0 bg-black/30 z-40 animate-fade-in" onClick={() => setHoverExpanded(false)} />
           <aside
             onMouseLeave={() => setHoverExpanded(false)}
-            className="hidden md:flex fixed left-0 top-0 bottom-0 w-60 bg-[var(--c-sidebar)] border-r border-[var(--c-border2)] flex-col z-50 shadow-2xl"
+            className="hidden md:flex fixed left-0 top-0 bottom-0 w-60 bg-[var(--c-sidebar)] border-r border-[var(--c-border2)] flex-col z-50 shadow-2xl animate-scale-in"
+            style={{transformOrigin:"left center"}}
           >
             <SidebarContent forceExpanded />
           </aside>
