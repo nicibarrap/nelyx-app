@@ -1,5 +1,5 @@
 "use client"
-import { useState, useTransition } from "react"
+import { useState, useTransition, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { abrirCaja, cerrarCaja } from "@/app/actions/caja-acciones"
@@ -26,7 +26,7 @@ interface VentaPorMetodoDTO { metodo: string; monto: number }
 interface OtraCajaAbiertaDTO { id: string; nombre: string | null; abiertoPorNombre: string | null; montoApertura: number; fechaApertura: string; montoEsperadoAhora: number }
 
 interface Props {
-  actual: { abierta: CierreCajaDTO | null; montoEsperadoAhora: number | null; ventasPorMetodo: VentaPorMetodoDTO[]; gastosPorMetodo: VentaPorMetodoDTO[]; otrasAbiertas: OtraCajaAbiertaDTO[]; puedeEscribir: boolean }
+  actual: { abierta: CierreCajaDTO | null; montoEsperadoAhora: number | null; ventasPorMetodo: VentaPorMetodoDTO[]; gastosPorMetodo: VentaPorMetodoDTO[]; otrasAbiertas: OtraCajaAbiertaDTO[]; puedeEscribir: boolean; nombreSugerido: string | null }
   historialInicial: CierreCajaDTO[]
 }
 
@@ -112,7 +112,7 @@ export function CajaClient({ actual, historialInicial }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [montoAperturaDisplay, setMontoAperturaDisplay] = useState("")
-  const [nombreCaja, setNombreCaja] = useState("")
+  const [nombreCaja, setNombreCaja] = useState(actual.nombreSugerido ?? "")
   const [montoContadoDisplay, setMontoContadoDisplay] = useState("")
   const [observacion, setObservacion] = useState("")
   const [mostrarCierre, setMostrarCierre] = useState(false)
@@ -128,6 +128,18 @@ export function CajaClient({ actual, historialInicial }: Props) {
   // del primer render, porque React solo usa el valor inicial de useState
   // una vez, no en cada vez que cambian las props.
   const historial = historialInicial
+
+  // handleAbrir deja nombreCaja en "" al abrir con éxito — cuando esta
+  // misma caja se cierra más tarde y vuelve a aparecer el formulario de
+  // apertura, el servidor ya trae una sugerencia nueva (ver
+  // obtenerCajaActual), pero el useState de arriba solo toma su valor
+  // inicial una vez, no en cada actualización de `actual`. Este efecto
+  // repone la sugerencia SOLO si el campo sigue vacío — si la persona ya
+  // escribió algo propio, no se lo pisa.
+  useEffect(() => {
+    if (!abierta && !nombreCaja) setNombreCaja(actual.nombreSugerido ?? "")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actual.nombreSugerido, abierta])
 
   function handleAbrir(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

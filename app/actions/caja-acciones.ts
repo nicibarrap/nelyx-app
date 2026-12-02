@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { tieneAcceso, esSoloLectura } from "@/lib/permisos"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
-import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo, METODO_PAGO_EFECTIVO, type VentaPorMetodo, type MovimientoConMetodo } from "@/lib/caja"
+import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo, sugerirNombreCaja, METODO_PAGO_EFECTIVO, type VentaPorMetodo, type MovimientoConMetodo } from "@/lib/caja"
 import { formatCLP } from "@/lib/utils"
 
 async function getSession() {
@@ -124,7 +124,7 @@ export async function obtenerCajaActual() {
   const session = await getSession()
   const tieneModulo = tieneAcceso(session.user.modulosPermitidos, "caja")
   const puedeEscribir = tieneModulo && !esSoloLectura(session.user.modulosPermitidos, "caja")
-  const vacio = { abierta: null, montoEsperadoAhora: null, ventasPorMetodo: [] as VentaPorMetodo[], gastosPorMetodo: [] as VentaPorMetodo[], otrasAbiertas: [] as OtraCajaAbiertaDTO[], puedeEscribir }
+  const vacio = { abierta: null, montoEsperadoAhora: null, ventasPorMetodo: [] as VentaPorMetodo[], gastosPorMetodo: [] as VentaPorMetodo[], otrasAbiertas: [] as OtraCajaAbiertaDTO[], puedeEscribir, nombreSugerido: null as string | null }
   if (!tieneModulo) return vacio
 
   const operador = operadorDe(session)
@@ -161,13 +161,26 @@ export async function obtenerCajaActual() {
     calcularMontoEsperado(Number(c.montoApertura), (movsPorCaja.get(c.id) ?? []).filter(m => m.metodoPago === METODO_PAGO_EFECTIVO))
 
   const otrasAbiertas = session.user.esEmpleado ? [] : todasAbiertas.filter(c => c.id !== abierta?.id).map(c => serializeOtraAbierta(c, esperadoDe(c)))
-  if (!abierta) return { ...vacio, otrasAbiertas }
+  if (!abierta) {
+    const ultima = await db.cierreCaja.findFirst({
+      where: { userId: session.user.id, empleadoId: operador, nombre: { not: null } },
+      orderBy: { fechaApertura: "desc" },
+      select: { nombre: true },
+    })
+    // Para la sugerencia se mira TODAS las cajas abiertas de la cuenta
+    // (no solo "otrasAbiertas", que un empleado nunca ve) — el nombre no es
+    // un dato sensible como el monto, así que no hay problema en evitar
+    // que a Ana se le sugiera "Caja 1" si el dueño ya abrió una con ese
+    // nombre, aunque ella no tenga visión de conjunto de las demás cajas.
+    const nombreSugerido = sugerirNombreCaja(ultima?.nombre ?? null, todasAbiertas.map(c => c.nombre))
+    return { ...vacio, otrasAbiertas, nombreSugerido }
+  }
 
   const movsParsed = movsPorCaja.get(abierta.id) ?? []
   const montoEsperadoAhora = esperadoDe(abierta)
   const ventasPorMetodo = agruparVentasPorMetodo(movsParsed)
   const gastosPorMetodo = agruparGastosPorMetodo(movsParsed)
-  return { abierta: serializeCierre(abierta), montoEsperadoAhora, ventasPorMetodo, gastosPorMetodo, otrasAbiertas, puedeEscribir }
+  return { abierta: serializeCierre(abierta), montoEsperadoAhora, ventasPorMetodo, gastosPorMetodo, otrasAbiertas, puedeEscribir, nombreSugerido: null as string | null }
 }
 
 // Las dos acciones devuelven { error } en vez de lanzar un Error para los
