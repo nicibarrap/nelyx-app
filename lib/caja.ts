@@ -40,6 +40,27 @@ export function calcularDiferencia(montoContado: number, montoEsperado: number):
 export interface MovimientoConMetodo extends MovimientoParaCaja { metodoPago: string | null }
 export interface VentaPorMetodo { metodo: string; monto: number }
 
+/** Qué nombre proponer al abrir una caja nueva, para no obligar a
+ * escribirlo siempre a mano (ver CierreCaja.nombre en el schema). En
+ * orden:
+ *  1. El último nombre que ESTE MISMO operador (dueño o empleado puntual)
+ *     le puso a alguna caja suya anterior — lo más probable es que repita
+ *     el mismo rótulo turno tras turno (ej. siempre "Mostrador").
+ *  2. Si nunca le puso nombre a ninguna, "Caja N": el próximo número libre
+ *     después del más alto entre las demás cajas abiertas ahora mismo (si
+ *     ninguna sigue el patrón "Caja N", simplemente la cantidad de otras
+ *     abiertas + 1) — así, en una feria con varios puestos, cada uno
+ *     abriendo la suya ve un número distinto sin tener que coordinarse. */
+export function sugerirNombreCaja(ultimoNombreDelOperador: string | null, nombresOtrasAbiertas: (string | null)[]): string {
+  if (ultimoNombreDelOperador) return ultimoNombreDelOperador
+  const numeros = nombresOtrasAbiertas
+    .map(n => n?.match(/^Caja (\d+)$/i)?.[1])
+    .filter((n): n is string => !!n)
+    .map(Number)
+  const siguiente = numeros.length > 0 ? Math.max(...numeros) + 1 : nombresOtrasAbiertas.length + 1
+  return `Caja ${siguiente}`
+}
+
 /** Lo vendido durante el turno, agrupado por método de pago — a diferencia
  * de calcularMontoEsperado, acá entra CUALQUIER método (tarjeta,
  * transferencia, etc.), no solo efectivo: es puramente informativo, para

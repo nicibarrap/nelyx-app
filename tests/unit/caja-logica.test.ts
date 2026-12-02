@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo } from "@/lib/caja"
+import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo, sugerirNombreCaja } from "@/lib/caja"
 
 describe("calcularMontoEsperado", () => {
   it("sin movimientos, el esperado es exactamente el monto de apertura", () => {
@@ -127,5 +127,27 @@ describe("formatearVentasPorMetodo", () => {
       formatearMonto
     )
     expect(texto).toBe("Efectivo $5000 · Débito $12000")
+  })
+})
+
+describe("sugerirNombreCaja", () => {
+  it("si el operador ya usó un nombre antes, lo vuelve a sugerir tal cual", () => {
+    expect(sugerirNombreCaja("Mostrador", ["Caja 1"])).toBe("Mostrador")
+  })
+
+  it("sin nombre previo y sin otras cajas abiertas, sugiere \"Caja 1\"", () => {
+    expect(sugerirNombreCaja(null, [])).toBe("Caja 1")
+  })
+
+  it("sin nombre previo, sugiere el siguiente número después del más alto ya usado", () => {
+    expect(sugerirNombreCaja(null, ["Caja 1", "Caja 3"])).toBe("Caja 4")
+  })
+
+  it("sin nombre previo y las otras abiertas no siguen el patrón \"Caja N\", cuenta cuántas hay", () => {
+    expect(sugerirNombreCaja(null, ["Mostrador", "Caja feria"])).toBe("Caja 3")
+  })
+
+  it("ignora nombres null al buscar el patrón \"Caja N\"", () => {
+    expect(sugerirNombreCaja(null, [null, "Caja 2", null])).toBe("Caja 3")
   })
 })

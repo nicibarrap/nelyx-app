@@ -53,6 +53,35 @@ describe("obtenerCajaActual — sin caja abierta", () => {
   })
 })
 
+describe("obtenerCajaActual — nombreSugerido", () => {
+  it("sin ninguna caja previa ni otras abiertas, sugiere \"Caja 1\"", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    const actual = await obtenerCajaActual()
+    expect(actual.nombreSugerido).toBe("Caja 1")
+  })
+
+  it("si el dueño ya le puso nombre a una caja anterior, se lo vuelve a sugerir", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await abrirCaja(10000, "Mostrador")
+    await cerrarCaja(10000)
+
+    const actual = await obtenerCajaActual()
+    expect(actual.nombreSugerido).toBe("Mostrador")
+  })
+
+  it("sin nombre propio previo, pero con otra caja \"Caja 1\" abierta, sugiere \"Caja 2\"", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await abrirCaja(10000, "Caja 1")
+
+    await comoEmpleado(dueno.id, "Ana", ["caja"])
+    const actual = await obtenerCajaActual()
+    expect(actual.nombreSugerido).toBe("Caja 2")
+  })
+})
+
 describe("abrirCaja", () => {
   it("crea una caja abierta con el monto de apertura indicado, sin empleado atribuido para el dueño", async () => {
     const dueno = await crearDueno()
