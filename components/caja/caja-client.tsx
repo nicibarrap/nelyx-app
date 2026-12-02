@@ -8,6 +8,7 @@ import { formatCLP } from "@/lib/utils"
 interface CierreCajaDTO {
   id: string
   montoApertura: number
+  nombre: string | null
   abiertoPorNombre: string | null
   fechaApertura: string
   montoEsperado: number | null
@@ -22,7 +23,7 @@ interface CierreCajaDTO {
 
 interface VentaPorMetodoDTO { metodo: string; monto: number }
 
-interface OtraCajaAbiertaDTO { id: string; abiertoPorNombre: string | null; montoApertura: number; fechaApertura: string }
+interface OtraCajaAbiertaDTO { id: string; nombre: string | null; abiertoPorNombre: string | null; montoApertura: number; fechaApertura: string; montoEsperadoAhora: number }
 
 interface Props {
   actual: { abierta: CierreCajaDTO | null; montoEsperadoAhora: number | null; ventasPorMetodo: VentaPorMetodoDTO[]; gastosPorMetodo: VentaPorMetodoDTO[]; otrasAbiertas: OtraCajaAbiertaDTO[]; puedeEscribir: boolean }
@@ -111,6 +112,7 @@ export function CajaClient({ actual, historialInicial }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [montoAperturaDisplay, setMontoAperturaDisplay] = useState("")
+  const [nombreCaja, setNombreCaja] = useState("")
   const [montoContadoDisplay, setMontoContadoDisplay] = useState("")
   const [observacion, setObservacion] = useState("")
   const [mostrarCierre, setMostrarCierre] = useState(false)
@@ -132,10 +134,10 @@ export function CajaClient({ actual, historialInicial }: Props) {
     const monto = Number(montoAperturaDisplay.replace(/\./g, "")) || 0
     startTransition(async () => {
       try {
-        const resultado = await abrirCaja(monto)
+        const resultado = await abrirCaja(monto, nombreCaja || undefined)
         if (resultado?.error) { toast.error(resultado.error); return }
         toast.success("Caja abierta")
-        setMontoAperturaDisplay("")
+        setMontoAperturaDisplay(""); setNombreCaja("")
         router.refresh()
       } catch (err: any) {
         toast.error(err?.message ?? "No se pudo abrir la caja")
@@ -184,6 +186,10 @@ export function CajaClient({ actual, historialInicial }: Props) {
           {puedeEscribir ? (
             <form onSubmit={handleAbrir} className="space-y-3">
               <div>
+                <label className="text-xs text-[var(--c-text2)] block mb-1.5">Nombre de esta caja (opcional)</label>
+                <input value={nombreCaja} onChange={e => setNombreCaja(e.target.value)} placeholder="Ej: Caja 1, Mostrador" className={inp} />
+              </div>
+              <div>
                 <label className="text-xs text-[var(--c-text2)] block mb-1.5">Efectivo inicial ($) *</label>
                 <input type="text" inputMode="numeric" required placeholder="0"
                   value={montoAperturaDisplay}
@@ -203,7 +209,7 @@ export function CajaClient({ actual, historialInicial }: Props) {
         <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm font-bold text-[var(--c-text)]">▤ Caja abierta</p>
+              <p className="text-sm font-bold text-[var(--c-text)]">▤ {abierta.nombre ?? "Caja abierta"}</p>
               <p className="text-[11px] text-[var(--c-text4)]">
                 Abierta por <span className="font-semibold text-[var(--c-text3)]">{abierta.abiertoPorNombre ?? "Tú (dueño)"}</span> — {formatFechaHora(abierta.fechaApertura)}
               </p>
@@ -255,6 +261,19 @@ export function CajaClient({ actual, historialInicial }: Props) {
         </div>
       )}
 
+      {abierta && (
+        <>
+          <MovimientosPorMetodo
+            titulo="Ventas de este turno" emoji="💰" items={ventasPorMetodo}
+            vacio="Todavía no hay ventas registradas en este turno."
+            nota="Todo lo vendido desde que abriste, por método de pago — informativo, no afecta el cuadre de arriba (eso solo mira el efectivo)." />
+          <MovimientosPorMetodo
+            titulo="Gastos de este turno" emoji="📤" items={gastosPorMetodo}
+            vacio="Todavía no hay gastos, costos fijos ni retiros registrados en este turno."
+            nota="Gastos, costos fijos y retiros desde que abriste, por método de pago — informativo. Solo lo pagado en efectivo se resta del cuadre de arriba." />
+        </>
+      )}
+
       {otrasAbiertas.length > 0 && (
         <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-6">
           <p className="text-sm font-bold text-[var(--c-text)] mb-1">▤ Otras cajas abiertas ahora</p>
@@ -264,12 +283,25 @@ export function CajaClient({ actual, historialInicial }: Props) {
               <div key={o.id} className="bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-semibold text-[var(--c-text)]">{o.abiertoPorNombre ?? "Dueño"}</p>
-                    <p className="text-[10px] text-[var(--c-text4)]">Desde {formatFechaHora(o.fechaApertura)} · Fondo inicial {formatCLP(o.montoApertura)}</p>
+                    <p className="text-xs font-semibold text-[var(--c-text)]">{o.nombre ?? (o.abiertoPorNombre ?? "Dueño")}</p>
+                    <p className="text-[10px] text-[var(--c-text4)]">
+                      {o.nombre && <>Abrió <span className="font-medium text-[var(--c-text3)]">{o.abiertoPorNombre ?? "Dueño"}</span> · </>}
+                      Desde {formatFechaHora(o.fechaApertura)}
+                    </p>
                   </div>
                   {puedeEscribir && cerrandoOtraId !== o.id && (
                     <button onClick={() => setCerrandoOtraId(o.id)} className="text-xs font-semibold text-sky-400 hover:text-sky-300 flex-shrink-0">Cerrar</button>
                   )}
+                </div>
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                  <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-lg p-2">
+                    <p className="text-[9px] text-[var(--c-text4)]">Efectivo inicial</p>
+                    <p className="text-xs font-bold text-[var(--c-text)]">{formatCLP(o.montoApertura)}</p>
+                  </div>
+                  <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-lg p-2">
+                    <p className="text-[9px] text-[var(--c-text4)]">Debería haber ahora</p>
+                    <p className="text-xs font-bold text-[var(--c-text)]">{formatCLP(o.montoEsperadoAhora)}</p>
+                  </div>
                 </div>
                 {cerrandoOtraId === o.id && (
                   <form onSubmit={e => handleCerrarOtra(e, o.id)} className="space-y-3 mt-3 pt-3 border-t border-[var(--c-border)]">
@@ -298,19 +330,6 @@ export function CajaClient({ actual, historialInicial }: Props) {
         </div>
       )}
 
-      {abierta && (
-        <>
-          <MovimientosPorMetodo
-            titulo="Ventas de este turno" emoji="💰" items={ventasPorMetodo}
-            vacio="Todavía no hay ventas registradas en este turno."
-            nota="Todo lo vendido desde que abriste, por método de pago — informativo, no afecta el cuadre de arriba (eso solo mira el efectivo)." />
-          <MovimientosPorMetodo
-            titulo="Gastos de este turno" emoji="📤" items={gastosPorMetodo}
-            vacio="Todavía no hay gastos, costos fijos ni retiros registrados en este turno."
-            nota="Gastos, costos fijos y retiros desde que abriste, por método de pago — informativo. Solo lo pagado en efectivo se resta del cuadre de arriba." />
-        </>
-      )}
-
       <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden">
         <p className="text-xs font-semibold text-[var(--c-text)] px-5 py-4 border-b border-[var(--c-border)]">Historial de cierres</p>
         {historial.length === 0 ? (
@@ -327,6 +346,7 @@ export function CajaClient({ actual, historialInicial }: Props) {
                     <div key={c.id} className="px-5 py-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <p className="text-xs text-[var(--c-text)]">
+                          {c.nombre && <span className="font-semibold">{c.nombre} · </span>}
                           {formatFechaHora(c.fechaApertura)} → {c.fechaCierre ? formatFechaHora(c.fechaCierre) : "—"}
                         </p>
                         {c.diferencia != null && <TarjetaDiferencia diferencia={c.diferencia} />}

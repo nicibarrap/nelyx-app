@@ -941,6 +941,11 @@ model CierreCaja {
   userId                 String
   user                   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   montoApertura          Decimal      @db.Decimal(12, 2)
+  // Rótulo libre de la caja/mostrador en sí (ej. "Caja 1", "Mostrador",
+  // "Caja feria") — distinto de abiertoPorNombre (quién la abrió). Opcional:
+  // con una sola caja por cuenta no hace falta, solo sirve para diferenciar
+  // cuando hay varias abiertas en paralelo.
+  nombre                 String?
   abiertoPorNombre       String? // null = el dueño
   // Id real del empleado que la abrió (null = el dueño) — identifica de
   // quién es esta caja para poder tener varias abiertas a la vez sin que se
