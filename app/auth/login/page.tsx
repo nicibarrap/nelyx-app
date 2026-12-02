@@ -121,11 +121,11 @@ export default function LoginPage() {
               se ajustó justo en un PR anterior) y de paso queda "vivo". */}
           <div className="mt-4 flex flex-wrap gap-2 animate-fade-up" style={{animationDelay:"180ms",animationFillMode:"backwards"}}>
             {FEATURES.map(({icon,label,desc})=>(
-              <div key={label} className="group relative flex items-center gap-2 border border-white/12 rounded-xl px-3.5 py-1.5 transition-all duration-200 hover:border-blue-400/40 hover:-translate-y-0.5 cursor-default"
+              <div key={label} className="group relative z-0 hover:z-10 flex items-center gap-2 border border-white/12 rounded-xl px-3.5 py-1.5 transition-all duration-200 hover:border-blue-400/40 hover:-translate-y-0.5 cursor-default"
                 style={{background:"rgba(255,255,255,0.04)"}}>
                 <span className="text-sm">{icon}</span>
                 <span className="text-sm text-white/65 font-medium">{label}</span>
-                <span className="pointer-events-none absolute left-0 top-full mt-2 w-48 rounded-lg border border-white/10 px-3 py-2 text-[11px] leading-snug text-white/70 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 z-30"
+                <span className="pointer-events-none absolute left-0 top-full mt-2 w-48 origin-top-left rounded-lg border border-white/10 px-3 py-2 text-[11px] leading-snug text-white/70 opacity-0 -translate-y-1 scale-95 shadow-xl transition-all duration-200 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 z-30"
                   style={{background:"#0b1730"}}>
                   {desc}
                 </span>
