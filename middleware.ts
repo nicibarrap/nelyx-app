@@ -1,5 +1,5 @@
-import { auth } from "@/lib/auth"
-import { NextResponse } from "next/server"
+import { getToken } from "next-auth/jwt"
+import { NextResponse, type NextRequest } from "next/server"
 import { tieneAcceso, rutaDeInicio } from "@/lib/permisos"
 import { db } from "@/lib/db"
 
@@ -13,9 +13,38 @@ import { db } from "@/lib/db"
 // (barata, indexada por primary key); el costo real de "una consulta más
 // por navegación" es insignificante comparado con el de dejar una cuenta
 // desactivada seguir operando.
-export default auth(async (req) => {
+//
+// getToken() en vez de envolver todo en auth() (como antes): auth() llama
+// por dentro a la misma lógica que session() en @auth/core, que en CADA
+// request con estrategia "jwt" vuelve a firmar el JWT y reemplaza la
+// cookie de sesión, sin excepción — no solo para renovarle la fecha de
+// vencimiento. Si esa re-firma choca con otra llamada a auth() del mismo
+// request (p. ej. una Server Action que también llama a auth() por su
+// cuenta) y el decode interno falla por la carrera, @auth/core cae en su
+// propio manejo de "JWT corrupto" y BORRA la cookie de sesión de verdad
+// (ver session() en @auth/core/lib/actions/session.js) — así, sin que la
+// cuenta se haya desactivado ni nadie cierre sesión. Reportado y
+// reproducido por varias personas en nextauthjs/next-auth#12909 (el
+// disparador ahí también es un middleware que llama a auth() en cada
+// request). getToken() es de solo lectura: decodifica la misma cookie con
+// la misma clave derivada (mismo secreto + mismo nombre de cookie como
+// "salt", igual que hace @auth/core — ver getDerivedEncryptionKey en
+// @auth/core/src/jwt.ts) pero nunca la reescribe, así que nunca puede
+// disparar esa carrera. El resto de la app sigue llamando a auth() normal
+// (Server Actions, Server Components) — ahí no hay otro auth() corriendo
+// en paralelo sobre la misma request que pueda chocar.
+export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
-  const session = req.auth
+  const token = await getToken({
+    req,
+    secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+    // Mismo criterio que usa @auth/core para decidir si la cookie lleva el
+    // prefijo "__Secure-" (ver useSecureCookies en @auth/core/lib/init.js)
+    // — alinearlo a mano es necesario porque acá no hay ningún NextAuth()
+    // corriendo que lo decida por su cuenta.
+    secureCookie: req.nextUrl.protocol === "https:",
+  })
+  const session = token ? { user: token } : null
 
   // /legal/* (política de privacidad, términos) tiene que ser legible sin
   // sesión — la leen tanto quienes todavía no tienen cuenta como los
@@ -122,7 +151,7 @@ export default auth(async (req) => {
       // instrumentation.ts) — Vercel sí captura console.error de cualquier
       // runtime en sus logs de función, sin necesidad de Sentry.
       console.error("[middleware] consulta de permisos frescos falló", { pathname, error: e })
-      modulosFrescos = (session.user as any)?.modulosPermitidos
+      modulosFrescos = session.user.modulosPermitidos
     }
   }
 
@@ -160,7 +189,7 @@ export default auth(async (req) => {
   }
 
   return respuesta
-})
+}
 
 // La lista anterior excluía archivos públicos uno por uno (favicon.ico,
 // logo.webp, icon.webp) — cualquier archivo público nuevo (manifest.json,
