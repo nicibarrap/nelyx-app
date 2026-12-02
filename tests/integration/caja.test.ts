@@ -74,6 +74,24 @@ describe("abrirCaja", () => {
     expect(actual.abierta!.abiertoPorNombre).toBe("Ana")
   })
 
+  it("guarda el nombre de la caja cuando se indica, y queda null si no se indica", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await abrirCaja(10000, "Caja 1")
+
+    const actual = await obtenerCajaActual()
+    expect(actual.abierta!.nombre).toBe("Caja 1")
+  })
+
+  it("el nombre queda null si no se indica ninguno", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await abrirCaja(10000)
+
+    const actual = await obtenerCajaActual()
+    expect(actual.abierta!.nombre).toBeNull()
+  })
+
   it("rechaza abrir una segunda caja mientras la primera sigue abierta", async () => {
     const dueno = await crearDueno()
     comoDueno(dueno)
@@ -288,8 +306,9 @@ describe("cajas concurrentes — un operador puede tener la suya sin afectar la 
     comoDueno(dueno)
     expect(await abrirCaja(10000)).toBeUndefined()
 
-    await comoEmpleado(dueno.id, "Ana", ["caja"])
-    expect(await abrirCaja(5000)).toBeUndefined()
+    const ana = await comoEmpleado(dueno.id, "Ana", ["caja"])
+    expect(await abrirCaja(5000, "Caja 2")).toBeUndefined()
+    await crearMovimiento(dueno.id, "VENTA", 2000, "Efectivo", ana.id)
 
     // Ana ve su propia caja, pero no la visión de conjunto de las demás —
     // esa es exclusiva del dueño (ver describe de visibilidad más abajo).
@@ -302,6 +321,10 @@ describe("cajas concurrentes — un operador puede tener la suya sin afectar la 
     expect(delDueno.abierta?.montoApertura).toBe(10000)
     expect(delDueno.otrasAbiertas).toHaveLength(1)
     expect(delDueno.otrasAbiertas[0].abiertoPorNombre).toBe("Ana")
+    expect(delDueno.otrasAbiertas[0].nombre).toBe("Caja 2")
+    // 5000 de fondo + 2000 vendidos en efectivo por Ana — el dueño tiene que
+    // poder ver cuánto debería haber en la caja de Ana sin tener que cerrarla.
+    expect(delDueno.otrasAbiertas[0].montoEsperadoAhora).toBe(7000)
   })
 
   it("un segundo empleado también puede abrir la suya sin que ninguna de las otras dos se vea afectada", async () => {

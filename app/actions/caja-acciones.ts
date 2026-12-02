@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { tieneAcceso, esSoloLectura } from "@/lib/permisos"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
-import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo, METODO_PAGO_EFECTIVO, type VentaPorMetodo } from "@/lib/caja"
+import { calcularMontoEsperado, calcularDiferencia, agruparVentasPorMetodo, agruparGastosPorMetodo, formatearVentasPorMetodo, METODO_PAGO_EFECTIVO, type VentaPorMetodo, type MovimientoConMetodo } from "@/lib/caja"
 import { formatCLP } from "@/lib/utils"
 
 async function getSession() {
@@ -83,7 +83,7 @@ export async function resolverCajaParaMovimiento(
 }
 
 function serializeCierre(c: {
-  id: string; montoApertura: Prisma.Decimal; abiertoPorNombre: string | null; fechaApertura: Date
+  id: string; montoApertura: Prisma.Decimal; nombre: string | null; abiertoPorNombre: string | null; fechaApertura: Date
   montoEsperado: Prisma.Decimal | null; montoContado: Prisma.Decimal | null; diferencia: Prisma.Decimal | null
   observacion: string | null; ventasPorMetodoResumen: string | null; gastosPorMetodoResumen: string | null
   cerradoPorNombre: string | null; fechaCierre: Date | null
@@ -91,6 +91,7 @@ function serializeCierre(c: {
   return {
     id: c.id,
     montoApertura: Number(c.montoApertura),
+    nombre: c.nombre,
     abiertoPorNombre: c.abiertoPorNombre,
     fechaApertura: c.fechaApertura.toISOString(),
     montoEsperado: c.montoEsperado != null ? Number(c.montoEsperado) : null,
@@ -104,8 +105,8 @@ function serializeCierre(c: {
   }
 }
 
-function serializeOtraAbierta(c: { id: string; abiertoPorNombre: string | null; montoApertura: Prisma.Decimal; fechaApertura: Date }) {
-  return { id: c.id, abiertoPorNombre: c.abiertoPorNombre, montoApertura: Number(c.montoApertura), fechaApertura: c.fechaApertura.toISOString() }
+function serializeOtraAbierta(c: { id: string; nombre: string | null; abiertoPorNombre: string | null; montoApertura: Prisma.Decimal; fechaApertura: Date }, montoEsperadoAhora: number) {
+  return { id: c.id, nombre: c.nombre, abiertoPorNombre: c.abiertoPorNombre, montoApertura: Number(c.montoApertura), fechaApertura: c.fechaApertura.toISOString(), montoEsperadoAhora }
 }
 
 export type OtraCajaAbiertaDTO = ReturnType<typeof serializeOtraAbierta>
@@ -138,18 +139,32 @@ export async function obtenerCajaActual() {
   // que se la hayan mostrado explícitamente (ver "otrasAbiertas").
   const puedeHeredarCompartida = !session.user.esEmpleado || !puedeEscribir
   const abierta = propia ?? (puedeHeredarCompartida && todasAbiertas.length === 1 ? todasAbiertas[0] : null)
-  const otrasAbiertas = session.user.esEmpleado ? [] : todasAbiertas.filter(c => c.id !== abierta?.id).map(serializeOtraAbierta)
+
+  // Una sola consulta para los movimientos de TODAS las cajas que hace falta
+  // mostrar (la propia +, para el dueño, las de "otrasAbiertas") — agrupados
+  // acá abajo por cierreCajaId en vez de una consulta por caja. Un empleado
+  // nunca ve "otrasAbiertas" (ver más abajo), así que para él alcanza con la
+  // suya propia.
+  const idsRelevantes = session.user.esEmpleado ? (abierta ? [abierta.id] : []) : todasAbiertas.map(c => c.id)
+  const movs = idsRelevantes.length === 0 ? [] : await db.movimiento.findMany({
+    where: { cierreCajaId: { in: idsRelevantes } },
+    select: { cierreCajaId: true, tipo: true, monto: true, metodoPago: true },
+  })
+  const movsPorCaja = new Map<string, MovimientoConMetodo[]>()
+  for (const m of movs) {
+    if (!m.cierreCajaId) continue
+    const lista = movsPorCaja.get(m.cierreCajaId) ?? []
+    lista.push({ tipo: m.tipo, monto: Number(m.monto), metodoPago: m.metodoPago })
+    movsPorCaja.set(m.cierreCajaId, lista)
+  }
+  const esperadoDe = (c: { id: string; montoApertura: Prisma.Decimal }) =>
+    calcularMontoEsperado(Number(c.montoApertura), (movsPorCaja.get(c.id) ?? []).filter(m => m.metodoPago === METODO_PAGO_EFECTIVO))
+
+  const otrasAbiertas = session.user.esEmpleado ? [] : todasAbiertas.filter(c => c.id !== abierta?.id).map(c => serializeOtraAbierta(c, esperadoDe(c)))
   if (!abierta) return { ...vacio, otrasAbiertas }
 
-  // Ligado directo por cierreCajaId (fijado al crear cada movimiento, ver
-  // resolverCajaParaMovimiento) — ya no hace falta filtrar por rango de
-  // fechas: con esto alcanza, aunque haya otras cajas abiertas en paralelo.
-  const movs = await db.movimiento.findMany({
-    where: { cierreCajaId: abierta.id },
-    select: { tipo: true, monto: true, metodoPago: true },
-  })
-  const movsParsed = movs.map(m => ({ tipo: m.tipo, monto: Number(m.monto), metodoPago: m.metodoPago }))
-  const montoEsperadoAhora = calcularMontoEsperado(Number(abierta.montoApertura), movsParsed.filter(m => m.metodoPago === METODO_PAGO_EFECTIVO))
+  const movsParsed = movsPorCaja.get(abierta.id) ?? []
+  const montoEsperadoAhora = esperadoDe(abierta)
   const ventasPorMetodo = agruparVentasPorMetodo(movsParsed)
   const gastosPorMetodo = agruparGastosPorMetodo(movsParsed)
   return { abierta: serializeCierre(abierta), montoEsperadoAhora, ventasPorMetodo, gastosPorMetodo, otrasAbiertas, puedeEscribir }
@@ -164,7 +179,7 @@ export async function obtenerCajaActual() {
 // validaciones de negocio de acá abajo — el throw de getSessionEscritura()
 // (sin acceso al módulo, o solo lectura) quedaba sin cubrir, así que ahora
 // todo el cuerpo de ambas funciones queda envuelto en try/catch.
-export async function abrirCaja(montoInicial: number): Promise<{ error: string } | undefined> {
+export async function abrirCaja(montoInicial: number, nombre?: string): Promise<{ error: string } | undefined> {
  try {
   const session = await getSessionEscritura()
   if (isNaN(montoInicial) || montoInicial < 0) return { error: "Monto inválido" }
@@ -181,6 +196,7 @@ export async function abrirCaja(montoInicial: number): Promise<{ error: string }
         userId: session.user.id,
         empleadoId: operador,
         montoApertura: montoInicial,
+        nombre: nombre?.trim() || null,
         abiertoPorNombre: session.user.esEmpleado ? session.user.name : null,
       },
     })
