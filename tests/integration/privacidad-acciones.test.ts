@@ -9,9 +9,15 @@ import { eliminarCliente, eliminarProveedor } from "@/app/actions/acciones"
 let sesionActual: { user: { id: string; email?: string; esEmpleado?: boolean; name: string; role?: string; modulosPermitidos?: string[] | null; empleadoId?: string } } | null = null
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(sesionActual)) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+// El digest imita el shape REAL que next/navigation usa en producción —
+// ver el mismo comentario en caja.test.ts.
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
-  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
+  redirect: vi.fn((url: string) => {
+    const err: any = new Error("NEXT_REDIRECT")
+    err.digest = `NEXT_REDIRECT;replace;${url};307;`
+    throw err
+  }),
 }))
 // enviarInvitacionCliente/solicitarResetPassword mandan un correo real por
 // Resend — sin RESEND_API_KEY configurada ya no hacen nada (ver lib/email.ts),
@@ -175,5 +181,27 @@ describe("RegistroEliminacion al eliminar Cliente/Proveedor", () => {
 
     const registro = await db.registroEliminacion.findFirstOrThrow({ where: { userId: dueno.id, tipo: "PROVEEDOR" } })
     expect(registro.resumen).toContain("Distribuidora Y")
+  })
+})
+
+// Regresión del mismo bug que caja.test.ts prueba para abrirCaja/cerrarCaja,
+// ahora en acciones.ts (ver unstable_rethrow en eliminarCliente): una
+// cuenta desactivada debe expulsar con el redirect real, no devolver
+// "NEXT_REDIRECT" como si fuera el motivo del rechazo.
+describe("eliminarCliente — una cuenta desactivada se expulsa, no muestra un error", () => {
+  it("el dueño desactivado propaga el redirect en vez de devolver {ok:false, error}", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    const cliente = await db.cliente.create({ data: { userId: dueno.id, nombre: "Pedro" } })
+    await db.user.update({ where: { id: dueno.id }, data: { activo: false } })
+
+    let redirectDigest: string | null = null
+    try {
+      await eliminarCliente(cliente.id)
+    } catch (err: any) {
+      redirectDigest = err?.digest ?? null
+    }
+
+    expect(redirectDigest).toMatch(/^NEXT_REDIRECT;replace;\/auth\/forzar-salida;307;$/)
   })
 })
