@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { NavegacionProvider } from "@/components/dashboard/navegacion-provider"
 import { OverlayCargaModulo } from "@/components/dashboard/overlay-carga-modulo"
+import { ActualizacionDisponible } from "@/components/shared/actualizacion-disponible"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -10,6 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <NavegacionProvider>
       {children}
       <OverlayCargaModulo />
+      <ActualizacionDisponible />
     </NavegacionProvider>
   )
 }
