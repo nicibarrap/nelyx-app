@@ -3,7 +3,6 @@ import { cookies } from "next/headers"
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "sonner"
 import { EmojiConsistente } from "@/components/shared/emoji-consistente"
-import { ActualizacionDisponible } from "@/components/shared/actualizacion-disponible"
 import "./globals.css"
 
 export const metadata: Metadata = {
@@ -61,7 +60,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             guarda de 10s contra loops) — pero si justo estaba a mitad de
             llenar un formulario, lo perdía sin aviso. Ahora solo despacha
             el evento que ActualizacionDisponible escucha para mostrar el
-            botón "Actualizar": la persona decide cuándo recargar. */}
+            botón "Actualizar": la persona decide cuándo recargar. Este
+            script queda acá (en el layout raíz, que envuelve todo,
+            login incluido) porque el error puede pasar en cualquier
+            pantalla — pero el componente que de verdad muestra el aviso
+            vive solo en los layouts de /dashboard y /admin: en el login
+            nadie tiene un formulario largo a medio llenar que perder, así
+            que no tiene sentido mostrarle ese aviso ahí a alguien que
+            todavía ni inició sesión. */}
         <script dangerouslySetInnerHTML={{ __html: `
           (function(){
             try {
@@ -92,7 +98,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SessionProvider>
           {children}
           <EmojiConsistente />
-          <ActualizacionDisponible />
           <Toaster richColors position="top-right" />
           {/* Register service worker */}
           <script dangerouslySetInnerHTML={{ __html: `

@@ -7,6 +7,7 @@ import { AutoReparadorPush } from "@/components/notificaciones/auto-reparador-pu
 import { AutoRevalidarReconexion } from "@/components/dashboard/auto-revalidar-reconexion"
 import { AutoRevalidarPermisos } from "@/components/dashboard/auto-revalidar-permisos"
 import { ChatSoporteWidget } from "@/components/soporte/chat-widget"
+import { ActualizacionDisponible } from "@/components/shared/actualizacion-disponible"
 import { NavegacionProvider } from "@/components/dashboard/navegacion-provider"
 import { ContenidoDashboard } from "@/components/dashboard/contenido-dashboard"
 import { db } from "@/lib/db"
@@ -45,6 +46,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <AutoReparadorPush />
         <AutoRevalidarReconexion />
         <AutoRevalidarPermisos esEmpleado={session.user.esEmpleado} />
+        <ActualizacionDisponible />
         {session.user.role !== "ADMIN" && tieneAcceso(modulosPermitidos, "soporte") && (
           <ChatSoporteWidget soloLectura={esSoloLectura(modulosPermitidos, "soporte")} />
         )}
