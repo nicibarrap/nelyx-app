@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -99,6 +100,7 @@ export async function conectarMercadoPago(accessToken: string, terminalId: strin
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo conectar Mercado Pago." }
  }
 }
@@ -111,6 +113,7 @@ export async function desconectarPago(proveedor: string): Promise<{ ok: boolean;
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo desconectar." }
  }
 }
@@ -140,6 +143,7 @@ export async function conectarTuu(apiKey: string, device: string): Promise<{ ok:
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo conectar TUU." }
  }
 }
@@ -170,6 +174,7 @@ export async function conectarSumup(apiKey: string, merchantCode: string, reader
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo conectar SumUp." }
  }
 }
@@ -191,6 +196,7 @@ export async function conectarTransbank(puerto: string): Promise<{ ok: boolean; 
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo conectar Transbank." }
  }
 }
@@ -214,6 +220,7 @@ export async function conectarBciPagos(appId: string, appSecret: string, codigo:
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo conectar BCI Pagos." }
  }
 }
@@ -237,6 +244,7 @@ export async function iniciarCobroBciPagos(monto: number, ticket: string): Promi
   const { aprobado, mensaje } = await cobrarBciPagos(appId, appSecret, conexion.terminalId, monto, ticket)
   return { ok: true, aprobado, mensaje }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo cobrar con BCI Pagos.", aprobado: null, mensaje: null }
  }
 }
@@ -290,6 +298,7 @@ export async function iniciarCobroMaquina(monto: number, referenciaVenta: string
   const { orderId } = await crearOrdenMercadoPago(descifrarToken(conexion.accessToken), conexion.terminalId, monto, referenciaVenta)
   return { ok: true, orderId }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo iniciar el cobro con la máquina.", orderId: null }
  }
 }

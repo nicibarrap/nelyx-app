@@ -9,7 +9,8 @@ import { eliminarCliente, eliminarProveedor } from "@/app/actions/acciones"
 let sesionActual: { user: { id: string; email?: string; esEmpleado?: boolean; name: string; role?: string; modulosPermitidos?: string[] | null; empleadoId?: string } } | null = null
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(sesionActual)) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
 }))
 // enviarInvitacionCliente/solicitarResetPassword mandan un correo real por

@@ -18,7 +18,8 @@ vi.mock("next/headers", () => ({ headers: vi.fn(() => Promise.resolve(new Map())
 // Next.js redirect() real lanza un error especial con digest "NEXT_REDIRECT"
 // que su propio runtime intercepta — acá se imita lo mínimo necesario para
 // poder comprobar, desde el test, a dónde intentó mandar a la persona.
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
 }))
 

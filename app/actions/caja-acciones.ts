@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { Prisma } from "@prisma/client"
@@ -218,6 +219,7 @@ export async function abrirCaja(montoInicial: number, nombre?: string): Promise<
   if (error) return { error }
   revalidatePath("/dashboard/caja")
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { error: err instanceof Error ? err.message : "No se pudo abrir la caja." }
  }
 }
@@ -274,6 +276,7 @@ export async function cerrarCaja(montoContado: number, observacion?: string, cie
   if (error) return { error }
   revalidatePath("/dashboard/caja")
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { error: err instanceof Error ? err.message : "No se pudo cerrar la caja." }
  }
 }

@@ -16,7 +16,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 // nunca ocurre en estos tests (el dueño siempre queda activo), pero el
 // módulo se importa igual, y next/navigation no existe fuera del runtime
 // real de Next. Mismo mock que suscripciones-admin.test.ts.
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
 }))
 
