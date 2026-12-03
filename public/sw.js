@@ -81,7 +81,17 @@ self.addEventListener('push', e => {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      // El badge es el ícono chico de la barra de estado / notificación
+      // "heads-up" antes de desplegar la bandeja — Android lo pinta como
+      // una silueta monocromática a partir del canal alpha de esta imagen,
+      // ignorando el color. icon-192.png no tiene transparencia (es un
+      // cuadrado sólido), así que no había nada que recortar y Android
+      // mostraba un ícono genérico en blanco ahí, aunque dentro de la
+      // bandeja ya desplegada sí se veía bien (esa usa "icon" de arriba,
+      // a color completo, no esto). badge-192.png es solo la "N" en
+      // blanco sobre fondo transparente — sin eso, cualquier badge queda
+      // en blanco sin importar qué imagen se use.
+      badge: '/icons/badge-192.png',
       data: { url: data.url },
       tag: data.url,
     })
