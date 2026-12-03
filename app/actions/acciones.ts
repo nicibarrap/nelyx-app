@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { Prisma } from "@prisma/client"
@@ -665,6 +666,14 @@ export async function registrarVenta(items: Array<{
     await registrarVentaInterno(items, fecha, descripcion, clienteId, descuento, tipoPago, fechaVence, metodoPago)
     return { ok: true }
   } catch (err: any) {
+    // verificarCuentaActivaOExpulsar (dentro de getSessionEscritura) expulsa
+    // a una cuenta recién desactivada con un redirect() — que Next.js
+    // implementa internamente como un throw con mensaje "NEXT_REDIRECT". Sin
+    // este rethrow, el catch de abajo lo trataba como un error de negocio
+    // cualquiera y mostraba ESE texto crudo como si fuera el motivo del
+    // rechazo, en vez de dejarlo seguir su curso y mandar a la persona a la
+    // pantalla real de "Tu sesión fue cerrada" (ver forzar-salida/page.tsx).
+    unstable_rethrow(err)
     // Sin .code: fue un throw a propósito (ej. "Stock insuficiente",
     // "Juan no tiene habilitado Permite crédito") — su mensaje ya es
     // específico y seguro de mostrar tal cual.
