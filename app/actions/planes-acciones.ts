@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { db } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
@@ -43,6 +44,7 @@ export async function crearPlan(formData: FormData): Promise<{ error: string } |
   await db.planNelyx.create({ data: datos })
   revalidatePath("/admin/clientes")
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { error: err instanceof Error ? err.message : "No se pudo crear el plan." }
  }
 }
@@ -59,6 +61,7 @@ export async function actualizarPlan(formData: FormData): Promise<{ error: strin
   await db.planNelyx.update({ where: { id: planId }, data: datos })
   revalidatePath("/admin/clientes")
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { error: err instanceof Error ? err.message : "No se pudo actualizar el plan." }
  }
 }
@@ -73,6 +76,7 @@ export async function cambiarActivoPlan(planId: string, activo: boolean): Promis
   await db.planNelyx.update({ where: { id: planId }, data: { activo } })
   revalidatePath("/admin/clientes")
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { error: err instanceof Error ? err.message : "No se pudo actualizar el plan." }
  }
 }

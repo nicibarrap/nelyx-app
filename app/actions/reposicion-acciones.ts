@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { ajustarStock } from "@/app/actions/acciones"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
@@ -50,6 +51,7 @@ export async function confirmarReposicionMasiva(
 
   return { ok: true, exitosos, total: items.length, errores, avisosCosto }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo confirmar la reposición.", exitosos: 0, total: items?.length ?? 0, errores: [], avisosCosto: [] }
  }
 }

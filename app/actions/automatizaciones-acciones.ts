@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -54,6 +55,7 @@ export async function actualizarAutomatizacionCumpleanos(activo: boolean): Promi
   revalidatePath("/dashboard/configuracion")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar" }
  }
 }

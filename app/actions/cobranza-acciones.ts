@@ -1,4 +1,5 @@
 "use server"
+import { unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -60,6 +61,7 @@ export async function actualizarPlantillaCobranza(nivel: NivelCobranza, mensaje:
   revalidatePath("/dashboard/cuentas-cobrar")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar" }
  }
 }
@@ -71,6 +73,7 @@ export async function restaurarPlantillaCobranza(nivel: NivelCobranza): Promise<
   revalidatePath("/dashboard/configuracion")
   return { ok: true, mensaje: PLANTILLAS_DEFAULT[nivel] }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo restaurar", mensaje: null }
  }
 }
@@ -90,6 +93,7 @@ export async function registrarContactoCobranza(cuentaId: string, canal: "whatsa
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo registrar el contacto" }
  }
 }

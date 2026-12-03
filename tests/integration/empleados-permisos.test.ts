@@ -16,8 +16,15 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 // nunca ocurre en estos tests (el dueño siempre queda activo), pero el
 // módulo se importa igual, y next/navigation no existe fuera del runtime
 // real de Next. Mismo mock que suscripciones-admin.test.ts.
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
+// El digest imita el shape REAL que next/navigation usa en producción —
+// ver el mismo comentario en caja.test.ts.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  redirect: vi.fn((url: string) => {
+    const err: any = new Error("NEXT_REDIRECT")
+    err.digest = `NEXT_REDIRECT;replace;${url};307;`
+    throw err
+  }),
 }))
 
 async function crearDueno() {
@@ -286,5 +293,41 @@ describe("eliminarMovimiento — permiso aparte para eliminar + bitácora", () =
     const resultado = await eliminarMovimiento(mov.id)
     expect(resultado.ok).toBe(false)
     expect(resultado.error).toMatch(/solo de lectura/i)
+  })
+})
+
+// Regresión del mismo bug que caja.test.ts prueba para abrirCaja/cerrarCaja,
+// ahora en acciones.ts (ver unstable_rethrow en ingresarMovimiento): una
+// cuenta desactivada debe expulsar con el redirect real, no devolver
+// "NEXT_REDIRECT" como si fuera el motivo del rechazo.
+describe("ingresarMovimiento — una cuenta desactivada se expulsa, no muestra un error", () => {
+  it("el dueño desactivado propaga el redirect en vez de devolver {error}", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await db.user.update({ where: { id: dueno.id }, data: { activo: false } })
+
+    let redirectDigest: string | null = null
+    try {
+      await ingresarMovimiento(formData({ tipo: "GASTO", monto: "5000", fecha: "2026-11-05", categoria: "Insumos" }))
+    } catch (err: any) {
+      redirectDigest = err?.digest ?? null
+    }
+
+    expect(redirectDigest).toMatch(/^NEXT_REDIRECT;replace;\/auth\/forzar-salida;307;$/)
+  })
+
+  it("un empleado desactivado (con la cuenta dueña activa) también propaga el redirect", async () => {
+    const dueno = await crearDueno()
+    await comoEmpleado(dueno.id, "Ana", ["movimientos"])
+    await db.user.update({ where: { id: sesionActual!.user.empleadoId! }, data: { activo: false } })
+
+    let redirectDigest: string | null = null
+    try {
+      await ingresarMovimiento(formData({ tipo: "GASTO", monto: "5000", fecha: "2026-11-05", categoria: "Insumos" }))
+    } catch (err: any) {
+      redirectDigest = err?.digest ?? null
+    }
+
+    expect(redirectDigest).toMatch(/^NEXT_REDIRECT;replace;\/auth\/forzar-salida;307;$/)
   })
 })

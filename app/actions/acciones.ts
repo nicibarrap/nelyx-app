@@ -123,6 +123,7 @@ export async function ingresarMovimiento(formData: FormData): Promise<{ ok: bool
     await ingresarMovimientoInterno(formData)
     return { ok: true }
   } catch (err: any) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     // Los errores propios (validaciones: "Stock insuficiente...", "Datos
     // inválidos", etc.) son un new Error() plano, sin .code — esos se
     // muestran tal cual porque ya son claros. Cualquier error con .code
@@ -359,6 +360,7 @@ export async function eliminarMovimiento(id: string): Promise<{ ok: boolean; err
   if (mov.clienteId) revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el movimiento." }
  }
 }
@@ -470,6 +472,7 @@ export async function registrarCambioProducto(
     await registrarCambioProductoInterno(movimientoOrigenId, items, fecha, clienteId, metodoPago, notas)
     return { ok: true }
   } catch (err: any) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     if (!err?.code) return { ok: false, error: err instanceof Error ? err.message : "No se pudo registrar el cambio." }
     console.error("Error en registrarCambioProducto:", err)
     Sentry.captureException(err)
@@ -1114,6 +1117,7 @@ export async function crearProducto(formData: FormData): Promise<{ ok: boolean; 
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el producto." }
  }
 }
@@ -1233,6 +1237,7 @@ export async function importarProductosMasivo(productos: {
   revalidatePath("/dashboard/resumen")
   return { ok: true, exitosos, total: productos.length, errores }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo importar.", exitosos: 0, total: productos?.length ?? 0, errores: [] }
  }
 }
@@ -1340,6 +1345,7 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el producto." }
  }
 }
@@ -1484,6 +1490,7 @@ export async function ajustarStock(
   }
   return { ok: true, avisoCosto: null, gastoRegistrado }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo ajustar el stock.", avisoCosto: null, gastoRegistrado: null }
  }
 }
@@ -1495,6 +1502,7 @@ export async function toggleProducto(id: string, activo: boolean): Promise<{ ok:
   revalidatePath("/dashboard/productos")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo cambiar el estado del producto." }
  }
 }
@@ -1513,6 +1521,7 @@ export async function eliminarProducto(id: string): Promise<{ ok: boolean; error
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el producto." }
  }
 }
@@ -1591,6 +1600,7 @@ export async function crearDeuda(formData: FormData): Promise<{ ok: boolean; err
   revalidatePath("/dashboard/alertas")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear la deuda." }
  }
 }
@@ -1697,6 +1707,7 @@ export async function registrarPago(deudaId: string, formData: FormData): Promis
   if (pagadaCompleta) await cancelarNotificacionesPorPrefijo(`deuda:${deudaId}:`)
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo registrar el pago." }
  }
 }
@@ -1775,6 +1786,7 @@ export async function editarDeuda(id: string, formData: FormData): Promise<{ ok:
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar la deuda." }
  }
 }
@@ -1792,6 +1804,7 @@ export async function eliminarDeuda(id: string): Promise<{ ok: boolean; error?: 
   revalidatePath("/dashboard/alertas")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar la deuda." }
  }
 }
@@ -1834,6 +1847,7 @@ export async function crearCostoUnico(formData: FormData): Promise<{ ok: boolean
   revalidatePath("/dashboard/movimientos")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el costo." }
  }
 }
@@ -1878,6 +1892,7 @@ export async function crearCostoRecurrente(formData: FormData): Promise<{ ok: bo
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el costo recurrente." }
  }
 }
@@ -1918,6 +1933,7 @@ export async function editarCostoRecurrente(id: string, formData: FormData): Pro
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el costo recurrente." }
  }
 }
@@ -1933,6 +1949,7 @@ export async function actualizarEstadoCosto(id: string, estado: "activo" | "paus
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el estado." }
  }
 }
@@ -1945,6 +1962,7 @@ export async function eliminarCostoRecurrente(id: string): Promise<{ ok: boolean
   revalidatePath("/dashboard/resumen")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el costo." }
  }
 }
@@ -2079,6 +2097,7 @@ export async function marcarCostoPagado(generacionId: string, formData: FormData
   revalidatePath("/dashboard/alertas")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo registrar el pago." }
  }
 }
@@ -2129,6 +2148,7 @@ export async function crearCliente(formData: FormData): Promise<{ ok: boolean; e
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el cliente." }
  }
 }
@@ -2174,6 +2194,7 @@ export async function actualizarCliente(id: string, formData: FormData): Promise
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el cliente." }
  }
 }
@@ -2207,6 +2228,7 @@ export async function eliminarCliente(id: string): Promise<{ ok: boolean; error?
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el cliente." }
  }
 }
@@ -2218,6 +2240,7 @@ export async function toggleActivoCliente(id: string, activo: boolean): Promise<
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo cambiar el estado del cliente." }
  }
 }
@@ -2231,6 +2254,7 @@ export async function crearNotaCliente(clienteId: string, texto: string): Promis
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar la nota." }
  }
 }
@@ -2244,6 +2268,7 @@ export async function eliminarNotaCliente(id: string): Promise<{ ok: boolean; er
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar la nota." }
  }
 }
@@ -2276,6 +2301,7 @@ export async function crearProveedor(formData: FormData): Promise<{ ok: boolean;
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el proveedor." }
  }
 }
@@ -2310,6 +2336,7 @@ export async function actualizarProveedor(id: string, formData: FormData): Promi
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el proveedor." }
  }
 }
@@ -2321,6 +2348,7 @@ export async function toggleActivoProveedor(id: string, activo: boolean): Promis
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo cambiar el estado del proveedor." }
  }
 }
@@ -2332,6 +2360,7 @@ export async function toggleFavoritoProveedor(id: string, esFavorito: boolean): 
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo cambiar el favorito." }
  }
 }
@@ -2367,6 +2396,7 @@ export async function eliminarProveedor(id: string): Promise<{ ok: boolean; erro
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el proveedor." }
  }
 }
@@ -2380,6 +2410,7 @@ export async function crearNotaProveedor(proveedorId: string, texto: string): Pr
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar la nota." }
  }
 }
@@ -2393,6 +2424,7 @@ export async function eliminarNotaProveedor(id: string): Promise<{ ok: boolean; 
   revalidatePath("/dashboard/proveedores")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar la nota." }
  }
 }
@@ -2472,6 +2504,7 @@ export async function crearCuentaPorCobrar(formData: FormData): Promise<{ ok: bo
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear la cuenta por cobrar." }
  }
 }
@@ -2556,6 +2589,7 @@ export async function registrarPagoCuenta(cuentaId: string, formData: FormData):
   })
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo registrar el pago." }
  }
 }
@@ -2571,6 +2605,7 @@ export async function eliminarCuentaPorCobrar(id: string): Promise<{ ok: boolean
   revalidatePath("/dashboard/clientes")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar la cuenta por cobrar." }
  }
 }
@@ -2635,6 +2670,7 @@ export async function crearEventoCalendario(formData: FormData): Promise<{ ok: b
     revalidatePath("/dashboard/alertas")
     return { ok: true }
   } catch (err) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el evento." }
   }
 }
@@ -2714,6 +2750,7 @@ export async function actualizarEventoCalendario(id: string, formData: FormData)
     revalidatePath("/dashboard/calendario")
     return { ok: true }
   } catch (err) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el evento." }
   }
 }
@@ -2733,6 +2770,7 @@ export async function moverEventoCalendario(id: string, nuevaFecha: string): Pro
     revalidatePath("/dashboard/calendario")
     return { ok: true }
   } catch (err) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo mover el evento." }
   }
 }
@@ -2909,6 +2947,7 @@ export async function eliminarEventoCalendario(id: string): Promise<{ ok: boolea
     revalidatePath("/dashboard/calendario")
     return { ok: true }
   } catch (err) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo eliminar el evento." }
   }
 }
@@ -2924,6 +2963,7 @@ export async function actualizarEstadoEventoCalendario(id: string, estado: strin
     revalidatePath("/dashboard/calendario")
     return { ok: true }
   } catch (err) {
+    unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el estado." }
   }
 }
@@ -2942,6 +2982,7 @@ export async function actualizarPrecioProducto(productoId: string, nuevoPrecio: 
   revalidatePath("/dashboard/venta")
   return { ok: true }
  } catch (err) {
+  unstable_rethrow(err) // re-lanza redirect()/notFound() de Next sin tocar — ver el comentario de registrarVenta en acciones.ts
   return { ok: false, error: err instanceof Error ? err.message : "No se pudo actualizar el precio." }
  }
 }

@@ -5,8 +5,17 @@ import { abrirCaja, cerrarCaja, obtenerCajaActual, obtenerHistorialCajas, resolv
 let sesionActual: { user: { id: string; esEmpleado?: boolean; name: string; modulosPermitidos?: string[] | null; empleadoId?: string } } | null = null
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(sesionActual)) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`) }),
+// El digest imita el shape REAL que next/navigation usa en producción
+// (ver el comentario de unstable_rethrow en acciones.ts) — con esto, una
+// cuenta desactivada que dispara abrirCaja/cerrarCaja de verdad prueba
+// que el redirect escapa del catch, no solo que el mock no rompe el import.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  redirect: vi.fn((url: string) => {
+    const err: any = new Error("NEXT_REDIRECT")
+    err.digest = `NEXT_REDIRECT;replace;${url};307;`
+    throw err
+  }),
 }))
 
 async function crearDueno() {
@@ -486,5 +495,44 @@ describe("visibilidad de conjunto — solo el dueño ve todas las cajas (abierta
     comoDueno(dueno)
     const historialDelDueno = await obtenerHistorialCajas()
     expect(historialDelDueno).toHaveLength(2)
+  })
+})
+
+// Regresión del bug reportado por el dueño en producción: una cuenta
+// desactivada mientras la persona seguía en la pantalla de Caja mostraba
+// el texto interno "NEXT_REDIRECT" como si fuera el motivo del rechazo,
+// en vez de expulsarla a "Tu sesión fue cerrada" (ver unstable_rethrow en
+// abrirCaja/cerrarCaja, caja-acciones.ts). Antes de este test, el mock de
+// next/navigation no reproducía el .digest real, así que nada probaba de
+// verdad que el redirect escapara del catch — solo que el import no rompía.
+describe("abrirCaja / cerrarCaja — una cuenta desactivada se expulsa, no muestra un error", () => {
+  it("abrirCaja con la cuenta desactivada propaga el redirect en vez de devolver {error}", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await db.user.update({ where: { id: dueno.id }, data: { activo: false } })
+
+    let redirectDigest: string | null = null
+    try {
+      await abrirCaja(10000)
+    } catch (err: any) {
+      redirectDigest = err?.digest ?? null
+    }
+
+    expect(redirectDigest).toMatch(/^NEXT_REDIRECT;replace;\/auth\/forzar-salida;307;$/)
+  })
+
+  it("cerrarCaja con la cuenta desactivada también propaga el redirect", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    await db.user.update({ where: { id: dueno.id }, data: { activo: false } })
+
+    let redirectDigest: string | null = null
+    try {
+      await cerrarCaja(10000)
+    } catch (err: any) {
+      redirectDigest = err?.digest ?? null
+    }
+
+    expect(redirectDigest).toMatch(/^NEXT_REDIRECT;replace;\/auth\/forzar-salida;307;$/)
   })
 })
