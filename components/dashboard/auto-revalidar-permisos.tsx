@@ -23,8 +23,7 @@ const INTERVALO_MS = 45 * 1000
  * misma página) — eso incluye al layout (Sidebar con los módulos frescos) y
  * pasa de nuevo por el middleware, que expulsa a /dashboard/sin-permiso si
  * la página en la que está ya no le corresponde. Mismo patrón que
- * AutoRevalidarReconexion (ahí es la conexión; acá son los permisos), y
- * mismo gatillo "sin esEmpleado, no corre nada" que AutoLogoutEmpleado — el
+ * AutoRevalidarReconexion (ahí es la conexión; acá son los permisos) — el
  * dueño nunca tiene módulos restringidos, así que nunca hace falta para él.
  *
  * Dos disparadores, no solo uno: el intervalo es la red de seguridad para

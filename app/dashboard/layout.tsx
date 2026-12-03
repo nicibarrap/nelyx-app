@@ -4,7 +4,6 @@ import { Sidebar } from "@/components/dashboard/sidebar"
 import { Header } from "@/components/dashboard/header"
 import { PermisoNotificacionesModal } from "@/components/notificaciones/permiso-modal"
 import { AutoReparadorPush } from "@/components/notificaciones/auto-reparador-push"
-import { AutoLogoutEmpleado } from "@/components/dashboard/auto-logout-empleado"
 import { AutoRevalidarReconexion } from "@/components/dashboard/auto-revalidar-reconexion"
 import { AutoRevalidarPermisos } from "@/components/dashboard/auto-revalidar-permisos"
 import { ChatSoporteWidget } from "@/components/soporte/chat-widget"
@@ -44,7 +43,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
         <PermisoNotificacionesModal yaPedido={notifCfg?.permisoPedido ?? false} />
         <AutoReparadorPush />
-        <AutoLogoutEmpleado esEmpleado={session.user.esEmpleado} />
         <AutoRevalidarReconexion />
         <AutoRevalidarPermisos esEmpleado={session.user.esEmpleado} />
         {session.user.role !== "ADMIN" && tieneAcceso(modulosPermitidos, "soporte") && (
