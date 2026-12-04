@@ -3,18 +3,41 @@ import { useState, useRef, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { registrarVenta } from "@/app/actions/acciones"
+import { iniciarCobroMaquina, consultarCobroMaquina, iniciarCobroBciPagos } from "@/app/actions/pagos-acciones"
+import { cobrarTransbank } from "@/lib/pagos/transbank-cliente"
 import { formatCLP } from "@/lib/utils"
 
 const MONTOS_RAPIDOS = [1000, 2000, 5000, 10000]
 
-type VentaDelDia = { id: string; monto: number; hora: string }
+// "Pendiente" queda afuera a propósito: esa venta necesita un cliente (para
+// saber a quién cobrarle después, ver crearCuentaPorCobrarConNumero en
+// acciones.ts) — justo lo que Venta rápida existe para no pedir.
+const METODOS_PAGO_RAPIDA = [
+  { value: "efectivo", label: "Efectivo", icon: "💵" },
+  { value: "tarjeta", label: "Tarjeta", icon: "💳" },
+  { value: "transferencia", label: "Transferencia", icon: "🏛️" },
+] as const
+type MetodoPagoRapido = typeof METODOS_PAGO_RAPIDA[number]["value"]
 
-export function VentaRapidaClient({ onVolver }: { onVolver: () => void }) {
+type VentaDelDia = { id: string; monto: number; hora: string }
+type CobroMaquina = { estado: "esperando" | "aprobado" | "rechazado" | "error"; mensaje?: string }
+
+export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdActivo }: { onVolver: () => void; proveedorPagoActivo: string | null; terminalIdActivo?: string | null }) {
   const router = useRouter()
   const [monto, setMonto] = useState("")
   const [isPending, setIsPending] = useState(false)
   const [ventasHoy, setVentasHoy] = useState<VentaDelDia[]>([])
+  const [metodoPago, setMetodoPago] = useState<MetodoPagoRapido>("efectivo")
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Cobro con máquina conectada — mismo patrón que handleCobrarConMaquina en
+  // venta-client.tsx (Transbank habla directo con el agente local; BCI Pagos
+  // y el resto crean una orden en el servidor y la consultan cada 2s).
+  const [cobroMaquina, setCobroMaquina] = useState<CobroMaquina | null>(null)
+  const intervaloCobroRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  useEffect(() => {
+    return () => { if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current) }
+  }, [])
 
   useEffect(() => { inputRef.current?.focus() }, [])
 
@@ -31,19 +54,124 @@ export function VentaRapidaClient({ onVolver }: { onVolver: () => void }) {
     setMonto(prev => String((parseFloat(prev) || 0) + valor))
   }
 
-  async function handleRegistrar() {
-    if (montoNum <= 0) { toast.error("Ingresa un monto mayor a 0"); return }
-    setIsPending(true)
-    try {
-      const hoy = new Date().toISOString().slice(0, 10)
-      const resultado = await registrarVenta(
-        [{ productoId: null, nombre: "Venta rápida", precio: montoNum, cantidad: 1 }],
-        hoy, undefined, null, undefined, "contado", undefined, "Efectivo"
-      )
-      if (!resultado.ok) { toast.error(resultado.error ?? "No se pudo registrar la venta."); return }
-      setVentasHoy(prev => [{ id: crypto.randomUUID(), monto: montoNum, hora: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) }, ...prev])
+  function registrarConMetodo(metodoPagoLabel: string) {
+    const hoy = new Date().toISOString().slice(0, 10)
+    return registrarVenta(
+      [{ productoId: null, nombre: "Venta rápida", precio: montoNum, cantidad: 1 }],
+      hoy, undefined, null, undefined, "contado", undefined, metodoPagoLabel
+    )
+  }
+
+  function agregarVentaDelDia() {
+    setVentasHoy(prev => [{ id: crypto.randomUUID(), monto: montoNum, hora: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) }, ...prev])
+  }
+
+  // Se llama una vez que la máquina ya aprobó el pago — igual que en
+  // venta-client.tsx, si la venta en sí no se alcanza a registrar (ej. se
+  // cae la conexión justo ahí) el dinero ya se cobró igual, así que se avisa
+  // para anotarlo a mano en vez de perderlo de vista en silencio.
+  async function confirmarVentaTrasPago(metodoPagoLabel: string) {
+    const resultado = await registrarConMetodo(metodoPagoLabel)
+    setCobroMaquina(null)
+    if (resultado.ok) {
+      agregarVentaDelDia()
       toast.success(`✅ ${formatCLP(montoNum)} registrado`)
       setMonto("")
+      setMetodoPago("efectivo")
+      router.refresh()
+    } else {
+      toast.error(`El pago se aprobó, pero no se pudo registrar la venta — anótalo a mano. (${resultado.error ?? "error desconocido"})`)
+    }
+  }
+
+  function handleCobrarConMaquinaTransbank() {
+    if (!terminalIdActivo) {
+      setCobroMaquina({ estado: "error", mensaje: "No se encontró el puerto del POS configurado. Ve a Configuración para conectar Transbank." })
+      return
+    }
+    setCobroMaquina({ estado: "esperando" })
+    ;(async () => {
+      try {
+        const ticket = `nelyx-${Date.now()}`
+        const { aprobado, mensaje } = await cobrarTransbank(terminalIdActivo, montoNum, ticket)
+        if (aprobado) await confirmarVentaTrasPago("Tarjeta (Transbank)")
+        else setCobroMaquina({ estado: "rechazado", mensaje: mensaje ?? "El pago fue rechazado en la máquina." })
+      } catch (err: any) {
+        setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con el POS Transbank" })
+      }
+    })()
+  }
+
+  function handleCobrarConMaquinaBciPagos() {
+    setCobroMaquina({ estado: "esperando" })
+    ;(async () => {
+      try {
+        const ticket = `nelyx-${Date.now()}`
+        const resultado = await iniciarCobroBciPagos(montoNum, ticket)
+        if (!resultado.ok) { setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo cobrar con BCI Pagos" }); return }
+        if (resultado.aprobado) await confirmarVentaTrasPago("Tarjeta (BCI Pagos)")
+        else setCobroMaquina({ estado: "rechazado", mensaje: resultado.mensaje ?? "El pago fue rechazado en la máquina." })
+      } catch (err: any) {
+        setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con BCI Pagos" })
+      }
+    })()
+  }
+
+  function handleCobrarConMaquina() {
+    if (proveedorPagoActivo === "transbank") { handleCobrarConMaquinaTransbank(); return }
+    if (proveedorPagoActivo === "bcipagos") { handleCobrarConMaquinaBciPagos(); return }
+
+    const nombreProveedor = proveedorPagoActivo === "tuu" ? "TUU" : proveedorPagoActivo === "sumup" ? "SumUp" : "Mercado Pago"
+    const etiqueta = `Tarjeta (${nombreProveedor})`
+    setCobroMaquina({ estado: "esperando" })
+    ;(async () => {
+      try {
+        const referencia = `nelyx-${Date.now()}`
+        const resultado = await iniciarCobroMaquina(montoNum, referencia)
+        if (!resultado.ok || !resultado.orderId) { setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo iniciar el cobro" }); return }
+        const { orderId } = resultado
+
+        let intentos = 0
+        const maxIntentos = 45 // ~90 segundos, consultando cada 2s
+        intervaloCobroRef.current = setInterval(async () => {
+          intentos++
+          try {
+            const { estado } = await consultarCobroMaquina(orderId)
+            if (estado === "aprobado") {
+              if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              await confirmarVentaTrasPago(etiqueta)
+            } else if (estado === "rechazado") {
+              if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              setCobroMaquina({ estado: "rechazado", mensaje: "El pago fue rechazado en la máquina." })
+            } else if (intentos >= maxIntentos) {
+              if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              setCobroMaquina({ estado: "error", mensaje: `Se acabó el tiempo de espera — si el cliente sí pagó, verifica en tu cuenta de ${nombreProveedor} antes de reintentar.` })
+            }
+          } catch {
+            if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+            setCobroMaquina({ estado: "error", mensaje: "No se pudo consultar el estado del pago." })
+          }
+        }, 2000)
+      } catch (err: any) {
+        setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo iniciar el cobro" })
+      }
+    })()
+  }
+
+  async function handleRegistrar() {
+    if (montoNum <= 0) { toast.error("Ingresa un monto mayor a 0"); return }
+    // Con una máquina conectada, "Tarjeta" cobra de verdad ahí en vez de
+    // solo marcar el método a mano — mismo criterio que venta-client.tsx.
+    if (metodoPago === "tarjeta" && proveedorPagoActivo) { handleCobrarConMaquina(); return }
+    setIsPending(true)
+    try {
+      const metodoPagoLabel = METODOS_PAGO_RAPIDA.find(m => m.value === metodoPago)?.label ?? "Efectivo"
+      const resultado = await registrarConMetodo(metodoPagoLabel)
+      if (!resultado.ok) { toast.error(resultado.error ?? "No se pudo registrar la venta."); return }
+      agregarVentaDelDia()
+      toast.success(`✅ ${formatCLP(montoNum)} registrado`)
+      setMonto("")
+      setMetodoPago("efectivo")
       router.refresh()
     } catch (err: any) {
       toast.error(err?.message ?? "No se pudo registrar la venta")
@@ -60,7 +188,7 @@ export function VentaRapidaClient({ onVolver }: { onVolver: () => void }) {
       </div>
 
       <div className="bg-emerald-500/5 border border-emerald-500/15 rounded-2xl p-3 text-center">
-        <p className="text-[11px] text-[var(--c-text3)]">Solo el monto — sin producto, sin cliente, siempre en efectivo.</p>
+        <p className="text-[11px] text-[var(--c-text3)]">Solo el monto — sin producto, sin cliente.</p>
       </div>
 
       <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-5">
@@ -88,11 +216,62 @@ export function VentaRapidaClient({ onVolver }: { onVolver: () => void }) {
           ))}
         </div>
 
-        <button onClick={handleRegistrar} disabled={isPending || montoNum <= 0}
+        <button onClick={handleRegistrar} disabled={isPending || montoNum <= 0 || cobroMaquina?.estado === "esperando"}
           className="w-full h-14 mt-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white text-base font-bold transition-all">
           {isPending ? "Registrando..." : "✅ Registrar venta"}
         </button>
+
+        <div className="mt-4 pt-4 border-t border-[var(--c-border2)]">
+          <p className="text-[11px] text-[var(--c-text3)] font-medium mb-2 flex items-center gap-1.5">💳 Método de pago</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {METODOS_PAGO_RAPIDA.map(m => {
+              const esCobrable = !!proveedorPagoActivo && m.value === "tarjeta"
+              return (
+                <button key={m.value} type="button" onClick={() => setMetodoPago(m.value)}
+                  disabled={isPending || cobroMaquina?.estado === "esperando"}
+                  className={`relative flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 border transition-all disabled:opacity-60 ${metodoPago === m.value ? "border-emerald-500 bg-emerald-500/10 text-emerald-400" : "border-[var(--c-border)] bg-[var(--c-card2)] text-[var(--c-text3)]"}`}>
+                  <span className="text-xs flex-shrink-0">{m.icon}</span>
+                  <span className="text-[10px] font-medium text-center leading-tight">{m.label}</span>
+                  {esCobrable && <span className="absolute -top-1.5 -right-1.5 text-[10px]">🟡</span>}
+                </button>
+              )
+            })}
+          </div>
+          {proveedorPagoActivo && metodoPago === "tarjeta" && (
+            <p className="text-[10px] text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada.</p>
+          )}
+        </div>
       </div>
+
+      {cobroMaquina && (
+        <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-6 max-w-xs w-full text-center">
+            {cobroMaquina.estado === "esperando" && (
+              <>
+                <div className="text-4xl mb-3 animate-pulse">💳</div>
+                <p className="text-sm font-semibold text-[var(--c-text)]">Esperando pago en la máquina...</p>
+                <p className="text-xs text-[var(--c-text3)] mt-1">Pídele al cliente que ponga la tarjeta y su clave.</p>
+              </>
+            )}
+            {cobroMaquina.estado === "aprobado" && (
+              <>
+                <div className="text-4xl mb-3">✅</div>
+                <p className="text-sm font-semibold text-emerald-400">Pago aprobado</p>
+              </>
+            )}
+            {(cobroMaquina.estado === "rechazado" || cobroMaquina.estado === "error") && (
+              <>
+                <div className="text-4xl mb-3">❌</div>
+                <p className="text-sm font-semibold text-red-400">{cobroMaquina.estado === "rechazado" ? "Pago rechazado" : "Algo falló"}</p>
+                <p className="text-xs text-[var(--c-text3)] mt-1">{cobroMaquina.mensaje}</p>
+                <button onClick={() => setCobroMaquina(null)} className="mt-4 h-9 px-4 bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text2)] text-xs font-semibold rounded-lg w-full">
+                  Cerrar
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {ventasHoy.length > 0 && (
         <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden">

@@ -564,7 +564,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
   if (modoRapido) {
     return (
       <div className="max-w-lg mx-auto">
-        <VentaRapidaClient onVolver={() => setModoRapido(false)} />
+        <VentaRapidaClient onVolver={() => setModoRapido(false)} proveedorPagoActivo={proveedorPagoActivo} terminalIdActivo={terminalIdActivo} />
       </div>
     )
   }
