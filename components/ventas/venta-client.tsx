@@ -631,8 +631,18 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           Con paneles de altura fija, ninguno de los dos se mueve nunca: solo
           scrollea el contenido DENTRO de cada uno, si no entra completo. */}
       <div className="lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:justify-center">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:max-h-full lg:grid-rows-1">
-        <div className="lg:col-span-2 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+      {/* lg:grid-rows-[1fr_auto]: la fila 1 (Productos + Cliente/Método de
+          pago) se reparte TODO el alto disponible, la fila 2 (Conexiones)
+          toma solo lo que necesita — así "Conexiones" nunca queda forzada a
+          competir por el mismo presupuesto de alto que la columna derecha
+          (que en monitores más chicos ya usa casi todo el suyo, ver nota en
+          Cliente) y jamás exige scroll para verse: su fila siempre existe.
+          Ubicación explícita (col/row-start) en vez de dejarlo al
+          auto-placement: con una fila que abarca ambas (la columna derecha,
+          lg:row-span-2) el acomodo automático podía no adivinar que
+          "Conexiones" va debajo de Productos, no al lado de la derecha. */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:max-h-full lg:grid-rows-[1fr_auto]">
+        <div className="lg:col-start-1 lg:col-span-2 lg:row-start-1 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
 
       {/* Productos */}
       <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
@@ -826,7 +836,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             están a la vista, sin importar cuántos productos tenga el
             carrito, sin depender de que sticky "alcance" a pegarse.
         ══════════════════════════════════════════ */}
-        <div className="space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+        <div className="lg:col-start-3 lg:col-span-1 lg:row-start-1 lg:row-span-2 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
 
       {/* Cliente */}
       <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
@@ -1022,17 +1032,19 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
       </div>
 
         </div>
-      </div>
-      </div>
-    </div>
 
-    {/* Conexiones — franja horizontal completa, debajo de las 2 columnas.
-        Queda FUERA del bloque de altura fija de arriba a propósito: es
-        contenido informativo, no parte de los paneles que deben quedarse
-        siempre a la vista, así que no le quita espacio a esos paneles en
-        pantallas bajas — si hiciera falta, es la única parte que scrollea. */}
-    <div className="max-w-7xl mx-auto animate-fade-up pb-10">
-      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-3 mt-5">
+      {/* Conexiones — fila propia (lg:row-start-2), debajo de Productos y al
+          lado de la columna derecha (que ocupa las dos filas, lg:row-span-2
+          arriba): con lg:grid-rows-[1fr_auto] en el grid de más arriba, esta
+          fila siempre toma solo el alto que necesita, nunca compite por el
+          presupuesto de la columna derecha (que en monitores más chicos ya
+          usa casi todo el suyo) ni queda fuera del área visible — antes vivía
+          como una franja aparte DESPUÉS de las 2 columnas, lo que obligaba a
+          hacer scroll en toda la página para verla en monitores grandes.
+          Quedar al final del DOM (después de la columna derecha) importa
+          para el celular, donde no hay grid de por medio: ahí se sigue
+          viendo al final, como siempre. */}
+      <div className="lg:col-start-1 lg:col-span-2 lg:row-start-2 bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-3 mt-5 lg:mt-0">
         <p className="text-[10px] text-[var(--c-text4)] mb-2">Esta venta se conecta sola con:</p>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
           {[
@@ -1048,6 +1060,9 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             </div>
           ))}
         </div>
+      </div>
+
+      </div>
       </div>
     </div>
 
