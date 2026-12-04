@@ -16,13 +16,15 @@ import dynamic from "next/dynamic"
 const EscanerCodigoBarras = dynamic(() => import("@/components/shared/escaner-codigo-barras").then(m => m.EscanerCodigoBarras), { ssr: false })
 import { CampoFecha } from "@/components/shared/campo-fecha"
 
-// 2xl: (monitores grandes, ≥1536px) — un poco más alto y de letra más
-// grande, mismo criterio que el resto de los ajustes 2xl: de este archivo
-// (ver nota en el contenedor principal, más abajo): no es solo "más
-// ancho" lo que hacía sentir chica esta pantalla en un monitor grande,
-// sino que el contenido quedaba con el mismo tamaño de siempre dentro de
-// mucho más espacio disponible.
-const inp = "w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 h-11 2xl:h-12 text-sm 2xl:text-base text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 transition-colors"
+// 2xl: (monitores grandes, ≥1536px) — letra más grande, mismo criterio que
+// el resto de los ajustes 2xl: de este archivo (ver nota en el contenedor
+// principal, más abajo). La ALTURA (h-11) se deja fija en todos los
+// tamaños a propósito: en un monitor ancho pero no muy alto (ej. un
+// notebook con escala de Windows que lo deja justo en el borde de 2xl),
+// sumar altura a varios elementos apilados empuja el contenido fuera de
+// la columna y obliga a un scroll interno que antes no existía — ver nota
+// larga en el contenedor de Productos, más abajo.
+const inp = "w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 h-11 text-sm 2xl:text-base text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 transition-colors"
 
 type ItemVenta = {
   _key: string
@@ -580,15 +582,21 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
     {/* max-w-7xl (80rem) hasta 2xl: el reporte de "se ve chico" era
         específico de un monitor grande, no de todos los tamaños de
         escritorio — en 2xl (≥1536px, Tailwind) se ensancha el contenedor Y
-        se agrandan letras/tarjetas/botones clave (buscar "2xl:" en este
+        crece la letra de tarjetas/botones clave (buscar "2xl:" en este
         archivo), en vez de solo repartir el mismo tamaño de siempre en más
         espacio vacío a los costados. lg/md/celular quedan exactamente
-        iguales — ningún breakpoint por debajo de 1536px toca estas clases. */}
+        iguales — ningún breakpoint por debajo de 1536px toca estas clases.
+        A propósito NO se tocan alturas/paddings fijos (solo texto): un
+        notebook puede caer en 2xl por ancho pero tener poco alto
+        disponible (ej. resolución con escalado de Windows), y sumar
+        altura a varios elementos apilados en esa columna hace que el
+        contenido ya no entre y aparezca scroll interno — pasó en el primer
+        intento de este piloto y se corrigió por eso. */}
     <div className="max-w-7xl 2xl:max-w-[100rem] mx-auto animate-fade-up lg:h-full lg:flex lg:flex-col">
       {/* Encabezado — a lo ancho completo, arriba de las 2 columnas */}
       <div className="flex items-center justify-between gap-2 sm:gap-3 mb-5 lg:flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 2xl:w-14 2xl:h-14 rounded-2xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-xl 2xl:text-2xl flex-shrink-0">🛒</div>
+          <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-xl flex-shrink-0">🛒</div>
           <div className="min-w-0">
             <h1 className="text-xl 2xl:text-2xl font-bold text-[var(--c-text)] tracking-tight">Venta</h1>
             {/* Fecha y hora, compacta — es el dato menos usado de toda la
@@ -654,11 +662,12 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           auto-placement: con una fila que abarca ambas (la columna derecha,
           lg:row-span-2) el acomodo automático podía no adivinar que
           "Conexiones" va debajo de Productos, no al lado de la derecha. */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 2xl:gap-7 lg:max-h-full lg:grid-rows-[1fr_auto]">
-        <div className="lg:col-start-1 lg:col-span-2 lg:row-start-1 space-y-5 2xl:space-y-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-5 2xl:gap-x-7 gap-y-5 lg:max-h-full lg:grid-rows-[1fr_auto]">
+        <div className="lg:col-start-1 lg:col-span-2 lg:row-start-1 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
 
-      {/* Productos */}
-      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4 2xl:p-6">
+      {/* Productos — p-4 fijo (sin 2xl:p-6): ver nota sobre alturas en el
+          contenedor principal, más arriba. */}
+      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2.5">
           <p className="text-sm 2xl:text-base font-semibold text-[var(--c-text)] flex items-center gap-1.5">🛍️ Productos</p>
         </div>
@@ -753,7 +762,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text3)] text-xl 2xl:text-2xl font-bold">$</span>
               <input type="text" inputMode="numeric" placeholder="0" value={montoLibre ? Number(montoLibre).toLocaleString("es-CL") : ""}
                 onChange={e => setMontoLibre(e.target.value.replace(/[^0-9]/g, ""))}
-                className={`${inp} pl-8 h-16 2xl:h-20 text-3xl 2xl:text-4xl font-bold text-right`} />
+                className={`${inp} pl-8 h-16 text-3xl 2xl:text-4xl font-bold text-right`} />
             </div>
             {/* Calculadora — pensada para feriantes y mostradores: ingresar el monto
                 a puro toque, sin necesidad de abrir el teclado del celular.
@@ -763,29 +772,29 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
                 contenedor ancho (uno da botones gigantes, el otro botones
                 angostos con espacio vacío al lado) — se prioriza llenar
                 el espacio, como se pidió. */}
-            <div className="grid grid-cols-3 gap-2 2xl:gap-3">
+            <div className="grid grid-cols-3 gap-2">
               {["7","8","9","4","5","6","1","2","3"].map(d => (
                 <button key={d} type="button" onClick={() => setMontoLibre(prev => (prev === "0" ? "" : prev) + d)}
-                  className="h-14 2xl:h-16 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                  className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                   {d}
                 </button>
               ))}
               <button type="button" onClick={() => setMontoLibre("")}
-                className="h-14 2xl:h-16 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm 2xl:text-base font-bold hover:bg-red-500/20 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm 2xl:text-base font-bold hover:bg-red-500/20 active:scale-95 transition-all">
                 C
               </button>
               <button type="button" onClick={() => setMontoLibre(prev => (prev === "0" ? "" : prev) + "0")}
-                className="h-14 2xl:h-16 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                 0
               </button>
               <button type="button" onClick={() => setMontoLibre(prev => prev.slice(0, -1))}
-                className="h-14 2xl:h-16 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-lg 2xl:text-xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-lg 2xl:text-xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                 ⌫
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5 2xl:space-y-3 max-h-[420px] 2xl:max-h-[560px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 2xl:space-y-3 max-h-[420px] overflow-y-auto pr-1">
             {items.map(it => {
               const stockExcedido = it.stockDisponible !== null && (it.cantidadInterna ?? it.cantidad) > it.stockDisponible
               return (
@@ -849,10 +858,11 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             están a la vista, sin importar cuántos productos tenga el
             carrito, sin depender de que sticky "alcance" a pegarse.
         ══════════════════════════════════════════ */}
-        <div className="lg:col-start-3 lg:col-span-1 lg:row-start-1 lg:row-span-2 space-y-5 2xl:space-y-6 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+        <div className="lg:col-start-3 lg:col-span-1 lg:row-start-1 lg:row-span-2 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
 
-      {/* Cliente */}
-      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4 2xl:p-6">
+      {/* Cliente — p-4 fijo (sin 2xl:p-6): ver nota sobre alturas en el
+          contenedor principal, más arriba. */}
+      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2.5">
           <p className="text-sm 2xl:text-base font-semibold text-[var(--c-text)] flex items-center gap-1.5">👤 Cliente <span className="text-[var(--c-text4)] font-normal text-xs 2xl:text-sm">(opcional)</span></p>
           <Link href="/dashboard/clientes" className="text-xs text-sky-400 hover:text-sky-300 font-medium">+ Nuevo</Link>
@@ -911,7 +921,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           elegir método si no hay nada que cobrar, y nunca hay "Pendiente"
           porque la diferencia de un cambio no queda a crédito. */}
       {enModoCambio ? (
-        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4 2xl:p-6">
+        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
           <p className="text-sm 2xl:text-base font-semibold text-[var(--c-text)] mb-3 flex items-center gap-1.5">🔄 Diferencia</p>
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs 2xl:text-sm text-[var(--c-text3)]">{diferencia > 0 ? "A cobrar al cliente" : diferencia < 0 ? "A devolver al cliente" : "Diferencia"}</span>
@@ -920,14 +930,14 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
 
           {diferencia > 0 && (
             <>
-              <div className="flex flex-wrap gap-2 2xl:gap-3">
+              <div className="flex flex-wrap gap-2">
                 {METODOS_PAGO_CAMBIO.map(m => {
                   const esCobrable = !!proveedorPagoActivo && m.value === "tarjeta"
                   return (
                     <button key={m.value}
                       onClick={() => esCobrable ? handleCobrarConMaquina() : setMetodo(m.value)}
                       disabled={esCobrable && (isPending || cobroMaquina?.estado === "esperando")}
-                      className={`relative flex-1 min-w-[92px] 2xl:min-w-[112px] flex flex-col items-center gap-1.5 py-3 2xl:py-4 rounded-xl border-2 transition-all disabled:opacity-60 ${metodo === m.value && !esCobrable ? "border-sky-500 bg-sky-500/10 text-sky-400" : "border-[var(--c-border)] text-[var(--c-text3)] hover:border-sky-500/30"}`}>
+                      className={`relative flex-1 min-w-[92px] 2xl:min-w-[112px] flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all disabled:opacity-60 ${metodo === m.value && !esCobrable ? "border-sky-500 bg-sky-500/10 text-sky-400" : "border-[var(--c-border)] text-[var(--c-text3)] hover:border-sky-500/30"}`}>
                       <span className="text-lg 2xl:text-xl">{m.icon}</span>
                       <span className="text-[11px] 2xl:text-sm font-semibold text-center leading-tight px-0.5 whitespace-nowrap w-full">{m.label}</span>
                       {esCobrable && <span className="absolute -top-1.5 -right-1.5 text-xs">🟡</span>}
@@ -951,7 +961,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           )}
         </div>
       ) : (
-        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4 2xl:p-6">
+        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
         <p className="text-sm 2xl:text-base font-semibold text-[var(--c-text)] mb-3 flex items-center gap-1.5">💳 Método de pago</p>
 
         {/* flex-wrap + min-w (en vez de grid-cols-5 fijo): en la columna
@@ -963,7 +973,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             el ancho real disponible (nunca más angostos que el mínimo),
             así que el texto siempre entra completo en una sola línea, sea
             celular, tablet o un monitor grande. */}
-        <div className="flex flex-wrap gap-2 2xl:gap-3">
+        <div className="flex flex-wrap gap-2">
           {METODOS_PAGO.map(m => {
             // Cuando hay una máquina conectada, Tarjeta cobra de verdad ahí
             // en vez de solo marcar el método a mano — mismo botón de
@@ -973,7 +983,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
               <button key={m.value}
                 onClick={() => esCobrable ? handleCobrarConMaquina() : setMetodo(m.value)}
                 disabled={esCobrable && (isPending || cobroMaquina?.estado === "esperando")}
-                className={`relative flex-1 min-w-[92px] 2xl:min-w-[112px] flex flex-col items-center gap-1.5 py-3 2xl:py-4 rounded-xl border-2 transition-all disabled:opacity-60 ${metodo === m.value && !esCobrable ? "border-sky-500 bg-sky-500/10 text-sky-400" : "border-[var(--c-border)] text-[var(--c-text3)] hover:border-sky-500/30"}`}>
+                className={`relative flex-1 min-w-[92px] 2xl:min-w-[112px] flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all disabled:opacity-60 ${metodo === m.value && !esCobrable ? "border-sky-500 bg-sky-500/10 text-sky-400" : "border-[var(--c-border)] text-[var(--c-text3)] hover:border-sky-500/30"}`}>
                 <span className="text-lg 2xl:text-xl">{m.icon}</span>
                 <span className="text-[11px] 2xl:text-sm font-semibold text-center leading-tight px-0.5 whitespace-nowrap w-full">{m.label}</span>
                 {esCobrable && <span className="absolute -top-1.5 -right-1.5 text-xs">🟡</span>}
@@ -1029,16 +1039,16 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
       <div>
         <label className="text-xs 2xl:text-sm text-[var(--c-text3)] mb-1.5 flex items-center gap-1.5">✎ Notas <span className="text-[var(--c-text4)]">(opcional)</span></label>
         <textarea value={notas} onChange={e => setNotas(e.target.value)} rows={2} placeholder="Ej: Venta por teléfono, entrega a domicilio, etc."
-          className="w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 2xl:px-5 py-2.5 2xl:py-3 text-sm 2xl:text-base text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 resize-none" />
+          className="w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 2xl:px-5 py-2.5 text-sm 2xl:text-base text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 resize-none" />
       </div>
 
       {/* Acciones */}
       <div className="flex gap-3 2xl:gap-4">
-        <button onClick={() => router.push("/dashboard/movimientos")} className="flex-1 h-12 2xl:h-14 border border-[var(--c-border)] text-[var(--c-text2)] text-sm 2xl:text-base font-semibold rounded-xl hover:bg-[var(--c-hover)] transition-all">
+        <button onClick={() => router.push("/dashboard/movimientos")} className="flex-1 h-12 border border-[var(--c-border)] text-[var(--c-text2)] text-sm 2xl:text-base font-semibold rounded-xl hover:bg-[var(--c-hover)] transition-all">
           Cancelar
         </button>
         <button onClick={enModoCambio ? handleConfirmarCambio : handleRegistrar} disabled={isPending}
-          className="flex-[2] h-12 2xl:h-14 bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white text-sm 2xl:text-base font-bold rounded-xl transition-all disabled:opacity-50 flex flex-col items-center justify-center leading-tight">
+          className="flex-[2] h-12 bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white text-sm 2xl:text-base font-bold rounded-xl transition-all disabled:opacity-50 flex flex-col items-center justify-center leading-tight">
           <span>{isPending ? "Registrando..." : enModoCambio ? "Registrar cambio" : "Registrar venta"}</span>
           <span className="text-[10px] 2xl:text-xs font-normal opacity-80">{enModoCambio ? "Se registrará la devolución y la venta nueva" : "Se registrará la venta y el movimiento"}</span>
         </button>
