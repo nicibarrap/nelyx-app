@@ -16,15 +16,13 @@ import dynamic from "next/dynamic"
 const EscanerCodigoBarras = dynamic(() => import("@/components/shared/escaner-codigo-barras").then(m => m.EscanerCodigoBarras), { ssr: false })
 import { CampoFecha } from "@/components/shared/campo-fecha"
 
-// 2xl: (monitores grandes, ≥1536px) — letra más grande, mismo criterio que
-// el resto de los ajustes 2xl: de este archivo (ver nota en el contenedor
-// principal, más abajo). La ALTURA (h-11) se deja fija en todos los
-// tamaños a propósito: en un monitor ancho pero no muy alto (ej. un
-// notebook con escala de Windows que lo deja justo en el borde de 2xl),
-// sumar altura a varios elementos apilados empuja el contenido fuera de
-// la columna y obliga a un scroll interno que antes no existía — ver nota
-// larga en el contenedor de Productos, más abajo.
-const inp = "w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 h-11 text-sm 2xl:text-base text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 transition-colors"
+// Sin 2xl: acá a propósito — esta constante la usa también la columna
+// izquierda (buscador de productos), que es la que tiene menos margen de
+// alto disponible (ver nota larga en el contenedor de Productos, más
+// abajo). Donde SÍ hay margen (columna derecha: buscador de cliente,
+// fecha de vencimiento) se agrega "2xl:text-base" directo en el lugar de
+// uso, no acá.
+const inp = "w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-4 h-11 text-sm text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 transition-colors"
 
 type ItemVenta = {
   _key: string
@@ -598,7 +596,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-xl flex-shrink-0">🛒</div>
           <div className="min-w-0">
-            <h1 className="text-xl 2xl:text-2xl font-bold text-[var(--c-text)] tracking-tight">Venta</h1>
+            <h1 className="text-xl font-bold text-[var(--c-text)] tracking-tight">Venta</h1>
             {/* Fecha y hora, compacta — es el dato menos usado de toda la
                 pantalla (casi siempre es "ahora mismo"), así que no
                 necesita el protagonismo de una tarjeta propia. Se puede
@@ -665,11 +663,17 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-5 2xl:gap-x-7 gap-y-5 lg:max-h-full lg:grid-rows-[1fr_auto]">
         <div className="lg:col-start-1 lg:col-span-2 lg:row-start-1 space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
 
-      {/* Productos — p-4 fijo (sin 2xl:p-6): ver nota sobre alturas en el
-          contenedor principal, más arriba. */}
+      {/* Productos — sin ningún 2xl: acá (ni padding, ni tipografía): esta
+          es la columna con menos margen de alto en monitores anchos pero
+          no muy altos (ej. notebook con escala de Windows). Dos rondas
+          de este piloto ya rompieron esta tarjeta por agrandarla de más
+          (altura la primera vez, tipografía la segunda) — se deja
+          intacta, igual que antes del piloto, y el "se ve más grande en
+          monitor grande" queda a cargo del contenedor más ancho y de la
+          columna derecha únicamente. */}
       <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2.5">
-          <p className="text-sm 2xl:text-base font-semibold text-[var(--c-text)] flex items-center gap-1.5">🛍️ Productos</p>
+          <p className="text-sm font-semibold text-[var(--c-text)] flex items-center gap-1.5">🛍️ Productos</p>
         </div>
         {productos.length === 0 ? (
           <div className="bg-[var(--c-card2)] border border-dashed border-[var(--c-border)] rounded-xl px-4 py-3 flex items-center justify-between gap-3">
@@ -759,10 +763,10 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             <label className="text-[11px] text-[var(--c-text3)] mb-1 block">Monto de la venta (sin productos asociados)</label>
             {/* Display — funciona igual que antes: se puede tipear directo (útil en PC) */}
             <div className="relative mb-3">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text3)] text-xl 2xl:text-2xl font-bold">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--c-text3)] text-xl font-bold">$</span>
               <input type="text" inputMode="numeric" placeholder="0" value={montoLibre ? Number(montoLibre).toLocaleString("es-CL") : ""}
                 onChange={e => setMontoLibre(e.target.value.replace(/[^0-9]/g, ""))}
-                className={`${inp} pl-8 h-16 text-3xl 2xl:text-4xl font-bold text-right`} />
+                className={`${inp} pl-8 h-16 text-3xl font-bold text-right`} />
             </div>
             {/* Calculadora — pensada para feriantes y mostradores: ingresar el monto
                 a puro toque, sin necesidad de abrir el teclado del celular.
@@ -775,51 +779,51 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             <div className="grid grid-cols-3 gap-2">
               {["7","8","9","4","5","6","1","2","3"].map(d => (
                 <button key={d} type="button" onClick={() => setMontoLibre(prev => (prev === "0" ? "" : prev) + d)}
-                  className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                  className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                   {d}
                 </button>
               ))}
               <button type="button" onClick={() => setMontoLibre("")}
-                className="h-14 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm 2xl:text-base font-bold hover:bg-red-500/20 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold hover:bg-red-500/20 active:scale-95 transition-all">
                 C
               </button>
               <button type="button" onClick={() => setMontoLibre(prev => (prev === "0" ? "" : prev) + "0")}
-                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl 2xl:text-2xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                 0
               </button>
               <button type="button" onClick={() => setMontoLibre(prev => prev.slice(0, -1))}
-                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-lg 2xl:text-xl font-bold hover:border-sky-500/40 active:scale-95 transition-all">
+                className="h-14 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] text-lg font-bold hover:border-sky-500/40 active:scale-95 transition-all">
                 ⌫
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5 2xl:space-y-3 max-h-[420px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
             {items.map(it => {
               const stockExcedido = it.stockDisponible !== null && (it.cantidadInterna ?? it.cantidad) > it.stockDisponible
               return (
-                <div key={it._key} className="bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-3 2xl:p-4">
+                <div key={it._key} className="bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-3">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="min-w-0">
-                      <p className="text-sm 2xl:text-base text-[var(--c-text)] font-medium truncate">{it.nombre}</p>
-                      <p className="text-[10px] 2xl:text-xs text-[var(--c-text4)] truncate">{it.sku ? `${it.sku} · ` : ""}{labelUnidad(it.unidadMedida, it.unidadPersonalizada)}{it.stockDisponible !== null && ` · Stock: ${formatearStock(it.stockDisponible, it.formaVenta, it.unidadMedida, it.unidadPersonalizada)}`}</p>
+                      <p className="text-sm text-[var(--c-text)] font-medium truncate">{it.nombre}</p>
+                      <p className="text-[10px] text-[var(--c-text4)] truncate">{it.sku ? `${it.sku} · ` : ""}{labelUnidad(it.unidadMedida, it.unidadPersonalizada)}{it.stockDisponible !== null && ` · Stock: ${formatearStock(it.stockDisponible, it.formaVenta, it.unidadMedida, it.unidadPersonalizada)}`}</p>
                     </div>
-                    <button onClick={() => quitarItem(it._key)} className="text-red-400/70 hover:text-red-400 flex-shrink-0 text-sm 2xl:text-base">🗑</button>
+                    <button onClick={() => quitarItem(it._key)} className="text-red-400/70 hover:text-red-400 flex-shrink-0 text-sm">🗑</button>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] 2xl:text-sm text-[var(--c-text4)]">{it.ventaPorPesoRapida ? "Precio" : "Precio unit."}</span>
-                      <span className="text-xs 2xl:text-sm font-semibold text-[var(--c-text)]">{formatCLP(it.precio)}</span>
+                      <span className="text-[11px] text-[var(--c-text4)]">{it.ventaPorPesoRapida ? "Precio" : "Precio unit."}</span>
+                      <span className="text-xs font-semibold text-[var(--c-text)]">{formatCLP(it.precio)}</span>
                     </div>
 
                     {it.ventaPorPesoRapida ? (
-                      <span className="text-xs 2xl:text-sm font-semibold text-[var(--c-text2)] bg-[var(--c-card)] border border-[var(--c-border)] rounded-lg px-2.5 py-1.5">⚖️ {it.cantidadInterna}g</span>
+                      <span className="text-xs font-semibold text-[var(--c-text2)] bg-[var(--c-card)] border border-[var(--c-border)] rounded-lg px-2.5 py-1.5">⚖️ {it.cantidadInterna}g</span>
                     ) : (it.formaVenta === "unidad" || it.unidadVentaCantidad) ? (
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => ajustarCantidadEntera(it._key, -1)} className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-lg bg-[var(--c-card)] border border-[var(--c-border)] text-[var(--c-text)] flex items-center justify-center hover:border-sky-500/40">−</button>
-                        <span className={`min-w-[1.75rem] text-center text-sm 2xl:text-base font-bold ${stockExcedido ? "text-red-400" : "text-[var(--c-text)]"}`}>{it.cantidad}</span>
-                        <button onClick={() => ajustarCantidadEntera(it._key, 1)} className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-lg bg-[var(--c-card)] border border-[var(--c-border)] text-[var(--c-text)] flex items-center justify-center hover:border-sky-500/40">+</button>
+                        <button onClick={() => ajustarCantidadEntera(it._key, -1)} className="w-8 h-8 rounded-lg bg-[var(--c-card)] border border-[var(--c-border)] text-[var(--c-text)] flex items-center justify-center hover:border-sky-500/40">−</button>
+                        <span className={`min-w-[1.75rem] text-center text-sm font-bold ${stockExcedido ? "text-red-400" : "text-[var(--c-text)]"}`}>{it.cantidad}</span>
+                        <button onClick={() => ajustarCantidadEntera(it._key, 1)} className="w-8 h-8 rounded-lg bg-[var(--c-card)] border border-[var(--c-border)] text-[var(--c-text)] flex items-center justify-center hover:border-sky-500/40">+</button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1">
@@ -833,9 +837,9 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
                       </div>
                     )}
 
-                    <span className="text-sm 2xl:text-base font-bold text-sky-400">{formatCLP(it.precio * it.cantidad)}</span>
+                    <span className="text-sm font-bold text-sky-400">{formatCLP(it.precio * it.cantidad)}</span>
                   </div>
-                  {stockExcedido && <p className="text-[10px] 2xl:text-xs text-red-400 mt-1.5">⚠ Supera el stock disponible</p>}
+                  {stockExcedido && <p className="text-[10px] text-red-400 mt-1.5">⚠ Supera el stock disponible</p>}
                 </div>
               )
             })}
@@ -844,10 +848,10 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
 
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--c-border2)]">
           <div>
-            <p className="text-xs 2xl:text-sm text-[var(--c-text3)]">Total{items.length > 0 ? ` de productos (${items.length})` : ""}</p>
-            {hayUtilidadEstimable && <p className="text-[10px] 2xl:text-xs text-emerald-400/80">Utilidad estimada: {formatCLP(utilidadEstimada)}</p>}
+            <p className="text-xs text-[var(--c-text3)]">Total{items.length > 0 ? ` de productos (${items.length})` : ""}</p>
+            {hayUtilidadEstimable && <p className="text-[10px] text-emerald-400/80">Utilidad estimada: {formatCLP(utilidadEstimada)}</p>}
           </div>
-          <span className="text-2xl 2xl:text-3xl font-black text-sky-400">{formatCLP(total)}</span>
+          <span className="text-2xl font-black text-sky-400">{formatCLP(total)}</span>
         </div>
       </div>
 
@@ -891,7 +895,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--c-text4)] text-sm">🔍</span>
               <input value={clienteSearch} onChange={e => { setClienteSearch(e.target.value); setShowClienteDropdown(true) }} onFocus={() => setShowClienteDropdown(true)}
-                placeholder="Buscar cliente por nombre, teléfono o empresa..." className={`${inp} pl-9`} />
+                placeholder="Buscar cliente por nombre, teléfono o empresa..." className={`${inp} pl-9 2xl:text-base`} />
             </div>
             {showClienteDropdown && (
               <>
@@ -1020,7 +1024,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
                   }} className="text-[10px] 2xl:text-xs text-sky-400 hover:text-sky-300 font-semibold">Usar 30 días →</button>
                 )}
               </div>
-              <CampoFecha value={fechaVence} onChange={e => setFechaVence(e.target.value)} className={inp} />
+              <CampoFecha value={fechaVence} onChange={e => setFechaVence(e.target.value)} className={`${inp} 2xl:text-base`} />
               {/* Sin fecha de vencimiento, esta cuenta nunca se va a marcar
                   "vencida" ni va a subir de Nivel 1 en el Centro de
                   cobranza (ambos se calculan solo a partir de esta fecha) —
