@@ -798,7 +798,19 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+          // Sin max-h/overflow propio: antes la lista de productos tenía su
+          // PROPIO scroll interno, anidado dentro del scroll de toda la
+          // columna izquierda (lg:overflow-y-auto más arriba) — dos
+          // scrolls superpuestos en la misma zona, que se sentían
+          // "pegados" uno del otro (con el mouse sobre las tarjetas
+          // grises del carrito, seguir girando la rueda no bajaba el
+          // scroll de la columna, había que mover el mouse a una zona sin
+          // tarjetas para que siguiera bajando y se viera el Total).
+          // Dejando que la lista crezca con su alto natural, el único
+          // scroll que existe es el de la columna completa — un solo
+          // gesto de scroll lleva de principio a fin sin "saltos" entre
+          // una zona y otra.
+          <div className="space-y-2.5">
             {items.map(it => {
               const stockExcedido = it.stockDisponible !== null && (it.cantidadInterna ?? it.cantidad) > it.stockDisponible
               return (
