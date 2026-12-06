@@ -7,6 +7,7 @@ import { calcularMetricas, calcularEstadoDeuda, prepararGrafico, calcularVariaci
 import { hoyEnChile } from "@/lib/timezone"
 import { getColorCategoria } from "@/lib/categorias"
 import { getEmojiProducto } from "@/lib/emojis"
+import { formatearStock } from "@/lib/unidades"
 import { FiltroPeriodo } from "@/components/shared/filtro-periodo"
 import { KpiTooltip } from "@/components/shared/kpi-tooltip"
 import { GraficoMensual } from "@/components/dashboard/grafico-mensual"
@@ -39,7 +40,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
     generarCostosDelMes(session!.user.id, mes, anio),
     db.movimiento.findMany({
       where: { userId: session!.user.id, fecha: { gte: new Date(anio,mes-1,1), lt: new Date(anio,mes,1) } },
-      include: { producto: { select: { nombre: true } }, cliente: { select: { nombre: true, apellido: true } } },
+      include: { producto: { select: { nombre: true, formaVenta: true, unidadMedida: true, unidadPersonalizada: true } }, cliente: { select: { nombre: true, apellido: true } } },
       orderBy: [{ fecha: "desc" }, { createdAt: "desc" }]
     }),
     db.deuda.findMany({ where: { userId: session!.user.id, pagada: false }, orderBy: { fechaVence: "asc" } }),
@@ -123,18 +124,30 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
   const topGastos = Object.entries(gastosPorCat).sort((a,b) => b[1]-a[1]).slice(0,5)
 
   // Productos más vendidos — Top 5, con utilidad/margen reales (Financial Engine)
-  const conteoProductos: Record<string, { nombre: string; count: number; total: number; utilidad: number; conUtilidad: boolean }> = {}
+  const conteoProductos: Record<string, {
+    nombre: string; unidades: number; total: number; utilidad: number; conUtilidad: boolean
+    formaVenta: string; unidadMedida: string; unidadPersonalizada: string | null
+  }> = {}
   // DEVOLUCION entra al total/utilidad (resta lo que había sumado la venta
-  // que revierte), pero nunca al count — una devolución no es una venta
+  // que revierte), pero nunca a unidades — una devolución no es una venta
   // nueva, mismo criterio que cantidadVentas en lib/utils.ts.
   movimientos.filter(mv => (mv.tipo === "VENTA" || mv.tipo === "DEVOLUCION") && mv.producto).forEach(mv => {
     const id = mv.productoId!
-    if (!conteoProductos[id]) conteoProductos[id] = { nombre: mv.producto!.nombre, count: 0, total: 0, utilidad: 0, conUtilidad: false }
-    if (mv.tipo === "VENTA") conteoProductos[id].count++
+    if (!conteoProductos[id]) conteoProductos[id] = {
+      nombre: mv.producto!.nombre, unidades: 0, total: 0, utilidad: 0, conUtilidad: false,
+      formaVenta: mv.producto!.formaVenta, unidadMedida: mv.producto!.unidadMedida, unidadPersonalizada: mv.producto!.unidadPersonalizada,
+    }
+    // Ventas de antes de que existiera "cantidad" en Movimiento (ver
+    // app/dashboard/productos/page.tsx) cuentan como 1 unidad cada una —
+    // mismo criterio de compatibilidad que unidadesVendidas en lib/utils.ts.
+    if (mv.tipo === "VENTA") conteoProductos[id].unidades += mv.cantidad ?? 1
     conteoProductos[id].total += Number(mv.monto)
     if (mv.utilidad != null) { conteoProductos[id].utilidad += Number(mv.utilidad); conteoProductos[id].conUtilidad = true }
   })
-  const topProductos = Object.values(conteoProductos).sort((a,b) => b.count-a.count).slice(0,5)
+  // Por unidades reales vendidas, no por cantidad de transacciones — antes,
+  // vender 4 unidades en una sola línea sumaba +1 acá, no +4 (mismo bug ya
+  // corregido en Productos).
+  const topProductos = Object.values(conteoProductos).sort((a,b) => b.unidades-a.unidades).slice(0,5)
   const totalVentasProductos = Object.values(conteoProductos).reduce((a,p) => a+p.total, 0)
 
   // Deudas próximas (7 días) — mismo estado que calcula Deudas/Alertas
@@ -375,7 +388,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
                         <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
                       </div>
                       <div className="flex items-center justify-between mt-1">
-                        <p className="text-[10px] text-[var(--c-text3)]">{p.count} unidades · {formatCLP(p.total)}</p>
+                        <p className="text-[10px] text-[var(--c-text3)]">{formatearStock(p.unidades, p.formaVenta, p.unidadMedida, p.unidadPersonalizada)} · {formatCLP(p.total)}</p>
                         {p.conUtilidad ? (
                           <p className={`text-[10px] font-medium ${p.utilidad >= 0 ? "text-emerald-400" : "text-red-400"}`}>{formatCLP(p.utilidad)} util. {margen !== null ? `(${margen}%)` : ""}</p>
                         ) : (

@@ -1289,8 +1289,11 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
     ? (unidadMedida === "personalizada" ? ((formData.get("unidadPersonalizada") as string)?.trim() || null) : null)
     : prod.unidadPersonalizada
 
-  const stockVal = formData.get("stock")
-  const stock = stockVal !== null && stockVal !== "" ? aInterno(parseFloat(stockVal as string), unidadMedida) : null
+  // El stock real NO se edita acá a propósito — ver el comentario en
+  // FormProducto (productos-client.tsx). Escribirlo directo acá se saltaba
+  // registrarMovimientoStock (lib/stock.ts), el único punto que deja rastro
+  // en el Kardex; esta Server Action ya no lee ni toca ese campo, ni
+  // siquiera si alguien arma el FormData a mano.
   const stockMinimoVal = formData.get("stockMinimo")
   const stockMinimo = stockMinimoVal !== null && stockMinimoVal !== "" ? aInterno(parseFloat(stockMinimoVal as string), unidadMedida) : null
 
@@ -1319,7 +1322,7 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
     }).catch(() => {})
   }
 
-  validarNumerosProducto({ precio, costo, stock, stockMinimo, ventaMinima, unidadVentaCantidad })
+  validarNumerosProducto({ precio, costo, stock: null, stockMinimo, ventaMinima, unidadVentaCantidad })
 
   try {
     await db.producto.update({
@@ -1332,7 +1335,6 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
         categoria: (formData.get("categoria") as string)?.trim() || null,
         sku,
         codigoBarras,
-        stock,
         stockMinimo,
         ventaMinima,
         unidadMedida,

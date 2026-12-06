@@ -301,13 +301,49 @@ export async function actualizarNotaCliente(suscripcionId: string, nota: string)
 // La excluye del MRR y del monto pendiente en /admin/clientes, y de acá en
 // adelante el motor de cobros (aplicarTransicion en lib/suscripciones.ts)
 // nunca vuelve a generarle un cobro real: cuando termine su prueba actual
-// pasa directo a "al día" sin cobrarle nada. OJO: si esta suscripción YA
-// tenía un cobro pendiente/vencido real antes de marcarla, esta acción no
-// lo anula sola — eso se resuelve a mano (Registrar pago o dejarlo así).
+// pasa directo a "al día" sin cobrarle nada.
 export async function cambiarEsPruebaCliente(suscripcionId: string, esPrueba: boolean) {
   const session = await getAdminSession()
   await db.suscripcionNelyx.update({ where: { id: suscripcionId }, data: { esPrueba } })
   await registrarEventoSuscripcion(suscripcionId, esPrueba ? "marcada_prueba" : "desmarcada_prueba", null, session.user.name)
+
+  // Si esta suscripción YA tenía un cobro pendiente/vencido real antes de
+  // marcarla de prueba, esa deuda no debía seguir viva — sin esto, el
+  // cliente seguía viendo el monto en "Mi suscripción" (podía hasta subir
+  // un comprobante para algo que el admin ya había condonado) y el cron
+  // diario le seguía avisando "pago pendiente" a él y al admin. Se marca
+  // "pagado" (reutiliza el estado existente, no un pago real) y queda un
+  // evento que lo explica, para no confundirlo con un cobro cobrado de verdad.
+  if (esPrueba) {
+    const cobrosVivos = await db.cobroNelyx.findMany({
+      where: { suscripcionId, estado: { in: ["pendiente", "vencido"] } },
+      include: { pago: true },
+    })
+    for (const cobro of cobrosVivos) {
+      const ops: Prisma.PrismaPromise<any>[] = []
+      // Un comprobante que el cliente ya subió y está esperando revisión
+      // queda sin sentido — se rechaza con un motivo claro (mismo patrón
+      // de desvinculación que rechazarPagoCliente) en vez de dejarlo
+      // flotando "en revisión" para siempre.
+      if (cobro.pago && cobro.pago.estado === "pendiente_confirmacion") {
+        ops.push(db.pagoNelyx.update({
+          where: { id: cobro.pago.id },
+          data: { estado: "rechazado", motivoRechazo: "Cuenta marcada como prueba — el cobro quedó condonado, no hace falta este comprobante." },
+        }))
+      }
+      ops.push(db.cobroNelyx.update({ where: { id: cobro.id }, data: { estado: "pagado", pagoId: null } }))
+      ops.push(db.suscripcionNelyxEvento.create({
+        data: {
+          suscripcionId, tipo: "cobro_condonado_prueba",
+          detalle: `${formatCLP(Number(cobro.monto))} — cobro pendiente condonado al marcar la cuenta como prueba`,
+          adminNombre: session.user.name,
+        },
+      }))
+      await db.$transaction(ops)
+    }
+    if (cobrosVivos.length > 0) await cancelarNotificacionesPorPrefijo(`nelyx:${suscripcionId}:pagopendiente`)
+  }
+
   revalidatePath("/admin/clientes")
 }
 

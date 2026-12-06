@@ -387,12 +387,26 @@ function FormProducto({ inventarioActivo, producto, dbCategorias = [], dbUnidade
           </div>
         )}
 
+        {/* El stock real ya NO se edita acá — este campo escribía directo a
+            producto.stock sin pasar por registrarMovimientoStock (lib/stock.ts),
+            el único punto que deja rastro en el Kardex. Resultado: un cambio
+            acá no aparecía en "Historial del producto" y, si el producto
+            tenía lotes con vencimiento, "Lotes con vencimiento" quedaba
+            sumando distinto al stock real. Cualquier corrección ahora pasa
+            por "Ajustar stock" (botón en la ficha del producto), que sí
+            pide un motivo y lo registra. */}
+        {inventarioActivo && producto && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--c-border)] bg-[var(--c-card2)] px-3.5 py-2.5">
+            <div>
+              <p className="text-[11px] text-[var(--c-text2)] font-medium">Stock actual</p>
+              <p className="text-[10px] text-[var(--c-text4)] mt-0.5">Para cambiarlo usa "Ajustar stock" en la ficha — queda el motivo registrado.</p>
+            </div>
+            <span className="text-sm font-bold text-[var(--c-text)] flex-shrink-0">{stockDisplayDefault !== "" ? `${stockDisplayDefault} ${labelActual}` : "—"}</span>
+          </div>
+        )}
+
         {inventarioActivo && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Stock actual ({labelActual})</label>
-              <input name="stock" type="number" min="0" step="any" placeholder={`0 ${labelActual}`} defaultValue={stockDisplayDefault} className={inp} />
-            </div>
             <div>
               <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Stock mínimo ({labelActual})</label>
               <input name="stockMinimo" type="number" min="0" step="any" placeholder={`5 ${labelActual}`} defaultValue={stockMinDisplayDefault} className={inp} />

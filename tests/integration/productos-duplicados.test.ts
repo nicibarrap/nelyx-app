@@ -65,6 +65,24 @@ describe("actualizarProducto — nombre duplicado", () => {
     const actualizado = await db.producto.findUniqueOrThrow({ where: { id: mani.id } })
     expect(Number(actualizado.precio)).toBe(1200)
   })
+
+  it("ignora un campo 'stock' en el FormData — el stock real solo se toca vía Ajustar stock (Kardex)", async () => {
+    await crearUsuario()
+    await crearProducto(formData({ nombre: "Con Stock", precio: "1000", costo: "500", controlaInventario: "on", stock: "10" }))
+    const prod = await db.producto.findFirstOrThrow({ where: { nombre: "Con Stock" } })
+    expect(prod.stock).toBe(10)
+
+    const resultado = await actualizarProducto(prod.id, formData({ nombre: "Con Stock", precio: "1000", costo: "500", inventarioActivo: "1", stock: "999" }))
+    expect(resultado).toEqual({ ok: true })
+
+    const actualizado = await db.producto.findUniqueOrThrow({ where: { id: prod.id } })
+    expect(actualizado.stock).toBe(10) // sin cambios, aunque el FormData traía stock: "999"
+
+    // Ningún MovimientoStock nuevo — solo sigue el "inventario_inicial" de la creación.
+    const movsStock = await db.movimientoStock.findMany({ where: { productoId: prod.id } })
+    expect(movsStock).toHaveLength(1)
+    expect(movsStock[0].tipo).toBe("inventario_inicial")
+  })
 })
 
 describe("importarProductosMasivo — nombre duplicado", () => {
