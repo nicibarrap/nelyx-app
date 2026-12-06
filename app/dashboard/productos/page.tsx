@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { calcularProximoVencimientoPorProducto } from "@/lib/lotes"
+import { unidadesVendidas } from "@/lib/utils"
 import { ProductosClient } from "@/components/productos/productos-client"
 
 export const metadata: Metadata = { title: "Productos" }
@@ -30,8 +31,11 @@ export default async function ProductosPage() {
     db.movimiento.groupBy({
       by: ["productoId"],
       where: { userId: session!.user.id, tipo: "VENTA", productoId: { not: null } },
-      _count: { _all: true },
-      _sum: { monto: true, utilidad: true },
+      // _count.cantidad cuenta solo las filas con ese campo no-nulo (ventas
+      // registradas después de que existiera) — la diferencia con _count._all
+      // son ventas de antes, donde no quedó guardada la cantidad real.
+      _count: { _all: true, cantidad: true },
+      _sum: { monto: true, utilidad: true, cantidad: true },
     }),
     // Aparte de la de arriba: una DEVOLUCION resta del total/utilidad del
     // producto (ver registrarCambioProducto) pero nunca debe sumar al
@@ -63,14 +67,15 @@ export default async function ProductosPage() {
   // productos por peso (cada venta es una cantidad distinta, no "1
   // unidad") y además ignoraba que el costo pudo haber cambiado desde
   // entonces.
-  const ventasPorProducto: Record<string, { count: number; total: number; utilidad: number }> = {}
+  const ventasPorProducto: Record<string, { count: number; total: number; utilidad: number; unidades: number }> = {}
   for (const g of movimientos) {
     if (!g.productoId) continue
-    ventasPorProducto[g.productoId] = { count: g._count._all, total: Number(g._sum.monto ?? 0), utilidad: Number(g._sum.utilidad ?? 0) }
+    const unidades = unidadesVendidas(g._count._all, g._count.cantidad, g._sum.cantidad)
+    ventasPorProducto[g.productoId] = { count: g._count._all, total: Number(g._sum.monto ?? 0), utilidad: Number(g._sum.utilidad ?? 0), unidades }
   }
   for (const g of devoluciones) {
     if (!g.productoId) continue
-    const actual = ventasPorProducto[g.productoId] ?? { count: 0, total: 0, utilidad: 0 }
+    const actual = ventasPorProducto[g.productoId] ?? { count: 0, total: 0, utilidad: 0, unidades: 0 }
     actual.total += Number(g._sum.monto ?? 0)
     actual.utilidad += Number(g._sum.utilidad ?? 0)
     ventasPorProducto[g.productoId] = actual
@@ -97,6 +102,7 @@ export default async function ProductosPage() {
     activo: p.activo,
     createdAt: p.createdAt,
     ventasCount: ventasPorProducto[p.id]?.count ?? 0,
+    unidadesVendidas: ventasPorProducto[p.id]?.unidades ?? 0,
     ingresosTotal: ventasPorProducto[p.id]?.total ?? 0,
     utilidadTotal: ventasPorProducto[p.id]?.utilidad ?? 0,
     proximoVencimiento: vencimientos.get(p.id) ?? null,

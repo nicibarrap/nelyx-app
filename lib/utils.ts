@@ -123,6 +123,19 @@ export function calcularMetricas(movimientos: any[], deudasPendientes: number) {
   }
 }
 
+/** Unidades reales vendidas de un producto, a partir de un groupBy de
+ * Movimiento (VENTA) por productoId: _count._all, _count.cantidad (solo
+ * cuenta filas con ese campo no-nulo) y _sum.cantidad. Las ventas de antes
+ * de que existiera el campo "cantidad" (sin dato real) cuentan como 1
+ * unidad cada una — el mismo criterio que usaba el conteo viejo (contar
+ * filas), para no hacerlas desaparecer del total. Ver
+ * app/dashboard/productos/page.tsx — antes vender 4 unidades en una sola
+ * línea sumaba +1 al contador, no +4. */
+export function unidadesVendidas(countAll: number, countConCantidad: number, sumaCantidad: number | null): number {
+  const filasSinCantidad = countAll - countConCantidad
+  return (sumaCantidad ?? 0) + filasSinCantidad
+}
+
 export function prepararGrafico(movimientos: any[], anio: number, mes: number) {
   const dias = new Date(anio, mes, 0).getDate()
   return Array.from({ length: dias }, (_, i) => {

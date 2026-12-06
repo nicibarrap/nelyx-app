@@ -49,7 +49,7 @@ type Producto = {
   controlaInventario: boolean
   unidadVentaCantidad: number | null; unidadVentaTipo: string | null
   ventaMinima: number | null
-  createdAt: Date; ventasCount: number; ingresosTotal: number; utilidadTotal: number
+  createdAt: Date; ventasCount: number; unidadesVendidas: number; ingresosTotal: number; utilidadTotal: number
   proximoVencimiento: { fechaVencimiento: string; diasRestantes: number } | null
 }
 
@@ -680,7 +680,7 @@ function ProductoDetalle({ producto, inventarioActivo, onEdit, onClose, onDelete
           <div className="space-y-2.5">
             <div className="flex justify-between">
               <span className="text-xs text-[var(--c-text2)]">Vendidos (total)</span>
-              <span className="text-xs font-bold text-[var(--c-text)]">{producto.ventasCount} unidades</span>
+              <span className="text-xs font-bold text-[var(--c-text)]">{formatearStock(producto.unidadesVendidas, producto.formaVenta, producto.unidadMedida, producto.unidadPersonalizada)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-xs text-[var(--c-text2)]">Ingresos generados</span>
@@ -1223,7 +1223,7 @@ export function ProductosClient({ productosData, customCategorias = [], customUn
                       </>}
                       {!selectedProducto && (
                         <td className="px-3 py-3.5 text-right hidden sm:table-cell">
-                          <span className="text-sm text-[var(--c-text2)]">{p.ventasCount}</span>
+                          <span className="text-sm text-[var(--c-text2)]">{formatearStock(p.unidadesVendidas, p.formaVenta, p.unidadMedida, p.unidadPersonalizada)}</span>
                         </td>
                       )}
                       {inventarioActivo && !selectedProducto && (
