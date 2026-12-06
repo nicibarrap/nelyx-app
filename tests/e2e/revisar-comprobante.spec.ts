@@ -32,12 +32,22 @@ test("el admin puede revisar y rechazar un comprobante subido por un cliente", a
   // reemplaza todo emoji renderizado por un <img> (Twemoji) apenas se
   // pinta — getByText mira el texto del nodo, que ya no lo incluye una
   // vez reemplazado, así que buscarlo con el emoji adelante nunca matchea.
-  await expect(page.getByText("El cliente subió un comprobante — pendiente de revisar")).toBeVisible()
+  // "Comprobante nuevo — pendiente de revisar" es el título de la tarjeta
+  // "Atención ahora" (ver DetailPanel en clientes-admin-client.tsx). exact:
+  // true porque el mismo texto, en minúscula y dentro de una frase más
+  // larga, también aparece en los botones del banner de alertas de arriba
+  // ("{negocio}: comprobante nuevo — pendiente de revisar") — sin exact,
+  // getByText (case-insensitive, substring) matchea ambos y rompe en modo
+  // estricto.
+  await expect(page.getByText("Comprobante nuevo — pendiente de revisar", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Revisar comprobante" }).click()
 
   await expect(page.getByText(`Comprobante recibido — ${montoFormateado}`)).toBeVisible()
-  await expect(page.getByRole("link", { name: "Ver comprobante" })).toBeVisible()
+  // El comprobante sembrado es una URL que termina en .png, así que se
+  // muestra como miniatura (link "Ver en tamaño completo") en vez del
+  // link de texto plano "Ver comprobante" que se usa para PDFs.
+  await expect(page.getByRole("link", { name: "Ver en tamaño completo" })).toBeVisible()
 
   await page.getByRole("button", { name: "Rechazar", exact: true }).click()
   await page.getByPlaceholder("Motivo del rechazo (se le muestra al cliente)").fill("Comprobante de prueba E2E — monto no coincide")
@@ -50,5 +60,9 @@ test("el admin puede revisar y rechazar un comprobante subido por un cliente", a
   // nuevo, confirmando que el estado se actualizó de verdad, no solo que
   // apareció el toast.
   await expect(page.getByRole("button", { name: "Registrar pago" })).toBeVisible()
-  await expect(page.getByText("El cliente subió un comprobante — pendiente de revisar")).not.toBeVisible()
+  // exact: true por la misma razón de arriba — además, la otra cuenta
+  // sembrada (E2E_CLIENTE_EMAIL) también tiene un comprobante pendiente,
+  // así que su botón en el banner de alertas sigue conteniendo el mismo
+  // texto y rompería este check en modo no-estricto.
+  await expect(page.getByText("Comprobante nuevo — pendiente de revisar", { exact: true })).not.toBeVisible()
 })
