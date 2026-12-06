@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { calcularMetricasClientes, prioridadUrgenciaCliente } from "@/lib/metricas-clientes"
+import { calcularMetricasClientes, prioridadUrgenciaCliente, bucketAntiguedad, calcularAntiguedadVencidos } from "@/lib/metricas-clientes"
 
 function cliente(overrides: Partial<Parameters<typeof calcularMetricasClientes>[0][number]> = {}) {
   return {
@@ -81,5 +81,42 @@ describe("prioridadUrgenciaCliente — ordena por lo que necesita acción del ad
     const cancelado = prioridadUrgenciaCliente({ estado: "cancelado", cobroPendiente: null })
     expect(suspendido).toBeGreaterThan(alDia)
     expect(cancelado).toBeGreaterThan(alDia)
+  })
+})
+
+describe("bucketAntiguedad — categoriza días de atraso", () => {
+  it("1 a 30 días cae en el primer balde, en ambos extremos", () => {
+    expect(bucketAntiguedad(1)).toBe("1-30")
+    expect(bucketAntiguedad(30)).toBe("1-30")
+  })
+  it("31 a 60 días cae en el segundo balde", () => {
+    expect(bucketAntiguedad(31)).toBe("31-60")
+    expect(bucketAntiguedad(60)).toBe("31-60")
+  })
+  it("más de 60 días cae en el tercer balde, sin techo", () => {
+    expect(bucketAntiguedad(61)).toBe("61+")
+    expect(bucketAntiguedad(365)).toBe("61+")
+  })
+})
+
+describe("calcularAntiguedadVencidos — agrupa cantidad y monto por balde", () => {
+  it("agrupa correctamente clientes en distintos baldes", () => {
+    const buckets = calcularAntiguedadVencidos([
+      { diasAtraso: 5, monto: 10000 },
+      { diasAtraso: 20, monto: 5000 },
+      { diasAtraso: 45, monto: 20000 },
+      { diasAtraso: 90, monto: 15000 },
+      { diasAtraso: 100, monto: 15000 },
+    ])
+    expect(buckets["1-30"]).toEqual({ cantidad: 2, monto: 15000 })
+    expect(buckets["31-60"]).toEqual({ cantidad: 1, monto: 20000 })
+    expect(buckets["61+"]).toEqual({ cantidad: 2, monto: 30000 })
+  })
+
+  it("sin clientes vencidos, todos los baldes quedan en cero", () => {
+    const buckets = calcularAntiguedadVencidos([])
+    expect(buckets["1-30"]).toEqual({ cantidad: 0, monto: 0 })
+    expect(buckets["31-60"]).toEqual({ cantidad: 0, monto: 0 })
+    expect(buckets["61+"]).toEqual({ cantidad: 0, monto: 0 })
   })
 })

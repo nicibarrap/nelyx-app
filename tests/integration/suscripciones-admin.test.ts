@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { db } from "@/lib/db"
 import bcrypt from "bcryptjs"
-import { cambiarEstadoCliente, registrarPagoCobro, actualizarDatosCliente } from "@/app/actions/admin-acciones"
+import { cambiarEstadoCliente, registrarPagoCobro, actualizarDatosCliente, actualizarSuscripcion, crearClienteNelyx } from "@/app/actions/admin-acciones"
 import { determinarEstadoAlReactivar } from "@/lib/suscripciones"
 import { verificarBloqueoLogin } from "@/app/actions/empleados-acciones"
 import { GET as checkSession } from "@/app/api/check-session/route"
@@ -37,7 +37,13 @@ async function crearPlanDePrueba(overrides?: { nombre?: string; precio?: number;
   })
 }
 
-async function crearClienteConSuscripcion(overrides?: { estado?: string; fechaFinPrueba?: Date | null }) {
+function formData(campos: Record<string, string>) {
+  const fd = new FormData()
+  for (const [k, v] of Object.entries(campos)) fd.set(k, v)
+  return fd
+}
+
+async function crearClienteConSuscripcion(overrides?: { estado?: string; fechaFinPrueba?: Date | null; precioPlan?: number }) {
   const cliente = await db.user.create({
     data: { nombre: "Cliente de prueba", email: `cliente-${Math.random()}@nelyx.cl`, password: await bcrypt.hash("x", 4), rol: "USER", activo: true },
   })
@@ -48,7 +54,7 @@ async function crearClienteConSuscripcion(overrides?: { estado?: string; fechaFi
       planId: plan.id,
       estado: overrides?.estado ?? "al_dia",
       fechaFinPrueba: overrides?.fechaFinPrueba ?? null,
-      precioPlan: 20000,
+      precioPlan: overrides?.precioPlan ?? 20000,
     },
   })
   return { cliente, sus, plan }
@@ -315,5 +321,98 @@ describe("actualizarDatosCliente", () => {
     await expect(
       actualizarDatosCliente(clienteA.id, { nombre: clienteA.nombre, negocio: "", email: clienteB.email, telefono: "" })
     ).rejects.toThrow(/ya existe/i)
+  })
+})
+
+describe("crearClienteNelyx — fecha de facturación flexible y comentario", () => {
+  it("sin indicar fechaFinPrueba, usa el default de 30 días desde la fecha de inicio", async () => {
+    await crearAdmin()
+    const plan = await crearPlanDePrueba({ nombre: "Plan Normal" })
+    const fechaInicio = "2026-01-01"
+    const { id: userId } = await crearClienteNelyx(formData({ nombre: "Cliente Default", email: `def-${Math.random()}@nelyx.cl`, plan: plan.id, fechaInicio }))
+
+    const sus = await db.suscripcionNelyx.findUniqueOrThrow({ where: { userId } })
+    expect(sus.fechaFinPrueba?.toISOString().slice(0, 10)).toBe("2026-01-31")
+  })
+
+  it("con fechaFinPrueba explícita, el admin puede regalar más (o menos) tiempo gratis del default", async () => {
+    await crearAdmin()
+    const plan = await crearPlanDePrueba({ nombre: "Plan Regalo" })
+    const { id: userId } = await crearClienteNelyx(formData({
+      nombre: "Cliente Regalo", email: `reg-${Math.random()}@nelyx.cl`, plan: plan.id,
+      fechaInicio: "2026-01-01", fechaFinPrueba: "2026-03-01",
+    }))
+
+    const sus = await db.suscripcionNelyx.findUniqueOrThrow({ where: { userId } })
+    expect(sus.fechaFinPrueba?.toISOString().slice(0, 10)).toBe("2026-03-01")
+  })
+
+  it("el comentario opcional queda registrado en el evento de creación", async () => {
+    await crearAdmin()
+    const plan = await crearPlanDePrueba()
+    const { id: userId } = await crearClienteNelyx(formData({
+      nombre: "Cliente Con Comentario", email: `com-${Math.random()}@nelyx.cl`, plan: plan.id,
+      comentario: "Le ofrecí 2 meses gratis por promoción de lanzamiento",
+    }))
+
+    const sus = await db.suscripcionNelyx.findUniqueOrThrow({ where: { userId } })
+    const evento = await db.suscripcionNelyxEvento.findFirstOrThrow({ where: { suscripcionId: sus.id, tipo: "creada" } })
+    expect(evento.detalle).toContain("Le ofrecí 2 meses gratis por promoción de lanzamiento")
+  })
+})
+
+describe("actualizarSuscripcion — editar fecha/plan/motivo", () => {
+  it("mientras sigue en prueba gratuita, guardar el formulario NO adelanta precioPlan (se queda en 0/Gratis)", async () => {
+    await crearAdmin()
+    const { sus } = await crearClienteConSuscripcion({ estado: "prueba_gratuita", fechaFinPrueba: new Date(Date.now() + 10 * 86400000), precioPlan: 0 })
+    const plan = await db.planNelyx.findUniqueOrThrow({ where: { id: sus.planId! } })
+
+    await actualizarSuscripcion(formData({ suscripcionId: sus.id, plan: plan.id, fechaFinPrueba: "2027-02-01", renovacionAutomatica: "on" }))
+
+    const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
+    expect(Number(susFinal.precioPlan)).toBe(0)
+    expect(susFinal.fechaFinPrueba?.toISOString().slice(0, 10)).toBe("2027-02-01")
+    expect(susFinal.estado).toBe("prueba_gratuita") // no se ve afectado solo por guardar la fecha
+  })
+
+  it("fuera de la prueba gratuita, sí actualiza precioPlan con el precio del plan elegido", async () => {
+    await crearAdmin()
+    const { sus } = await crearClienteConSuscripcion({ estado: "al_dia" })
+    const plan = await db.planNelyx.findUniqueOrThrow({ where: { id: sus.planId! } })
+
+    await actualizarSuscripcion(formData({ suscripcionId: sus.id, plan: plan.id, fechaProximoCobro: "2027-01-01", renovacionAutomatica: "on" }))
+
+    const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
+    expect(Number(susFinal.precioPlan)).toBe(Number(plan.precio))
+  })
+
+  it("un motivo sin cambio de plan queda en el historial como 'ajuste_manual'", async () => {
+    await crearAdmin()
+    const { sus } = await crearClienteConSuscripcion({ estado: "prueba_gratuita", fechaFinPrueba: new Date(Date.now() + 10 * 86400000), precioPlan: 0 })
+    const plan = await db.planNelyx.findUniqueOrThrow({ where: { id: sus.planId! } })
+
+    await actualizarSuscripcion(formData({
+      suscripcionId: sus.id, plan: plan.id, fechaFinPrueba: "2027-02-01", renovacionAutomatica: "on",
+      motivo: "Le ofrecí 2 meses gratis extra por tal motivo",
+    }))
+
+    const evento = await db.suscripcionNelyxEvento.findFirstOrThrow({ where: { suscripcionId: sus.id, tipo: "ajuste_manual" } })
+    expect(evento.detalle).toContain("Le ofrecí 2 meses gratis extra por tal motivo")
+  })
+
+  it("un motivo junto con un cambio de plan se agrega al evento 'cambio_plan', no uno aparte", async () => {
+    await crearAdmin()
+    const { sus } = await crearClienteConSuscripcion({ estado: "al_dia" })
+    const planNuevo = await crearPlanDePrueba({ nombre: "Plan Nuevo", precio: 30000 })
+
+    await actualizarSuscripcion(formData({
+      suscripcionId: sus.id, plan: planNuevo.id, fechaProximoCobro: "2027-01-01", renovacionAutomatica: "on",
+      motivo: "Subió de plan por más stock",
+    }))
+
+    const eventos = await db.suscripcionNelyxEvento.findMany({ where: { suscripcionId: sus.id } })
+    expect(eventos).toHaveLength(1)
+    expect(eventos[0].tipo).toBe("cambio_plan")
+    expect(eventos[0].detalle).toContain("Subió de plan por más stock")
   })
 })

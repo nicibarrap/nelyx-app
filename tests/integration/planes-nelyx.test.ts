@@ -169,6 +169,41 @@ describe("sincronizarSuscripciones — usa el precio VIGENTE del plan, no uno fi
   })
 })
 
+describe("sincronizarSuscripciones — una cuenta de prueba (esPrueba) nunca se cobra de verdad", () => {
+  it("al terminar la prueba gratuita, pasa a 'al día' sin generar ningún cobro", async () => {
+    await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Feria", precio: 10000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Comped", email: `cp-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({
+      data: { userId: cliente.id, planId: plan.id, estado: "prueba_gratuita", fechaFinPrueba: new Date(Date.now() - 86400000), precioPlan: 0, esPrueba: true },
+    })
+
+    await sincronizarSuscripciones()
+
+    const cobros = await db.cobroNelyx.findMany({ where: { suscripcionId: sus.id } })
+    expect(cobros).toHaveLength(0)
+    const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
+    expect(susFinal.estado).toBe("al_dia")
+    expect(Number(susFinal.precioPlan)).toBe(0)
+  })
+
+  it("una cuenta de prueba ya 'al día' con fechaProximoCobro vencido tampoco genera un cobro de renovación", async () => {
+    await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Feria", precio: 10000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Comped renovación", email: `cpr-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({
+      data: { userId: cliente.id, planId: plan.id, estado: "al_dia", fechaProximoCobro: new Date(Date.now() - 86400000), precioPlan: 0, esPrueba: true },
+    })
+
+    await sincronizarSuscripciones()
+
+    const cobros = await db.cobroNelyx.findMany({ where: { suscripcionId: sus.id } })
+    expect(cobros).toHaveLength(0)
+    const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
+    expect(susFinal.estado).toBe("al_dia")
+  })
+})
+
 describe("sincronizarSuscripciones — genera el cobro con anticipación (ventana de aviso), no recién el día exacto", () => {
   it("dentro de la ventana de DIAS_ALERTA_PROXIMO genera el cobro YA y pasa a pendiente, antes de la fecha de vencimiento", async () => {
     await crearAdmin()
