@@ -59,7 +59,7 @@ type Metricas = {
 }
 type Alerta = { tipo: string; mensaje: string; clienteId: string; color: string }
 
-type Filtro = "todos" | "prueba_gratuita" | "al_dia" | "pendiente" | "proximo_vencer" | "vencido" | "suspendido" | "cancelado"
+type Filtro = "todos" | "con_comprobante" | "prueba_gratuita" | "al_dia" | "pendiente" | "proximo_vencer" | "vencido" | "suspendido" | "cancelado"
 
 const ESTADO_CFG: Record<string, { label: string; cls: string; dot: string }> = {
   prueba_gratuita: { label: "Prueba gratuita",  cls: "bg-blue-500/10 text-blue-400 border-blue-500/20",       dot: "bg-blue-400" },
@@ -96,6 +96,16 @@ function diasAtrasoDe(c: Cliente): number | null {
 // Lo que el cliente debe hoy (el cobro pendiente o vencido actual) — 0 si
 // está al día. Usado para ordenar "mayor deuda primero" y para el CSV.
 function saldoPendienteDe(c: Cliente): number { return c.cobroPendiente?.monto ?? 0 }
+
+// La gran mayoría de los comprobantes son foto/captura de pantalla de la
+// transferencia (TIPOS_PERMITIDOS en subir-comprobante/route.ts incluye PDF
+// también, pero es la minoría) — se puede mostrar como miniatura. Si no es
+// imagen (o la URL no tiene extensión reconocible), se cae al link de
+// siempre. Compartido entre el formulario de revisión y la vista previa de
+// la fila.
+function esImagenUrl(url: string | null | undefined): boolean {
+  return !!url && /\.(png|jpe?g|webp)(\?.*)?$/i.test(url)
+}
 
 // Mismos helpers que ya usa Cuentas por cobrar (lib/cobranza.ts) para
 // contactar directo por WhatsApp/Gmail — acá sin plantilla ni registro de
@@ -209,13 +219,9 @@ function FormRevisarComprobante({ pagoId, comprobanteUrl, monto, montoDetectadoI
     start(async () => { await rechazarPagoCliente(pagoId, motivo); toast.success("Comprobante rechazado"); onClose() })
   }
 
-  // La gran mayoría de los comprobantes son foto/captura de pantalla de la
-  // transferencia (TIPOS_PERMITIDOS en subir-comprobante/route.ts incluye
-  // PDF también, pero es la minoría) — mostrar la imagen acá mismo evita
-  // tener que abrir una pestaña nueva solo para chequear si el monto
-  // calza. Si no es una imagen (o la URL no tiene extensión reconocible),
-  // se cae de vuelta al link de siempre.
-  const esImagen = !!comprobanteUrl && /\.(png|jpe?g|webp)(\?.*)?$/i.test(comprobanteUrl)
+  // Mostrar la imagen acá mismo evita tener que abrir una pestaña nueva
+  // solo para chequear si el monto calza.
+  const esImagen = esImagenUrl(comprobanteUrl)
 
   return (
     <div ref={ref} className="space-y-3 p-3 bg-[var(--c-card2)] rounded-xl border border-[var(--c-border)]">
@@ -615,9 +621,13 @@ function FormEditarDatosCliente({ c, onClose }: { c: Cliente; onClose: () => voi
   )
 }
 
-function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; onClose: () => void }) {
+function DetailPanel({ c, planes, onClose, abrirRevisarAlMontar }: { c: Cliente; planes: PlanDTO[]; onClose: () => void; abrirRevisarAlMontar?: boolean }) {
   const [showPago, setShowPago] = useState(false)
-  const [showRevisar, setShowRevisar] = useState(false)
+  // Al entrar acá desde el ícono de vista previa del comprobante en la
+  // fila (ver ClientesAdminClient), el formulario de revisión arranca ya
+  // abierto — si no, habría que hacer un click extra para lo mismo que la
+  // vista previa ya estaba mostrando.
+  const [showRevisar, setShowRevisar] = useState(() => !!abrirRevisarAlMontar && !!c.cobroPendiente?.pagoPendienteRevision)
   const [showEditar, setShowEditar] = useState(false)
   const [showEditarDatos, setShowEditarDatos] = useState(false)
   // Pagos/cobros y actividad de auditoría ya no comparten una sola lista
@@ -994,13 +1004,22 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
   const [busqueda, setBusqueda] = useState("")
   const [orden, setOrden] = useState<"urgencia" | "deuda" | "atraso">("urgencia")
   const [selected, setSelected] = useState<Cliente | null>(null)
+  // Id del cliente para el que el panel debe abrir directo en "Revisar
+  // comprobante" (ver ícono 🧾 de vista previa en la fila) — se limpia en
+  // cualquier otra forma de abrir el panel, para que no quede "pegado" al
+  // reabrir un cliente distinto.
+  const [autoRevisarId, setAutoRevisarId] = useState<string | null>(null)
   const [showNuevo, setShowNuevo] = useState(false)
   const [showPlanes, setShowPlanes] = useState(false)
   const [showBancarios, setShowBancarios] = useState(false)
 
   const filtrados = useMemo(() => {
     let list = clientes
-    if (filtro !== "todos") list = list.filter(c => c.estado === filtro)
+    // "con_comprobante" no es un estado — un comprobante pendiente de
+    // revisar puede darse con el cliente en "pendiente" o "vencido", así
+    // que es un filtro aparte, no un valor más de c.estado.
+    if (filtro === "con_comprobante") list = list.filter(c => !!c.cobroPendiente?.pagoPendienteRevision)
+    else if (filtro !== "todos") list = list.filter(c => c.estado === filtro)
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase()
       list = list.filter(c =>
@@ -1057,8 +1076,11 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
     URL.revokeObjectURL(url)
   }
 
+  const conComprobante = useMemo(() => clientes.filter(c => !!c.cobroPendiente?.pagoPendienteRevision).length, [clientes])
+
   const TABS: { key: Filtro; label: string; count: number }[] = [
     { key: "todos", label: "Todos", count: metricas.total },
+    { key: "con_comprobante", label: "📎 Con comprobante", count: conComprobante },
     { key: "prueba_gratuita", label: "Prueba gratuita", count: metricas.enPrueba },
     { key: "al_dia", label: "Al día", count: metricas.activos },
     { key: "pendiente", label: "Pendientes", count: metricas.pendientes },
@@ -1069,7 +1091,7 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
 
   function seleccionarPorId(id: string) {
     const c = clientes.find(x => x.id === id)
-    if (c) setSelected(c)
+    if (c) { setSelected(c); setAutoRevisarId(null) }
   }
 
   return (
@@ -1167,13 +1189,20 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
               <tbody className="divide-y divide-[var(--c-border2)]">
                 {ordenados.length === 0 ? (
                   <tr><td colSpan={11} className="text-center py-10 text-[var(--c-text4)]">Sin clientes</td></tr>
-                ) : ordenados.map(c => {
+                ) : ordenados.map((c, idx) => {
                   const cfg = ESTADO_CFG[c.estado] ?? ESTADO_CFG.al_dia
                   const isSelected = selectedUpdated?.id === c.id
                   const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
                   const atraso = diasAtrasoDe(c)
+                  const comprobantePendiente = c.cobroPendiente?.pagoPendienteRevision ?? null
+                  // La vista previa del comprobante puede medir ~190px de
+                  // alto (imagen + texto) — para las últimas filas no hay
+                  // espacio abajo antes del borde redondeado de la tarjeta
+                  // (que recorta con overflow-hidden), así que ahí se abre
+                  // hacia arriba en vez de hacia abajo.
+                  const previewHaciaArriba = idx >= ordenados.length - 2
                   return (
-                    <tr key={c.id} onClick={() => setSelected(isSelected ? null : c)}
+                    <tr key={c.id} onClick={() => { setSelected(isSelected ? null : c); setAutoRevisarId(null) }}
                       className={`cursor-pointer transition-all ${isSelected ? "bg-sky-500/5" : "hover:bg-[var(--c-hover)]"}`}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -1224,12 +1253,38 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          {comprobantePendiente && (
+                            <div className="relative group">
+                              <button onClick={e => { e.stopPropagation(); setSelected(c); setAutoRevisarId(c.id) }} title="Ver comprobante"
+                                className="w-7 h-7 flex items-center justify-center rounded-lg text-sm hover:bg-[var(--c-hover)]">🧾</button>
+                              {/* Vista previa al pasar el mouse — en celular no hay
+                                  hover, así que ahí el ícono solo funciona por click
+                                  (abre el panel directo en "Revisar comprobante"). */}
+                              {/* pointer-events-none: es solo informativa (la
+                                  acción es el click en el ícono) — sin esto,
+                                  al estar debajo de la fila tapaba el mouse
+                                  sobre la fila siguiente de la tabla. */}
+                              <div className={`hidden group-hover:block absolute right-0 z-20 w-48 p-1.5 bg-[var(--c-card)] border border-[var(--c-border)] rounded-xl shadow-xl text-left normal-case pointer-events-none ${previewHaciaArriba ? "bottom-full mb-1" : "top-full mt-1"}`}>
+                                {comprobantePendiente.comprobanteUrl && esImagenUrl(comprobantePendiente.comprobanteUrl) ? (
+                                  <>
+                                    {/* eslint-disable-next-line @next/next/no-img-element -- comprobante subido por el cliente, no una imagen propia del sitio */}
+                                    <img src={comprobantePendiente.comprobanteUrl} alt="Comprobante de pago" className="w-full max-h-40 object-contain rounded-lg" />
+                                    <p className="text-[10px] text-[var(--c-text4)] mt-1 text-center">{formatCLP(saldoPendienteDe(c))}</p>
+                                  </>
+                                ) : comprobantePendiente.comprobanteUrl ? (
+                                  <p className="text-[11px] text-[var(--c-text2)] p-1">📄 Comprobante en PDF</p>
+                                ) : (
+                                  <p className="text-[11px] text-[var(--c-text2)] p-1">El comprobante ya no está disponible (se borra a los 5 días) — el monto sigue pendiente de confirmar</p>
+                                )}
+                              </div>
+                            </div>
+                          )}
                           <button onClick={e => { e.stopPropagation(); abrirWhatsapp(c) }} disabled={!c.telefono}
                             title={c.telefono ? "Escribir por WhatsApp" : "Sin teléfono registrado"}
                             className="w-7 h-7 flex items-center justify-center rounded-lg text-sm hover:bg-[var(--c-hover)] disabled:opacity-25 disabled:cursor-not-allowed">📱</button>
                           <button onClick={e => { e.stopPropagation(); abrirEmail(c) }} title="Escribir por correo"
                             className="w-7 h-7 flex items-center justify-center rounded-lg text-sm hover:bg-[var(--c-hover)]">✉️</button>
-                          <button onClick={e => { e.stopPropagation(); setSelected(isSelected ? null : c) }} title="Ver detalle"
+                          <button onClick={e => { e.stopPropagation(); setSelected(isSelected ? null : c); setAutoRevisarId(null) }} title="Ver detalle"
                             className="w-7 h-7 flex items-center justify-center text-[var(--c-text4)] hover:text-[var(--c-text)] text-base">···</button>
                         </div>
                       </td>
@@ -1248,7 +1303,7 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
               const cfg = ESTADO_CFG[c.estado] ?? ESTADO_CFG.al_dia
               const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
               return (
-                <button key={c.id} onClick={() => setSelected(c)}
+                <button key={c.id} onClick={() => { setSelected(c); setAutoRevisarId(null) }}
                   className="w-full text-left bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-3 active:bg-[var(--c-hover)] transition-all">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1288,12 +1343,14 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
         </div>
 
       {/* Ficha del cliente — panel lateral */}
-      <PanelLateral abierto={!!selectedUpdated} onClose={() => setSelected(null)}>
+      <PanelLateral abierto={!!selectedUpdated} onClose={() => { setSelected(null); setAutoRevisarId(null) }}>
         {selectedUpdated && (
           // key remonta el panel al cambiar de cliente — evita que
           // showPago/showEditar/nota queden pegados del cliente anterior
           // (mismo fix que ClientePanel/ProveedorPanel).
-          <DetailPanel key={selectedUpdated.id} c={selectedUpdated} planes={planes} onClose={() => setSelected(null)} />
+          <DetailPanel key={selectedUpdated.id} c={selectedUpdated} planes={planes}
+            onClose={() => { setSelected(null); setAutoRevisarId(null) }}
+            abrirRevisarAlMontar={autoRevisarId === selectedUpdated.id} />
         )}
       </PanelLateral>
     </div>
