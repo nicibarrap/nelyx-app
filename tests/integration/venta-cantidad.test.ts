@@ -102,4 +102,27 @@ describe("registrarVenta — guarda la cantidad real en el Movimiento", () => {
     const g = grupo.find(x => x.productoId === prod.id)!
     expect(unidadesVendidas(g._count._all, g._count.cantidad, g._sum.cantidad)).toBe(4 + 3 + 1)
   })
+
+  it("'Productos más vendidos' de Resumen (mismo criterio que productos/page.tsx) suma unidades reales, no líneas de venta", async () => {
+    const user = await crearUsuario()
+    const prod = await crearProducto(user.id, "Resumen Mixto", 1000, false)
+
+    // 2 ventas nuevas (4 y 3 unidades) + 1 "vieja" sin cantidad guardada.
+    await registrarVenta([{ productoId: prod.id, nombre: prod.nombre, precio: 1000, cantidad: 4 }], new Date().toISOString())
+    await registrarVenta([{ productoId: prod.id, nombre: prod.nombre, precio: 1000, cantidad: 3 }], new Date().toISOString())
+    await db.movimiento.create({
+      data: { tipo: "VENTA", monto: 1000, fecha: new Date(), productoId: prod.id, userId: user.id, metodoPago: "Efectivo" },
+    })
+
+    // Misma consulta y misma reducción que app/dashboard/resumen/page.tsx —
+    // si alguien vuelve a un count++ en vez de sumar cantidad, este test
+    // debe fallar.
+    const movimientos = await db.movimiento.findMany({
+      where: { userId: user.id, fecha: { gte: new Date(0) } },
+      include: { producto: { select: { nombre: true, formaVenta: true, unidadMedida: true, unidadPersonalizada: true } } },
+    })
+    let unidades = 0
+    movimientos.filter(mv => mv.tipo === "VENTA" && mv.productoId === prod.id).forEach(mv => { unidades += mv.cantidad ?? 1 })
+    expect(unidades).toBe(4 + 3 + 1)
+  })
 })

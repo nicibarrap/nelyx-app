@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { db } from "@/lib/db"
 import { crearPlan, actualizarPlan, cambiarActivoPlan, obtenerPlanes } from "@/app/actions/planes-acciones"
-import { registrarPagoCobro } from "@/app/actions/admin-acciones"
+import { registrarPagoCobro, cambiarEsPruebaCliente } from "@/app/actions/admin-acciones"
 import { sincronizarSuscripciones, referenciaCobro, DIAS_ALERTA_PROXIMO } from "@/lib/suscripciones"
 
 let sesionActual: any = null
@@ -201,6 +201,106 @@ describe("sincronizarSuscripciones — una cuenta de prueba (esPrueba) nunca se 
     expect(cobros).toHaveLength(0)
     const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
     expect(susFinal.estado).toBe("al_dia")
+  })
+})
+
+describe("cambiarEsPruebaCliente — condona una deuda real que ya existía antes de marcarla de prueba", () => {
+  it("un cobro 'pendiente' pasa a 'pagado', queda un evento, y se cancelan sus notificaciones pendientes", async () => {
+    const admin = await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Mensual", precio: 20000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Con deuda vieja", email: `cdv-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({
+      data: { userId: cliente.id, planId: plan.id, estado: "pendiente", precioPlan: 20000 },
+    })
+    const cobro = await db.cobroNelyx.create({
+      data: { suscripcionId: sus.id, plan: "Mensual", monto: 20000, fechaVencimiento: new Date(Date.now() - 86400000), estado: "pendiente" },
+    })
+    // Notificaciones que el cron ya habría mandado por este cobro — deben
+    // desaparecer, igual que hace confirmarPagoCliente al confirmar un pago real.
+    await db.notificacion.create({
+      data: { userId: cliente.id, categoria: "renovaciones", prioridad: "alta", titulo: "x", mensaje: "x", claveUnica: `nelyx:${sus.id}:pagopendiente:2026-1-1:cliente` },
+    })
+    await db.notificacion.create({
+      data: { userId: admin.id, categoria: "renovaciones", prioridad: "alta", titulo: "x", mensaje: "x", claveUnica: `nelyx:${sus.id}:pagopendiente:2026-1-1` },
+    })
+
+    await cambiarEsPruebaCliente(sus.id, true)
+
+    const cobroFinal = await db.cobroNelyx.findUniqueOrThrow({ where: { id: cobro.id } })
+    expect(cobroFinal.estado).toBe("pagado")
+
+    const evento = await db.suscripcionNelyxEvento.findFirstOrThrow({ where: { suscripcionId: sus.id, tipo: "cobro_condonado_prueba" } })
+    expect(evento.detalle).toMatch(/20\.000/)
+
+    const notifsRestantes = await db.notificacion.findMany({ where: { claveUnica: { startsWith: `nelyx:${sus.id}:pagopendiente` } } })
+    expect(notifsRestantes).toHaveLength(0)
+
+    const susFinal = await db.suscripcionNelyx.findUniqueOrThrow({ where: { id: sus.id } })
+    expect(susFinal.esPrueba).toBe(true)
+  })
+
+  it("un cobro 'vencido' se resuelve igual que uno 'pendiente'", async () => {
+    await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Mensual", precio: 20000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Vencido", email: `v-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({ data: { userId: cliente.id, planId: plan.id, estado: "vencido", precioPlan: 20000 } })
+    const cobro = await db.cobroNelyx.create({
+      data: { suscripcionId: sus.id, plan: "Mensual", monto: 20000, fechaVencimiento: new Date(Date.now() - 10 * 86400000), estado: "vencido" },
+    })
+
+    await cambiarEsPruebaCliente(sus.id, true)
+
+    const cobroFinal = await db.cobroNelyx.findUniqueOrThrow({ where: { id: cobro.id } })
+    expect(cobroFinal.estado).toBe("pagado")
+  })
+
+  it("si el cliente ya había subido un comprobante (pendiente_confirmacion), se rechaza automáticamente en vez de quedar flotando", async () => {
+    await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Mensual", precio: 20000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Con comprobante", email: `cc-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({ data: { userId: cliente.id, planId: plan.id, estado: "pendiente", precioPlan: 20000 } })
+    const pago = await db.pagoNelyx.create({
+      data: { suscripcionId: sus.id, monto: 20000, estado: "pendiente_confirmacion", comprobanteUrl: "https://x/comprobante.png" },
+    })
+    const cobro = await db.cobroNelyx.create({
+      data: { suscripcionId: sus.id, plan: "Mensual", monto: 20000, fechaVencimiento: new Date(Date.now() - 86400000), estado: "pendiente", pagoId: pago.id },
+    })
+
+    await cambiarEsPruebaCliente(sus.id, true)
+
+    const pagoFinal = await db.pagoNelyx.findUniqueOrThrow({ where: { id: pago.id } })
+    expect(pagoFinal.estado).toBe("rechazado")
+    expect(pagoFinal.motivoRechazo).toMatch(/prueba/i)
+
+    const cobroFinal = await db.cobroNelyx.findUniqueOrThrow({ where: { id: cobro.id } })
+    expect(cobroFinal.estado).toBe("pagado")
+    expect(cobroFinal.pagoId).toBeNull()
+  })
+
+  it("si no hay ningún cobro pendiente/vencido, no genera ningún evento ni rompe nada", async () => {
+    await crearAdmin()
+    const cliente = await db.user.create({ data: { nombre: "Sin deuda", email: `sd-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({ data: { userId: cliente.id, estado: "prueba_gratuita", precioPlan: 0 } })
+
+    await expect(cambiarEsPruebaCliente(sus.id, true)).resolves.toBeUndefined()
+
+    const eventos = await db.suscripcionNelyxEvento.findMany({ where: { suscripcionId: sus.id, tipo: "cobro_condonado_prueba" } })
+    expect(eventos).toHaveLength(0)
+  })
+
+  it("desmarcar de prueba (esPrueba: false) no toca ningún cobro existente", async () => {
+    await crearAdmin()
+    const plan = await db.planNelyx.create({ data: { nombre: "Mensual", precio: 20000, meses: 1 } })
+    const cliente = await db.user.create({ data: { nombre: "Ya no prueba", email: `ynp-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" } })
+    const sus = await db.suscripcionNelyx.create({ data: { userId: cliente.id, planId: plan.id, estado: "pendiente", precioPlan: 20000, esPrueba: true } })
+    const cobro = await db.cobroNelyx.create({
+      data: { suscripcionId: sus.id, plan: "Mensual", monto: 20000, fechaVencimiento: new Date(Date.now() - 86400000), estado: "pendiente" },
+    })
+
+    await cambiarEsPruebaCliente(sus.id, false)
+
+    const cobroFinal = await db.cobroNelyx.findUniqueOrThrow({ where: { id: cobro.id } })
+    expect(cobroFinal.estado).toBe("pendiente") // intacto — desmarcar no condona nada
   })
 })
 

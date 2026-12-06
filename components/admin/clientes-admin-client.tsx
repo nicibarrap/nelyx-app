@@ -54,6 +54,7 @@ const EVENTO_CFG: Record<string, { label: string; icon: string }> = {
   pago_rechazado:     { label: "Comprobante rechazado",        icon: "❌" },
   prueba_sin_cobro:   { label: "Terminó la prueba — sin cobro (cuenta de prueba)", icon: "🎁" },
   ajuste_manual:      { label: "Ajuste manual de la suscripción",     icon: "✎" },
+  cobro_condonado_prueba: { label: "Cobro pendiente condonado (cuenta de prueba)", icon: "🎁" },
 }
 type Metricas = {
   activos: number; enPrueba: number; proximosVencer: number; pendientes: number; vencidos: number
