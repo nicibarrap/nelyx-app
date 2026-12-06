@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest"
 import {
   calcularEstadoDeuda, calcularMetricas, calcularVariacionPct,
   prepararGrafico, prepararGraficoAnual, calcularFlujoAcumulado,
-  calcularDesglosePago,
+  calcularDesglosePago, unidadesVendidas,
 } from "@/lib/utils"
 
 // calcularEstadoDeuda usa hoyEnChile() internamente — se fija la hora del
@@ -262,5 +262,26 @@ describe("calcularFlujoAcumulado", () => {
     const resultado = calcularFlujoAcumulado(datos)
     expect(resultado[0].variacion).toBe(100)
     expect(resultado[1].variacion).toBe(-50)
+  })
+})
+
+describe("unidadesVendidas", () => {
+  it("suma la cantidad real cuando todas las filas la tienen", () => {
+    // 2 ventas, 4 y 3 unidades — antes esto contaba como 2 "vendidos", no 7.
+    expect(unidadesVendidas(2, 2, 7)).toBe(7)
+  })
+
+  it("cuenta como 1 unidad cada venta de antes de que existiera el campo (sin cantidad real)", () => {
+    // 3 filas en total, solo 1 con cantidad guardada (vendió 5) — las otras
+    // 2 son ventas viejas, sin dato real: cuentan como 1 cada una.
+    expect(unidadesVendidas(3, 1, 5)).toBe(5 + 2)
+  })
+
+  it("si ninguna fila tiene cantidad guardada, se comporta como el conteo viejo (1 por fila)", () => {
+    expect(unidadesVendidas(4, 0, null)).toBe(4)
+  })
+
+  it("sin ventas, da 0", () => {
+    expect(unidadesVendidas(0, 0, null)).toBe(0)
   })
 })

@@ -141,6 +141,15 @@ model Movimiento {
   // Default 0 = todo el monto es gasto operativo, el comportamiento de
   // siempre para cualquier movimiento que no sea uno de esos dos casos.
   montoNoOperativo       Decimal           @default(0) @db.Decimal(12, 2)
+  // Cantidad real de producto en esta fila, en unidad interna (misma escala
+  // que MovimientoStock.cantidad: gramos/ml para peso/volumen, conteo entero
+  // para el resto). Null en movimientos sin producto (gasto, retiro, ingreso
+  // libre) y en filas de antes de que existiera este campo — para esas no
+  // hay forma de recuperar la cantidad real, solo queda monto. Se usa para
+  // sumar "vendidos" por producto (app/dashboard/productos/page.tsx) en vez
+  // de contar filas: antes vender 4 unidades en una sola línea sumaba +1 al
+  // contador, no +4.
+  cantidad               Int?
 
   @@index([userId, fecha])
   @@index([userId, tipo, categoria])

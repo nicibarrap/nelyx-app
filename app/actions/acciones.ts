@@ -236,6 +236,7 @@ async function ingresarMovimientoInterno(formData: FormData) {
         utilidad: utilidadSnap,
         margen: margenSnap,
         metodoPago,
+        cantidad: productoId && tipo === "VENTA" ? cantidad : null,
         // Un retiro es plata tuya saliendo del negocio, no un costo
         // operativo — baja el Disponible (sí es caja real) pero no debería
         // bajar la Utilidad (ver comentario del campo en el schema).
@@ -556,6 +557,7 @@ async function registrarCambioProductoInterno(
       utilidad: origen.utilidad != null ? -Number(origen.utilidad) : null,
       margen: origen.margen,
       metodoPago: origen.metodoPago,
+      cantidad: origen.cantidad,
       userId: session.user.id,
       realizadoPorNombre: session.user.esEmpleado ? session.user.name : null,
       realizadoPorEmpleadoId: operadorIdCambio,
@@ -576,6 +578,8 @@ async function registrarCambioProductoInterno(
   let primeraVentaId: string | null = null
   for (const item of items) {
     const montoItem = Math.round(item.precio * item.cantidad)
+    // Mismo criterio que registrarVentaInterno — ver ese comentario.
+    const cantidadParaMovimiento = item.productoId ? (item.cantidadInterna ?? item.cantidad) : null
     let costoUnitarioSnap: number | null = null
     let utilidadSnap: number | null = null
     let margenSnap: number | null = null
@@ -622,6 +626,7 @@ async function registrarCambioProductoInterno(
         utilidad: utilidadSnap,
         margen: margenSnap,
         metodoPago: metodoPago || null,
+        cantidad: cantidadParaMovimiento,
         userId: session.user.id,
         realizadoPorNombre: session.user.esEmpleado ? session.user.name : null,
         realizadoPorEmpleadoId: operadorIdCambio,
@@ -764,6 +769,10 @@ async function registrarVentaInterno(items: Array<{
   // Crear un movimiento por cada producto y descontar stock
   for (const item of items) {
     const montoItem = Math.round(item.precio * item.cantidad * factorDescuento)
+    // En unidad interna (gramos/ml/conteo) — se guarda tal cual en el
+    // Movimiento (campo "cantidad") para que "Vendidos (total)" en
+    // Productos pueda sumar unidades reales en vez de contar filas.
+    const cantidadParaMovimiento = item.productoId ? (item.cantidadInterna ?? item.cantidad) : null
 
     // Snapshot financiero: costo del producto AL MOMENTO de la venta.
     // Se convierte la cantidad interna (siempre en gramos/ml/conteo) de
@@ -848,6 +857,7 @@ async function registrarVentaInterno(items: Array<{
           utilidad: utilidadSnap,
           margen: margenSnap,
           metodoPago: metodoPago || null,
+          cantidad: cantidadParaMovimiento,
           userId: session.user.id,
           realizadoPorNombre: session.user.esEmpleado ? session.user.name : null,
           realizadoPorEmpleadoId: operadorIdVenta,
