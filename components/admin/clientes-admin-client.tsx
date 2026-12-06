@@ -84,6 +84,32 @@ function saludLabel(s: number) { return s >= 80 ? "Excelente" : s >= 60 ? "Buena
 function saludColor(s: number) { return s >= 80 ? "text-emerald-400" : s >= 60 ? "text-[var(--c-warning)]" : "text-red-400" }
 function saludBar(s: number) { return s >= 80 ? "#4ade80" : s >= 60 ? "#facc15" : "#f87171" }
 
+// Días de atraso: a partir del vencimiento del cobro vencido en sí
+// (c.fechaProximoCobro no se toca al pasar a "vencido" — ver
+// aplicarTransicion en lib/suscripciones.ts), mismo concepto que
+// "diasAtraso" en Cuentas por cobrar. null = no aplica (no está vencido).
+function diasAtrasoDe(c: Cliente): number | null {
+  return c.estado === "vencido" && c.cobroPendiente
+    ? Math.max(0, -(diasHasta(c.cobroPendiente.fechaVencimiento) ?? 0))
+    : null
+}
+// Lo que el cliente debe hoy (el cobro pendiente o vencido actual) — 0 si
+// está al día. Usado para ordenar "mayor deuda primero" y para el CSV.
+function saldoPendienteDe(c: Cliente): number { return c.cobroPendiente?.monto ?? 0 }
+
+// Mismos helpers que ya usa Cuentas por cobrar (lib/cobranza.ts) para
+// contactar directo por WhatsApp/Gmail — acá sin plantilla ni registro de
+// contacto (eso es específico de cobranza a los clientes DE CADA NEGOCIO),
+// solo el atajo para que Nelyx hable con sus propios clientes. Compartido
+// entre la fila de la tabla y el panel de detalle.
+function abrirWhatsapp(c: Cliente) {
+  if (!c.telefono) { toast.error("Este cliente no tiene teléfono registrado"); return }
+  window.open(generarLinkWhatsapp(c.telefono, `Hola ${c.nombre}, te escribo de Nelyx.`), "_blank")
+}
+function abrirEmail(c: Cliente) {
+  window.open(generarLinkGmail(c.email, "Nelyx", `Hola ${c.nombre},\n\n`), "_blank")
+}
+
 function MetricCard({ icon, label, value, sub, subColor }: { icon: string; label: string; value: string; sub?: string; subColor?: string }) {
   return (
     <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4 min-w-0">
@@ -644,27 +670,12 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
     if (!c.suscripcionId) return
     start(async () => { await cambiarEsPruebaCliente(c.suscripcionId!, !c.esPrueba); toast.success(c.esPrueba ? "Ya no es cuenta de prueba" : "Marcada como cuenta de prueba") })
   }
-  // Mismos helpers que ya usa Cuentas por cobrar (lib/cobranza.ts) para
-  // contactar directo por WhatsApp/Gmail — acá sin plantilla ni registro de
-  // contacto (eso es específico de cobranza a los clientes DE CADA
-  // NEGOCIO), solo el atajo para que Nelyx hable con sus propios clientes.
-  function contactarWhatsapp() {
-    if (!c.telefono) { toast.error("Este cliente no tiene teléfono registrado"); return }
-    window.open(generarLinkWhatsapp(c.telefono, `Hola ${c.nombre}, te escribo de Nelyx.`), "_blank")
-  }
-  function contactarEmail() {
-    window.open(generarLinkGmail(c.email, "Nelyx", `Hola ${c.nombre},\n\n`), "_blank")
-  }
+  function contactarWhatsapp() { abrirWhatsapp(c) }
+  function contactarEmail() { abrirEmail(c) }
 
   const diasRestantesPrueba = c.estado === "prueba_gratuita" ? diasHasta(c.fechaFinPrueba) : null
   const diasParaRenovar = (c.estado === "al_dia" || c.estado === "proximo_vencer") ? diasHasta(c.fechaProximoCobro) : null
-  // Días de atraso: a partir del vencimiento del cobro vencido en sí
-  // (c.fechaProximoCobro no se toca al pasar a "vencido" — ver
-  // aplicarTransicion en lib/suscripciones.ts), mismo concepto que
-  // "diasAtraso" en Cuentas por cobrar.
-  const diasAtraso = c.estado === "vencido" && c.cobroPendiente
-    ? Math.max(0, -(diasHasta(c.cobroPendiente.fechaVencimiento) ?? 0))
-    : null
+  const diasAtraso = diasAtrasoDe(c)
 
   type ItemHistorial = { fecha: string; label: string; monto: number | null; badge: string; badgeColor: string; href?: string | null }
 
@@ -981,6 +992,7 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
 export function ClientesAdminClient({ clientes, metricas, alertas, planes, datosBancarios }: { clientes: Cliente[]; metricas: Metricas; alertas: Alerta[]; planes: PlanDTO[]; datosBancarios: DatosBancariosDTO }) {
   const [filtro, setFiltro] = useState<Filtro>("todos")
   const [busqueda, setBusqueda] = useState("")
+  const [orden, setOrden] = useState<"urgencia" | "deuda" | "atraso">("urgencia")
   const [selected, setSelected] = useState<Cliente | null>(null)
   const [showNuevo, setShowNuevo] = useState(false)
   const [showPlanes, setShowPlanes] = useState(false)
@@ -1004,7 +1016,46 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
     return list
   }, [clientes, filtro, busqueda])
 
+  // "urgencia" (default) respeta el orden con el que ya llega la lista —
+  // prioridadUrgenciaCliente en page.tsx. Los otros dos son para cuando
+  // querés escanear primero a quién le debés poner el ojo por plata (no por
+  // tipo de estado): mayor deuda o más días de atraso. Sort estable
+  // (ES2019+): dentro de un mismo monto/atraso, se mantiene el orden base.
+  const ordenados = useMemo(() => {
+    if (orden === "urgencia") return filtrados
+    const list = [...filtrados]
+    if (orden === "deuda") list.sort((a, b) => saldoPendienteDe(b) - saldoPendienteDe(a))
+    else list.sort((a, b) => (diasAtrasoDe(b) ?? -1) - (diasAtrasoDe(a) ?? -1))
+    return list
+  }, [filtrados, orden])
+
   const selectedUpdated = selected ? clientes.find(c => c.id === selected.id) ?? selected : null
+
+  function exportarCSV() {
+    const headers = ["Negocio", "Nombre", "Email", "Teléfono", "Estado", "Plan", "Precio plan", "Próximo cobro / fin de prueba", "Monto adeudado", "Días de atraso", "Último acceso", "Salud", "Equipo", "Cuenta"]
+    const filas = ordenados.map(c => {
+      const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
+      const atraso = diasAtrasoDe(c)
+      return [
+        c.negocio ?? "", c.nombre, c.email, c.telefono ?? "",
+        ESTADO_CFG[c.estado]?.label ?? c.estado, c.planLabel, String(c.precioPlan),
+        fmtDate(fechaRelevante), String(saldoPendienteDe(c)), atraso !== null ? String(atraso) : "",
+        c.diasSinAcceso === null ? "Nunca" : String(c.diasSinAcceso), String(c.salud), String(c.equipo),
+        ACCESO_CFG[c.cuentaAcceso].label,
+      ]
+    })
+    const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+    // BOM al inicio: sin esto Excel abre los acentos como caracteres sueltos
+    // en vez de interpretar el archivo como UTF-8.
+    const csv = "﻿" + [headers, ...filas].map(fila => fila.map(esc).join(",")).join("\n")
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `clientes-nelyx-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const TABS: { key: Filtro; label: string; count: number }[] = [
     { key: "todos", label: "Todos", count: metricas.total },
@@ -1089,6 +1140,20 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
             ))}
           </div>
 
+          {/* Orden + exportar — afecta tabla y cards por igual */}
+          <div className="flex items-center justify-between gap-2 px-4 pt-2.5 flex-wrap">
+            <select value={orden} onChange={e => setOrden(e.target.value as typeof orden)}
+              className="h-8 px-2 text-[11px] bg-[var(--c-card2)] border border-[var(--c-border)] rounded-lg text-[var(--c-text2)] outline-none focus:border-sky-500">
+              <option value="urgencia">Ordenar: urgencia (por defecto)</option>
+              <option value="deuda">Ordenar: mayor deuda primero</option>
+              <option value="atraso">Ordenar: mayor atraso primero</option>
+            </select>
+            <button onClick={exportarCSV} disabled={ordenados.length === 0}
+              className="h-8 px-3 text-[11px] border border-[var(--c-border)] text-[var(--c-text2)] hover:bg-[var(--c-hover)] disabled:opacity-40 disabled:cursor-not-allowed rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap">
+              ⬇️ Exportar CSV
+            </button>
+          </div>
+
           {/* Tabla — desktop / tablet */}
           <div className="hidden md:block mt-3 overflow-x-auto">
             <table className="w-full text-xs">
@@ -1100,12 +1165,13 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--c-border2)]">
-                {filtrados.length === 0 ? (
+                {ordenados.length === 0 ? (
                   <tr><td colSpan={11} className="text-center py-10 text-[var(--c-text4)]">Sin clientes</td></tr>
-                ) : filtrados.map(c => {
+                ) : ordenados.map(c => {
                   const cfg = ESTADO_CFG[c.estado] ?? ESTADO_CFG.al_dia
                   const isSelected = selectedUpdated?.id === c.id
                   const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
+                  const atraso = diasAtrasoDe(c)
                   return (
                     <tr key={c.id} onClick={() => setSelected(isSelected ? null : c)}
                       className={`cursor-pointer transition-all ${isSelected ? "bg-sky-500/5" : "hover:bg-[var(--c-hover)]"}`}>
@@ -1143,15 +1209,29 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                           {fmtDate(fechaRelevante)}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-[var(--c-text2)] whitespace-nowrap">{c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis"}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-[var(--c-text2)]">{c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis"}</p>
+                        {c.cobroPendiente && (
+                          <p className={`text-[10px] font-semibold ${c.estado === "vencido" ? "text-red-400" : "text-[var(--c-warning)]"}`}>
+                            Debe {formatCLP(c.cobroPendiente.monto)}{atraso ? ` · ${atraso}d` : ""}
+                          </p>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-[var(--c-text2)] whitespace-nowrap">{c.equipo > 0 ? `👤 ${c.equipo}` : "—"}</td>
                       <td className="px-4 py-3"><SaludBar value={c.salud} /></td>
                       <td className="px-4 py-3 text-[var(--c-text2)] whitespace-nowrap">
                         {c.diasSinAcceso === null ? "Nunca" : c.diasSinAcceso === 0 ? "Hoy" : c.diasSinAcceso === 1 ? "Hace 1 día" : `Hace ${c.diasSinAcceso} días`}
                       </td>
                       <td className="px-4 py-3">
-                        <button onClick={e => { e.stopPropagation(); setSelected(isSelected ? null : c) }}
-                          className="text-[var(--c-text4)] hover:text-[var(--c-text)] text-base">···</button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={e => { e.stopPropagation(); abrirWhatsapp(c) }} disabled={!c.telefono}
+                            title={c.telefono ? "Escribir por WhatsApp" : "Sin teléfono registrado"}
+                            className="w-7 h-7 flex items-center justify-center rounded-lg text-sm hover:bg-[var(--c-hover)] disabled:opacity-25 disabled:cursor-not-allowed">📱</button>
+                          <button onClick={e => { e.stopPropagation(); abrirEmail(c) }} title="Escribir por correo"
+                            className="w-7 h-7 flex items-center justify-center rounded-lg text-sm hover:bg-[var(--c-hover)]">✉️</button>
+                          <button onClick={e => { e.stopPropagation(); setSelected(isSelected ? null : c) }} title="Ver detalle"
+                            className="w-7 h-7 flex items-center justify-center text-[var(--c-text4)] hover:text-[var(--c-text)] text-base">···</button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -1162,9 +1242,9 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
 
           {/* Cards — mobile */}
           <div className="md:hidden mt-3 px-3 pb-3 space-y-2">
-            {filtrados.length === 0 ? (
+            {ordenados.length === 0 ? (
               <p className="text-center py-10 text-[var(--c-text4)] text-sm">Sin clientes</p>
-            ) : filtrados.map(c => {
+            ) : ordenados.map(c => {
               const cfg = ESTADO_CFG[c.estado] ?? ESTADO_CFG.al_dia
               const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
               return (
@@ -1200,9 +1280,9 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
             })}
           </div>
 
-          {filtrados.length > 0 && (
+          {ordenados.length > 0 && (
             <div className="px-4 py-3 border-t border-[var(--c-border2)] text-xs text-[var(--c-text4)]">
-              Mostrando {filtrados.length} de {metricas.total} clientes
+              Mostrando {ordenados.length} de {metricas.total} clientes
             </div>
           )}
         </div>
