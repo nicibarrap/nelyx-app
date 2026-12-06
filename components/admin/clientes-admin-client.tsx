@@ -170,10 +170,10 @@ function FormRevisarComprobante({ pagoId, comprobanteUrl, monto, montoDetectadoI
   const [motivo, setMotivo] = useState("")
   const ref = useRef<HTMLDivElement>(null)
 
-  // El botón que abre este formulario vive bastante más abajo (en "Acciones
-  // rápidas"), lejos de donde el formulario aparece — y al insertarse arriba
-  // el scroll-anchoring del navegador mantiene la vista donde estaba, así
-  // que en celular queda fuera de pantalla y parece que no pasó nada.
+  // El botón que abre este formulario vive en la tarjeta "Atención ahora",
+  // más arriba — al insertarse el formulario abajo de ese botón, el
+  // scroll-anchoring del navegador mantiene la vista donde estaba, así que
+  // en celular podía quedar fuera de pantalla y parecer que no pasó nada.
   useEffect(() => { ref.current?.scrollIntoView({ block: "nearest" }) }, [])
 
   function confirmar() {
@@ -183,10 +183,28 @@ function FormRevisarComprobante({ pagoId, comprobanteUrl, monto, montoDetectadoI
     start(async () => { await rechazarPagoCliente(pagoId, motivo); toast.success("Comprobante rechazado"); onClose() })
   }
 
+  // La gran mayoría de los comprobantes son foto/captura de pantalla de la
+  // transferencia (TIPOS_PERMITIDOS en subir-comprobante/route.ts incluye
+  // PDF también, pero es la minoría) — mostrar la imagen acá mismo evita
+  // tener que abrir una pestaña nueva solo para chequear si el monto
+  // calza. Si no es una imagen (o la URL no tiene extensión reconocible),
+  // se cae de vuelta al link de siempre.
+  const esImagen = !!comprobanteUrl && /\.(png|jpe?g|webp)(\?.*)?$/i.test(comprobanteUrl)
+
   return (
     <div ref={ref} className="space-y-3 p-3 bg-[var(--c-card2)] rounded-xl border border-[var(--c-border)]">
       <p className="text-xs font-bold text-[var(--c-text)]">📎 Comprobante recibido — {formatCLP(monto)}</p>
-      {comprobanteUrl && <a href={comprobanteUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-400 hover:text-sky-300 inline-block">Ver comprobante</a>}
+      {comprobanteUrl && (
+        esImagen ? (
+          <a href={comprobanteUrl} target="_blank" rel="noopener noreferrer" className="block">
+            {/* eslint-disable-next-line @next/next/no-img-element -- comprobante subido por el cliente, no una imagen propia del sitio */}
+            <img src={comprobanteUrl} alt="Comprobante de pago" className="w-full max-h-48 object-contain rounded-lg border border-[var(--c-border)] bg-[var(--c-card)]" />
+            <p className="text-[10px] text-sky-400 hover:text-sky-300 mt-1">Ver en tamaño completo ↗</p>
+          </a>
+        ) : (
+          <a href={comprobanteUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-400 hover:text-sky-300 inline-block">Ver comprobante (PDF)</a>
+        )
+      )}
       {montoDetectadoIA != null && (
         montoDetectadoIA === monto
           ? <p className="text-[11px] text-emerald-400 font-semibold">✅ La IA leyó el comprobante — el monto coincide</p>
@@ -576,7 +594,15 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
   const [showRevisar, setShowRevisar] = useState(false)
   const [showEditar, setShowEditar] = useState(false)
   const [showEditarDatos, setShowEditarDatos] = useState(false)
-  const [showHistorial, setShowHistorial] = useState(false)
+  // Pagos/cobros y actividad de auditoría ya no comparten una sola lista
+  // (ver historialPagos/historialActividad más abajo) — cada una se
+  // despliega por separado, así "qué pagó" no se pierde entre "se
+  // suspendió la cuenta", "cambió de plan", etc.
+  const [showHistorialPagos, setShowHistorialPagos] = useState(false)
+  const [showActividad, setShowActividad] = useState(false)
+  // Colapsada por default: es contexto ("¿usa la plataforma?"), no lo que
+  // dispara una acción hoy — lo que sí la dispara vive en "Atención ahora".
+  const [showSalud, setShowSalud] = useState(false)
   const [nota, setNota] = useState(c.notas ?? "")
   const [pending, start] = useTransition()
   const cfg = ESTADO_CFG[c.estado] ?? ESTADO_CFG.al_dia
@@ -632,9 +658,20 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
 
   const diasRestantesPrueba = c.estado === "prueba_gratuita" ? diasHasta(c.fechaFinPrueba) : null
   const diasParaRenovar = (c.estado === "al_dia" || c.estado === "proximo_vencer") ? diasHasta(c.fechaProximoCobro) : null
+  // Días de atraso: a partir del vencimiento del cobro vencido en sí
+  // (c.fechaProximoCobro no se toca al pasar a "vencido" — ver
+  // aplicarTransicion en lib/suscripciones.ts), mismo concepto que
+  // "diasAtraso" en Cuentas por cobrar.
+  const diasAtraso = c.estado === "vencido" && c.cobroPendiente
+    ? Math.max(0, -(diasHasta(c.cobroPendiente.fechaVencimiento) ?? 0))
+    : null
 
-  const historialCompleto = useMemo(() => {
-    const items: { fecha: string; label: string; monto: number | null; badge: string; badgeColor: string; href?: string | null }[] = []
+  type ItemHistorial = { fecha: string; label: string; monto: number | null; badge: string; badgeColor: string; href?: string | null }
+
+  // Pagos y cobros — "qué pasó con la plata". Separado de la actividad de
+  // auditoría de abajo para que uno no se pierda entre el otro.
+  const historialPagos = useMemo(() => {
+    const items: ItemHistorial[] = []
     for (const p of c.pagos) {
       const badge = p.estado === "pendiente_confirmacion" ? "En revisión" : p.estado === "rechazado" ? "Rechazado" : "Pagado"
       const badgeColor = p.estado === "pendiente_confirmacion" ? "text-blue-400" : p.estado === "rechazado" ? "text-red-400" : "text-emerald-400"
@@ -645,8 +682,14 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
         items.push({ fecha: cobro.fechaEmision, label: `Cobro ${cobro.plan}`, monto: cobro.monto, badge: cobro.estado === "vencido" ? "Vencido" : "Pendiente", badgeColor: cobro.estado === "vencido" ? "text-red-400" : "text-[var(--c-warning)]" })
       }
     }
-    // Eventos de auditoría (suspensiones, cambios de plan, etc.) — mismo
-    // timeline que el dinero, para ver "qué pasó y cuándo" de un vistazo.
+    return items.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+  }, [c.pagos, c.historialCobros])
+
+  // Actividad de auditoría (suspensiones, cambios de plan, transiciones
+  // automáticas, etc.) — el "qué pasó y cuándo" de la cuenta en sí, sin
+  // mezclarse con el dinero.
+  const historialActividad = useMemo(() => {
+    const items: ItemHistorial[] = []
     for (const ev of c.eventos) {
       const evCfg = EVENTO_CFG[ev.tipo] ?? { label: ev.tipo, icon: "•" }
       const quien = ev.adminNombre ? ev.adminNombre : "Automático"
@@ -656,7 +699,7 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
       })
     }
     return items.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
-  }, [c.pagos, c.historialCobros, c.eventos])
+  }, [c.eventos])
 
   return (
     <div>
@@ -693,42 +736,32 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
 
       <div className="px-5 py-4 space-y-5">
 
-        {/* Suscripción */}
-        {c.suscripcionId ? (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-bold text-[var(--c-text)]">Suscripción</p>
-              <button onClick={() => setShowEditar(!showEditar)} className="text-xs text-sky-400 hover:text-sky-300">✎ Editar suscripción</button>
-            </div>
-
-            {showEditar && <div className="mb-3"><FormEditarSuscripcion c={c} planes={planes} onClose={() => setShowEditar(false)} /></div>}
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
-              {[
-                ["Plan actual", c.planLabel],
-                ["Precio", c.precioPlan > 0 ? `${formatCLP(c.precioPlan)}` : "Gratis"],
-                ["Estado", cfg.label],
-                ["Renovación automática", c.renovacionAutomatica ? "Activada" : "Desactivada"],
-                c.estado === "prueba_gratuita"
-                  ? ["Tiempo restante de prueba", diasRestantesPrueba !== null ? `${diasRestantesPrueba}d` : "—"]
-                  : ["Días para renovar", diasParaRenovar !== null ? `${diasParaRenovar}d` : "—"],
-                [c.estado === "prueba_gratuita" ? "Fin de prueba" : "Próximo cobro", fmtDate(c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro)],
-              ].map(([k, v]) => (
-                <div key={k}><p className="text-[var(--c-text4)]">{k}</p><p className="text-[var(--c-text)] font-semibold mt-0.5">{v}</p></div>
-              ))}
-            </div>
-
-            {c.cobroPendiente && (
-              <div className="mt-3 p-3 rounded-xl border border-amber-500/20 bg-amber-500/5">
-                <p className="text-xs text-[var(--c-warning)] font-semibold">Monto próximo: {formatCLP(c.cobroPendiente.monto)}</p>
-                <p className="text-[10px] text-[var(--c-text4)] mt-0.5">Vence {fmtDate(c.cobroPendiente.fechaVencimiento)}{c.cobroPendiente.referencia ? ` — Ref. ${c.cobroPendiente.referencia}` : ""}</p>
-                {c.cobroPendiente.pagoPendienteRevision && (
-                  <p className="text-[10px] text-blue-400 font-semibold mt-1">📎 El cliente subió un comprobante — pendiente de revisar</p>
-                )}
-              </div>
+        {/* Atención ahora — lo único realmente accionable HOY sube acá
+            arriba de todo, en vez de quedar como una cajita chica a mitad
+            de la sección Suscripción (como estaba antes): un comprobante
+            esperando revisión, o un cobro pendiente/vencido sin resolver.
+            Sin esto no hay nada que requiera una decisión del admin ahora
+            mismo, así que la tarjeta directamente no se muestra. */}
+        {c.cobroPendiente && (
+          <div className={`rounded-xl border p-4 ${c.cobroPendiente.pagoPendienteRevision ? "border-violet-500/25 bg-violet-500/5" : c.estado === "vencido" ? "border-red-500/25 bg-red-500/5" : "border-amber-500/25 bg-amber-500/5"}`}>
+            {c.cobroPendiente.pagoPendienteRevision ? (
+              <>
+                <p className="text-sm font-bold text-violet-300 flex items-center gap-1.5">📎 Comprobante nuevo — pendiente de revisar</p>
+                <p className="text-xs text-[var(--c-text2)] mt-1">{formatCLP(c.cobroPendiente.monto)}{c.cobroPendiente.referencia ? ` · Ref. ${c.cobroPendiente.referencia}` : ""}</p>
+              </>
+            ) : (
+              <>
+                <p className={`text-sm font-bold flex items-center gap-1.5 ${c.estado === "vencido" ? "text-red-400" : "text-[var(--c-warning)]"}`}>
+                  {c.estado === "vencido" ? "⚠️ Cobro vencido" : "💰 Cobro pendiente"} — {formatCLP(c.cobroPendiente.monto)}
+                </p>
+                <p className="text-xs text-[var(--c-text2)] mt-1">
+                  {c.estado === "vencido" ? `Venció ${fmtDate(c.cobroPendiente.fechaVencimiento)}${diasAtraso ? ` · ${diasAtraso}d de atraso` : ""}` : `Vence ${fmtDate(c.cobroPendiente.fechaVencimiento)}`}
+                  {c.cobroPendiente.referencia ? ` · Ref. ${c.cobroPendiente.referencia}` : ""}
+                </p>
+              </>
             )}
 
-            {showRevisar && c.cobroPendiente?.pagoPendienteRevision && (
+            {showRevisar && c.cobroPendiente.pagoPendienteRevision ? (
               <div className="mt-3">
                 <FormRevisarComprobante
                   pagoId={c.cobroPendiente.pagoPendienteRevision.id}
@@ -738,30 +771,53 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
                   onClose={() => setShowRevisar(false)}
                 />
               </div>
-            )}
-
-            <button onClick={() => setShowHistorial(!showHistorial)}
-              className="mt-3 text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1">
-              🧾 Ver historial de suscripción {showHistorial ? "▲" : "▼"}
-            </button>
-            {showHistorial && (
-              <div className="mt-2 space-y-1.5">
-                {historialCompleto.length === 0 ? <p className="text-xs text-[var(--c-text4)]">Sin movimientos registrados.</p> : (
-                  historialCompleto.map((h, i) => (
-                    <div key={i} className="flex items-center justify-between bg-[var(--c-card2)] rounded-lg px-3 py-1.5 text-xs gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[var(--c-text)] font-semibold truncate">{h.monto !== null ? `${formatCLP(h.monto)} · ` : ""}{h.label}</p>
-                        <p className="text-[var(--c-text4)]">
-                          {fmtDate(h.fecha)}
-                          {h.href && <a href={h.href} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 ml-1.5">Ver comprobante</a>}
-                        </p>
-                      </div>
-                      <span className={`font-semibold whitespace-nowrap flex-shrink-0 ${h.badgeColor}`}>{h.badge}</span>
-                    </div>
-                  ))
-                )}
+            ) : showPago && !c.cobroPendiente.pagoPendienteRevision ? (
+              <div className="mt-3">
+                <FormPago cobro={c.cobroPendiente} onClose={() => setShowPago(false)} />
               </div>
+            ) : (
+              <button
+                onClick={() => c.cobroPendiente!.pagoPendienteRevision ? setShowRevisar(true) : setShowPago(true)}
+                disabled={pending}
+                className={`mt-3 w-full h-10 text-sm font-bold rounded-xl transition-all disabled:opacity-50 ${c.cobroPendiente.pagoPendienteRevision ? "bg-violet-500 hover:bg-violet-400 text-white" : "bg-emerald-500 hover:bg-emerald-400 text-white"}`}>
+                {c.cobroPendiente.pagoPendienteRevision ? "Revisar comprobante" : "Registrar pago"}
+              </button>
             )}
+          </div>
+        )}
+
+        {/* Resumen de cuenta — todos los datos de la suscripción en una
+            sola tarjeta (antes era un grid suelto + una caja ámbar aparte
+            para el cobro próximo), mismo patrón que la ficha de Cuentas
+            por cobrar. */}
+        {c.suscripcionId ? (
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-bold text-[var(--c-text)]">Resumen de cuenta</p>
+              <button onClick={() => setShowEditar(!showEditar)} className="text-xs text-sky-400 hover:text-sky-300">✎ Editar suscripción</button>
+            </div>
+
+            {showEditar && <div className="mb-3"><FormEditarSuscripcion c={c} planes={planes} onClose={() => setShowEditar(false)} /></div>}
+
+            <div className="bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-4 space-y-2">
+              {[
+                { label: "Plan actual", val: c.planLabel },
+                { label: "Precio", val: c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis" },
+                { label: "Estado", val: cfg.label },
+                { label: "Renovación automática", val: c.renovacionAutomatica ? "Activada" : "Desactivada" },
+                c.estado === "prueba_gratuita"
+                  ? { label: "Tiempo restante de prueba", val: diasRestantesPrueba !== null ? `${diasRestantesPrueba}d` : "—" }
+                  : c.estado === "vencido"
+                  ? { label: "Días de atraso", val: diasAtraso !== null ? `${diasAtraso}d` : "—", color: "text-red-400" }
+                  : { label: "Días para renovar", val: diasParaRenovar !== null ? `${diasParaRenovar}d` : "—" },
+                { label: c.estado === "prueba_gratuita" ? "Fin de prueba" : "Próximo cobro", val: fmtDate(c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro) },
+              ].map(r => (
+                <div key={r.label} className="flex items-center justify-between py-1 border-b border-[var(--c-border)] last:border-0 text-xs">
+                  <span className="text-[var(--c-text4)]">{r.label}</span>
+                  <span className={`font-semibold ${r.color ?? "text-[var(--c-text)]"}`}>{r.val}</span>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div>
@@ -771,59 +827,103 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
           </div>
         )}
 
-        {/* Uso y actividad */}
+        {/* Historial de pagos y cobros — separado de la actividad de
+            auditoría de abajo, para no tener que buscar "qué pagó" entre
+            suspensiones y cambios de plan. */}
         <div>
-          <p className="text-xs font-bold text-[var(--c-text)] mb-3">Uso y actividad</p>
-          <div className="mb-3">
-            <p className="text-[11px] text-[var(--c-text4)] mb-1">Salud del cliente</p>
-            <p className={`text-2xl font-black ${saludColor(c.salud)}`}>{c.salud}%</p>
-            <p className={`text-xs font-semibold ${saludColor(c.salud)}`}>{saludLabel(c.salud)}</p>
-            <div className="mt-1.5 h-1.5 rounded-full bg-white/8 overflow-hidden">
-              <div className="h-full rounded-full" style={{ width: `${c.salud}%`, background: saludBar(c.salud) }} />
+          <button onClick={() => setShowHistorialPagos(!showHistorialPagos)}
+            className="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1">
+            🧾 Historial de pagos y cobros {showHistorialPagos ? "▲" : "▼"}
+          </button>
+          {showHistorialPagos && (
+            <div className="mt-2 space-y-1.5">
+              {historialPagos.length === 0 ? <p className="text-xs text-[var(--c-text4)]">Sin movimientos registrados.</p> : (
+                historialPagos.map((h, i) => (
+                  <div key={i} className="flex items-center justify-between bg-[var(--c-card2)] rounded-lg px-3 py-1.5 text-xs gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[var(--c-text)] font-semibold truncate">{h.monto !== null ? `${formatCLP(h.monto)} · ` : ""}{h.label}</p>
+                      <p className="text-[var(--c-text4)]">
+                        {fmtDate(h.fecha)}
+                        {h.href && <a href={h.href} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 ml-1.5">Ver comprobante</a>}
+                      </p>
+                    </div>
+                    <span className={`font-semibold whitespace-nowrap flex-shrink-0 ${h.badgeColor}`}>{h.badge}</span>
+                  </div>
+                ))
+              )}
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {[
-              ["Último acceso", c.ultimoAcceso ? `Hace ${c.diasSinAcceso}d` : "Nunca"],
-              ["Días sin ingresar", c.diasSinAcceso !== null ? `${c.diasSinAcceso} días` : "—"],
-              ["Movimientos", c.movimientos],
-              ["Productos", c.productos],
-              ["Clientes", c.clientesCount],
-              ["Ventas registradas", c.ventas],
-              ["Equipo (usuarios)", c.equipo],
-            ].map(([k, v]) => (
-              <div key={k as string} className="bg-[var(--c-card2)] rounded-lg p-2">
-                <p className="text-[var(--c-text4)]">{k}</p>
-                <p className="text-[var(--c-text)] font-bold mt-0.5">{v}</p>
-              </div>
-            ))}
-          </div>
+          )}
         </div>
 
-        {/* Pago form */}
-        {showPago && c.cobroPendiente && !c.cobroPendiente.pagoPendienteRevision && (
-          <FormPago cobro={c.cobroPendiente} onClose={() => setShowPago(false)} />
-        )}
-
-        {/* Acciones rápidas */}
+        {/* Actividad de la cuenta — eventos de auditoría (suspensiones,
+            cambios de plan, transiciones automáticas). */}
         <div>
-          <p className="text-xs font-bold text-[var(--c-text)] mb-2">Acciones rápidas</p>
+          <button onClick={() => setShowActividad(!showActividad)}
+            className="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1">
+            📋 Actividad de la cuenta {showActividad ? "▲" : "▼"}
+          </button>
+          {showActividad && (
+            <div className="mt-2 space-y-1.5">
+              {historialActividad.length === 0 ? <p className="text-xs text-[var(--c-text4)]">Sin eventos registrados.</p> : (
+                historialActividad.map((h, i) => (
+                  <div key={i} className="flex items-center justify-between bg-[var(--c-card2)] rounded-lg px-3 py-1.5 text-xs gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[var(--c-text)] font-semibold truncate">{h.label}</p>
+                      <p className="text-[var(--c-text4)]">{fmtDate(h.fecha)}</p>
+                    </div>
+                    <span className={`font-semibold whitespace-nowrap flex-shrink-0 ${h.badgeColor}`}>{h.badge}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Salud y uso — colapsada por default: es contexto de si usa la
+            plataforma, no algo que exija una decisión ahora mismo. */}
+        <div>
+          <button onClick={() => setShowSalud(!showSalud)}
+            className="text-xs font-bold text-[var(--c-text)] flex items-center gap-1">
+            📊 Salud y uso {showSalud ? "▲" : "▼"}
+          </button>
+          {showSalud && (
+            <div className="mt-3">
+              <div className="mb-3">
+                <p className="text-[11px] text-[var(--c-text4)] mb-1">Salud del cliente</p>
+                <p className={`text-2xl font-black ${saludColor(c.salud)}`}>{c.salud}%</p>
+                <p className={`text-xs font-semibold ${saludColor(c.salud)}`}>{saludLabel(c.salud)}</p>
+                <div className="mt-1.5 h-1.5 rounded-full bg-white/8 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${c.salud}%`, background: saludBar(c.salud) }} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {[
+                  ["Último acceso", c.ultimoAcceso ? `Hace ${c.diasSinAcceso}d` : "Nunca"],
+                  ["Movimientos", c.movimientos],
+                  ["Productos", c.productos],
+                  ["Clientes", c.clientesCount],
+                  ["Ventas registradas", c.ventas],
+                  ["Equipo (usuarios)", c.equipo],
+                ].map(([k, v]) => (
+                  <div key={k as string} className="bg-[var(--c-card2)] rounded-lg p-2">
+                    <p className="text-[var(--c-text4)]">{k}</p>
+                    <p className="text-[var(--c-text)] font-bold mt-0.5">{v}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Acciones — separadas en "Contactar" (rutinarias, bajo riesgo) y
+            "Gestión de cuenta" (menos frecuentes, cambian el estado de la
+            suscripción) para que Suspender/Cancelar no quede con el mismo
+            peso visual que WhatsApp/Email. La acción principal (Revisar
+            comprobante / Registrar pago) ya vive arriba en "Atención
+            ahora" — no se repite acá. */}
+        <div>
+          <p className="text-xs font-bold text-[var(--c-text)] mb-2">Contactar</p>
           <div className="grid grid-cols-3 gap-2">
-            {c.cobroPendiente && (
-              c.cobroPendiente.pagoPendienteRevision ? (
-                <button onClick={() => setShowRevisar(!showRevisar)} disabled={pending}
-                  className="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] hover:bg-[var(--c-hover)] transition-all disabled:opacity-50">
-                  <span className="text-lg">📎</span>
-                  <span className="text-[9px] font-semibold text-center text-blue-400">Revisar comprobante</span>
-                </button>
-              ) : (
-                <button onClick={() => setShowPago(!showPago)} disabled={pending}
-                  className="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] hover:bg-[var(--c-hover)] transition-all disabled:opacity-50">
-                  <span className="text-lg">💵</span>
-                  <span className="text-[9px] font-semibold text-center text-emerald-400">Registrar pago</span>
-                </button>
-              )
-            )}
             <button onClick={invitar} disabled={pending}
               className="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] hover:bg-[var(--c-hover)] transition-all disabled:opacity-50">
               <span className="text-lg">✉️</span>
@@ -839,6 +939,10 @@ function DetailPanel({ c, planes, onClose }: { c: Cliente; planes: PlanDTO[]; on
               <span className="text-lg">📧</span>
               <span className="text-[9px] font-semibold text-center text-sky-400">Escribir correo</span>
             </button>
+          </div>
+
+          <p className="text-xs font-bold text-[var(--c-text)] mb-2 mt-4">Gestión de cuenta</p>
+          <div className="grid grid-cols-3 gap-2">
             <button onClick={toggleSuspender} disabled={pending}
               className="flex flex-col items-center gap-1 p-2.5 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] hover:bg-[var(--c-hover)] transition-all disabled:opacity-50">
               <span className="text-lg">🚫</span>
