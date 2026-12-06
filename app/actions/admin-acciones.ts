@@ -25,11 +25,13 @@ function generarPasswordAleatoria(): string {
 }
 
 // ── Crear cliente ──────────────────────────────────────────────────────
-// Todo cliente nuevo arranca con el primer mes gratis, sea cual sea el
-// plan elegido — el plan real recién se cobra cuando termina la prueba
-// (ver aplicarTransicion en lib/suscripciones.ts). El dueño de la cuenta
-// nunca ve ni define una contraseña acá: la define él mismo desde el link
-// de invitación (ver enviarInvitacionCliente en password-reset-acciones.ts).
+// Por defecto el primer mes es gratis, sea cual sea el plan elegido — el
+// plan real recién se cobra cuando termina la prueba (fechaFinPrueba, ver
+// aplicarTransicion en lib/suscripciones.ts) — pero el admin puede elegir
+// otra fecha (ej. 2 meses gratis de regalo) desde el propio formulario.
+// El dueño de la cuenta nunca ve ni define una contraseña acá: la define él
+// mismo desde el link de invitación (ver enviarInvitacionCliente en
+// password-reset-acciones.ts).
 export async function crearClienteNelyx(formData: FormData) {
   const session = await getAdminSession()
   const nombre = formData.get("nombre") as string
@@ -38,6 +40,8 @@ export async function crearClienteNelyx(formData: FormData) {
   const telefono = formData.get("telefono") as string | null
   const planId = formData.get("plan") as string
   const fechaInicioInput = formData.get("fechaInicio") as string | null
+  const fechaFinPruebaInput = formData.get("fechaFinPrueba") as string | null
+  const comentario = (formData.get("comentario") as string | null)?.trim() || null
   const esPrueba = formData.get("esPrueba") === "on"
 
   const plan = await db.planNelyx.findUnique({ where: { id: planId } })
@@ -68,8 +72,13 @@ export async function crearClienteNelyx(formData: FormData) {
     throw err
   }
 
-  const fechaFinPrueba = new Date(fechaInicio)
-  fechaFinPrueba.setDate(fechaFinPrueba.getDate() + DIAS_PRUEBA_GRATUITA)
+  let fechaFinPrueba: Date
+  if (fechaFinPruebaInput) {
+    fechaFinPrueba = new Date(fechaFinPruebaInput)
+  } else {
+    fechaFinPrueba = new Date(fechaInicio)
+    fechaFinPrueba.setDate(fechaFinPrueba.getDate() + DIAS_PRUEBA_GRATUITA)
+  }
   const sus = await db.suscripcionNelyx.create({
     data: {
       userId: user.id,
@@ -81,7 +90,8 @@ export async function crearClienteNelyx(formData: FormData) {
       esPrueba,
     },
   })
-  await registrarEventoSuscripcion(sus.id, "creada", `Cliente creado con plan ${plan.nombre}${esPrueba ? " (cuenta de prueba)" : ""}`, session.user.name)
+  const detalleCreacion = [`Cliente creado con plan ${plan.nombre}${esPrueba ? " (cuenta de prueba)" : ""}`, comentario].filter(Boolean).join(" — ")
+  await registrarEventoSuscripcion(sus.id, "creada", detalleCreacion, session.user.name)
 
   revalidatePath("/admin/clientes")
   return { id: user.id }
@@ -189,6 +199,8 @@ export async function actualizarSuscripcion(formData: FormData) {
   const suscripcionId = formData.get("suscripcionId") as string
   const planId = formData.get("plan") as string
   const fechaProximoCobroRaw = formData.get("fechaProximoCobro") as string | null
+  const fechaFinPruebaRaw = formData.get("fechaFinPrueba") as string | null
+  const motivo = (formData.get("motivo") as string | null)?.trim() || null
   const renovacionAutomatica = formData.get("renovacionAutomatica") === "on"
   const generarCobroAhora = formData.get("generarCobroAhora") === "on"
 
@@ -199,17 +211,34 @@ export async function actualizarSuscripcion(formData: FormData) {
 
   const nuevoPrecio = Number(plan.precio)
   const fechaProximoCobro = fechaProximoCobroRaw ? new Date(fechaProximoCobroRaw) : sus.fechaProximoCobro
+  const fechaFinPrueba = fechaFinPruebaRaw ? new Date(fechaFinPruebaRaw) : sus.fechaFinPrueba
   const cambioDePlan = sus.planId !== plan.id
+  // Si de verdad cambió el día (no solo se reenvió el mismo valor del form)
+  const cambioFecha =
+    (!!fechaFinPruebaRaw && sus.fechaFinPrueba?.toISOString().slice(0, 10) !== fechaFinPruebaRaw) ||
+    (!!fechaProximoCobroRaw && sus.fechaProximoCobro?.toISOString().slice(0, 10) !== fechaProximoCobroRaw)
+  // Mientras sigue en prueba gratuita, guardar este formulario (ej. para
+  // correr la fecha de fin de prueba) no debe "adelantar" el precio real —
+  // precioPlan se queda en 0 hasta que la prueba termine de verdad (ver
+  // aplicarTransicion en lib/suscripciones.ts), salvo que el admin pida
+  // generar el cobro ya mismo.
+  const seActualizaElPrecio = sus.estado !== "prueba_gratuita" || generarCobroAhora
 
   await db.suscripcionNelyx.update({
     where: { id: suscripcionId },
-    data: { planId: plan.id, precioPlan: nuevoPrecio, fechaProximoCobro, renovacionAutomatica },
+    data: { planId: plan.id, ...(seActualizaElPrecio ? { precioPlan: nuevoPrecio } : {}), fechaProximoCobro, fechaFinPrueba, renovacionAutomatica },
   })
   if (cambioDePlan) {
     const planAnteriorNombre = sus.planId
       ? (await db.planNelyx.findUnique({ where: { id: sus.planId }, select: { nombre: true } }))?.nombre ?? "Sin plan"
       : "Sin plan"
-    await registrarEventoSuscripcion(suscripcionId, "cambio_plan", `${planAnteriorNombre} → ${plan.nombre}`, session.user.name)
+    await registrarEventoSuscripcion(suscripcionId, "cambio_plan", [`${planAnteriorNombre} → ${plan.nombre}`, motivo].filter(Boolean).join(" — "), session.user.name)
+  } else if (cambioFecha || motivo) {
+    // Cambió la fecha de facturación y/o el admin dejó un motivo, sin
+    // cambiar de plan — igual queda en el historial, para no perder el
+    // "por qué" de un ajuste manual (ej. regalar meses extra gratis).
+    const detalle = [cambioFecha ? "Se ajustó la fecha de facturación" : null, motivo].filter(Boolean).join(" — ")
+    await registrarEventoSuscripcion(suscripcionId, "ajuste_manual", detalle, session.user.name)
   }
 
   // Si cambió de plan y se pide generar el cobro del nuevo monto de inmediato
@@ -269,9 +298,12 @@ export async function actualizarNotaCliente(suscripcionId: string, nota: string)
 }
 
 // ── Marcar/desmarcar como cuenta de prueba ─────────────────────────────
-// No afecta nada del funcionamiento de la cuenta — solo la excluye del MRR
-// y del monto pendiente que se muestra en /admin/clientes, para que una
-// cuenta piloto sin plata real no tergiverse esos números.
+// La excluye del MRR y del monto pendiente en /admin/clientes, y de acá en
+// adelante el motor de cobros (aplicarTransicion en lib/suscripciones.ts)
+// nunca vuelve a generarle un cobro real: cuando termine su prueba actual
+// pasa directo a "al día" sin cobrarle nada. OJO: si esta suscripción YA
+// tenía un cobro pendiente/vencido real antes de marcarla, esta acción no
+// lo anula sola — eso se resuelve a mano (Registrar pago o dejarlo así).
 export async function cambiarEsPruebaCliente(suscripcionId: string, esPrueba: boolean) {
   const session = await getAdminSession()
   await db.suscripcionNelyx.update({ where: { id: suscripcionId }, data: { esPrueba } })

@@ -15,6 +15,7 @@ import { crearPlan, actualizarPlan, cambiarActivoPlan, type PlanDTO } from "@/ap
 import { actualizarDatosBancarios, type DatosBancariosDTO } from "@/app/actions/datos-bancarios-acciones"
 import { generarLinkWhatsapp, generarLinkGmail } from "@/lib/cobranza"
 import { PanelLateral } from "@/components/shared/panel-lateral"
+import { calcularAntiguedadVencidos, type BucketAntiguedad } from "@/lib/metricas-clientes"
 
 type Pago = { id: string; fecha: string; monto: number; metodoPago: string; observacion: string | null; estado: string; comprobanteUrl?: string | null; motivoRechazo?: string | null }
 type Cobro = {
@@ -51,6 +52,8 @@ const EVENTO_CFG: Record<string, { label: string; icon: string }> = {
   comprobante_subido: { label: "Cliente subió un comprobante", icon: "📎" },
   pago_confirmado:    { label: "Pago confirmado",              icon: "✅" },
   pago_rechazado:     { label: "Comprobante rechazado",        icon: "❌" },
+  prueba_sin_cobro:   { label: "Terminó la prueba — sin cobro (cuenta de prueba)", icon: "🎁" },
+  ajuste_manual:      { label: "Ajuste manual de la suscripción",     icon: "✎" },
 }
 type Metricas = {
   activos: number; enPrueba: number; proximosVencer: number; pendientes: number; vencidos: number
@@ -88,14 +91,24 @@ function saludBar(s: number) { return s >= 80 ? "#4ade80" : s >= 60 ? "#facc15" 
 // (c.fechaProximoCobro no se toca al pasar a "vencido" — ver
 // aplicarTransicion en lib/suscripciones.ts), mismo concepto que
 // "diasAtraso" en Cuentas por cobrar. null = no aplica (no está vencido).
+// Una cuenta de prueba (esPrueba) nunca debe nada de verdad — el motor de
+// cobros (lib/suscripciones.ts) ya no le genera cobros, pero esto además
+// cubre cuentas marcadas "prueba" a mano que puedan quedar con un cobro
+// viejo sin resolver: acá nunca se muestra como deuda real.
 function diasAtrasoDe(c: Cliente): number | null {
-  return c.estado === "vencido" && c.cobroPendiente
+  return !c.esPrueba && c.estado === "vencido" && c.cobroPendiente
     ? Math.max(0, -(diasHasta(c.cobroPendiente.fechaVencimiento) ?? 0))
     : null
 }
 // Lo que el cliente debe hoy (el cobro pendiente o vencido actual) — 0 si
-// está al día. Usado para ordenar "mayor deuda primero" y para el CSV.
-function saldoPendienteDe(c: Cliente): number { return c.cobroPendiente?.monto ?? 0 }
+// está al día o es una cuenta de prueba. Usado para ordenar "mayor deuda
+// primero", el CSV y la columna Monto.
+function saldoPendienteDe(c: Cliente): number { return c.esPrueba ? 0 : (c.cobroPendiente?.monto ?? 0) }
+
+// "Gratis" siempre que sea una cuenta de prueba, sin importar qué haya
+// quedado guardado en precioPlan (un dato viejo de antes de marcarla
+// prueba, o de un cobro ya generado) — esPrueba manda sobre el número.
+function precioMostrado(c: Cliente): string { return c.esPrueba || c.precioPlan <= 0 ? "Gratis" : formatCLP(c.precioPlan) }
 
 // La gran mayoría de los comprobantes son foto/captura de pantalla de la
 // transferencia (TIPOS_PERMITIDOS en subir-comprobante/route.ts incluye PDF
@@ -171,6 +184,39 @@ function AlertasBanner({ alertas, onSelect }: { alertas: Alerta[]; onSelect: (id
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Antigüedad de la mora (Fase 3) ────────────────────────────────────
+// Con pocos clientes casi siempre va a caer todo en "1-30 días" — y está
+// bien así, es justamente la señal de que todavía no hay mora de verdad
+// acumulada. Por eso no se muestra nada si no hay ningún vencido: no tiene
+// sentido un desglose de tres ceros.
+const BUCKET_CFG: { key: BucketAntiguedad; label: string; color: string }[] = [
+  { key: "1-30", label: "1-30 días", color: "text-[var(--c-warning)]" },
+  { key: "31-60", label: "31-60 días", color: "text-orange-400" },
+  { key: "61+", label: "61+ días", color: "text-red-400" },
+]
+
+function AntiguedadMora({ clientes }: { clientes: Cliente[] }) {
+  const vencidos = clientes
+    .filter(c => !c.esPrueba && c.estado === "vencido" && c.cobroPendiente)
+    .map(c => ({ diasAtraso: diasAtrasoDe(c) ?? 0, monto: saldoPendienteDe(c) }))
+  if (vencidos.length === 0) return null
+  const buckets = calcularAntiguedadVencidos(vencidos)
+  return (
+    <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-4">
+      <p className="text-xs font-bold text-[var(--c-text)] mb-3">📊 Antigüedad de la mora</p>
+      <div className="grid grid-cols-3 gap-3">
+        {BUCKET_CFG.map(b => (
+          <div key={b.key} className="text-center">
+            <p className={`text-lg font-black ${buckets[b.key].cantidad === 0 ? "text-[var(--c-text4)]" : b.color}`}>{buckets[b.key].cantidad}</p>
+            <p className="text-[10px] text-[var(--c-text4)]">{b.label}</p>
+            <p className="text-[11px] font-semibold text-[var(--c-text2)] mt-0.5">{formatCLP(buckets[b.key].monto)}</p>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -279,7 +325,13 @@ function FormEditarSuscripcion({ c, planes, onClose }: { c: Cliente; planes: Pla
   }
   const inp = "w-full h-9 bg-[var(--c-input)] border border-[var(--c-border)] rounded-lg px-3 text-sm text-[var(--c-text)] outline-none focus:border-sky-500"
   const proximoCobroDefault = c.fechaProximoCobro ? c.fechaProximoCobro.slice(0, 10) : ""
+  const finPruebaDefault = c.fechaFinPrueba ? c.fechaFinPrueba.slice(0, 10) : ""
   const precioPlanElegido = opciones.find(p => p.id === plan)?.precio ?? 0
+  // Mientras sigue en prueba gratuita, "fechaProximoCobro" todavía ni
+  // existe de verdad (se fija recién cuando se registra el primer pago,
+  // ver registrarPagoCobro) — lo que de verdad define cuándo se la cobra
+  // es fechaFinPrueba (ver aplicarTransicion en lib/suscripciones.ts).
+  const enPrueba = c.estado === "prueba_gratuita"
   return (
     <form onSubmit={submit} className="space-y-3 p-3 bg-[var(--c-card2)] rounded-xl border border-[var(--c-border)]">
       <p className="text-xs font-bold text-[var(--c-text)]">Editar suscripción</p>
@@ -291,18 +343,32 @@ function FormEditarSuscripcion({ c, planes, onClose }: { c: Cliente; planes: Pla
           ))}
         </select>
       </div>
+      {enPrueba ? (
+        <div>
+          <label className="text-[10px] text-[var(--c-text4)]">Fin de la prueba / primer cobro</label>
+          <CampoFecha name="fechaFinPrueba" defaultValue={finPruebaDefault} className={inp} />
+          <p className="text-[10px] text-[var(--c-text4)] mt-1">Hasta esa fecha no se le cobra nada — subila para darle más tiempo gratis.</p>
+        </div>
+      ) : (
+        <div>
+          <label className="text-[10px] text-[var(--c-text4)]">Fecha próximo cobro</label>
+          <CampoFecha name="fechaProximoCobro" defaultValue={proximoCobroDefault} className={inp} />
+        </div>
+      )}
       <div>
-        <label className="text-[10px] text-[var(--c-text4)]">Fecha próximo cobro</label>
-        <CampoFecha name="fechaProximoCobro" defaultValue={proximoCobroDefault} className={inp} />
+        <label className="text-[10px] text-[var(--c-text4)]">Motivo del cambio (opcional, queda en el historial)</label>
+        <input name="motivo" placeholder="Ej. Le ofrecí 2 meses gratis por tal motivo" className={inp} />
       </div>
       <label className="flex items-center gap-2 text-xs text-[var(--c-text2)]">
         <input name="renovacionAutomatica" type="checkbox" defaultChecked={c.renovacionAutomatica} className="accent-sky-500" />
         Renovación automática
       </label>
-      <label className="flex items-center gap-2 text-xs text-[var(--c-text2)]">
-        <input name="generarCobroAhora" type="checkbox" className="accent-sky-500" />
-        Generar cobro por el nuevo plan ahora ({formatCLP(precioPlanElegido)})
-      </label>
+      {!enPrueba && (
+        <label className="flex items-center gap-2 text-xs text-[var(--c-text2)]">
+          <input name="generarCobroAhora" type="checkbox" className="accent-sky-500" />
+          Generar cobro por el nuevo plan ahora ({formatCLP(precioPlanElegido)})
+        </label>
+      )}
       <div className="flex gap-2">
         <button type="button" onClick={onClose} className="flex-1 h-8 text-xs border border-[var(--c-border)] rounded-lg text-[var(--c-text3)] hover:bg-[var(--c-hover)]">Cancelar</button>
         <button type="submit" disabled={pending} className="flex-1 h-8 text-xs bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-lg disabled:opacity-50">{pending ? "..." : "Guardar"}</button>
@@ -312,6 +378,15 @@ function FormEditarSuscripcion({ c, planes, onClose }: { c: Cliente; planes: Pla
 }
 
 function hoyISO() { return new Date().toISOString().slice(0, 10) }
+// Mismo valor que DIAS_PRUEBA_GRATUITA en lib/suscripciones.ts — hardcodeado
+// acá (en vez de importado) porque ese archivo toca la base de datos y no
+// es seguro importarlo desde un componente "use client". Solo se usa como
+// valor por defecto del campo de fecha; el admin lo puede cambiar siempre.
+function finPruebaPorDefecto(): string {
+  const d = new Date()
+  d.setDate(d.getDate() + 30)
+  return d.toISOString().slice(0, 10)
+}
 
 function FormNuevoCliente({ planes, onClose }: { planes: PlanDTO[]; onClose: () => void }) {
   const [pending, start] = useTransition()
@@ -411,15 +486,24 @@ function FormNuevoCliente({ planes, onClose }: { planes: PlanDTO[]; onClose: () 
               ))}
             </select>
           )}
+        </div>
+        <div>
+          <label className="text-[10px] text-[var(--c-text4)]">Fin de la prueba / primer cobro</label>
+          <CampoFecha name="fechaFinPrueba" defaultValue={finPruebaPorDefecto()} className={inp} />
           {planElegido && (
             <p className="text-[10px] text-blue-400 mt-1">
-              El primer mes es gratis — recién después se empieza a cobrar {formatCLP(planElegido.precio)} cada {planElegido.meses === 1 ? "mes" : `${planElegido.meses} meses`}.
+              Hasta esa fecha no se le cobra nada — recién después empieza a cobrarse {formatCLP(planElegido.precio)} cada {planElegido.meses === 1 ? "mes" : `${planElegido.meses} meses`}. Cambiá la fecha si le ofreciste más (o menos) tiempo gratis.
             </p>
           )}
         </div>
+        <div>
+          <label className="text-[10px] text-[var(--c-text4)]">Comentario (opcional, queda en el historial de la cuenta)</label>
+          <textarea name="comentario" rows={2} placeholder="Ej. Le ofrecí 2 meses gratis porque..."
+            className="w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-3 py-2 text-sm text-[var(--c-text)] outline-none focus:border-sky-500 resize-none" />
+        </div>
         <label className="flex items-center gap-2 text-xs text-[var(--c-text2)]">
           <input name="esPrueba" type="checkbox" className="accent-sky-500" />
-          🧪 Cuenta de prueba (no se cuenta en el MRR ni en los montos pendientes)
+          🧪 Cuenta de prueba (nunca se le genera un cobro real)
         </label>
         <div className="flex gap-2 pt-1">
           <button type="button" onClick={onClose} className="flex-1 h-10 text-sm border border-[var(--c-border)] rounded-xl text-[var(--c-text3)] hover:bg-[var(--c-hover)]">Cancelar</button>
@@ -762,8 +846,11 @@ function DetailPanel({ c, planes, onClose, abrirRevisarAlMontar }: { c: Cliente;
             de la sección Suscripción (como estaba antes): un comprobante
             esperando revisión, o un cobro pendiente/vencido sin resolver.
             Sin esto no hay nada que requiera una decisión del admin ahora
-            mismo, así que la tarjeta directamente no se muestra. */}
-        {c.cobroPendiente && (
+            mismo, así que la tarjeta directamente no se muestra. Nunca se
+            muestra en una cuenta de prueba (esPrueba) — si tiene un
+            cobroPendiente igual es porque es un dato viejo de antes de
+            marcarla prueba, no algo real que cobrarle hoy. */}
+        {!c.esPrueba && c.cobroPendiente && (
           <div className={`rounded-xl border p-4 ${c.cobroPendiente.pagoPendienteRevision ? "border-violet-500/25 bg-violet-500/5" : c.estado === "vencido" ? "border-red-500/25 bg-red-500/5" : "border-amber-500/25 bg-amber-500/5"}`}>
             {c.cobroPendiente.pagoPendienteRevision ? (
               <>
@@ -823,7 +910,7 @@ function DetailPanel({ c, planes, onClose, abrirRevisarAlMontar }: { c: Cliente;
             <div className="bg-[var(--c-card2)] border border-[var(--c-border)] rounded-xl p-4 space-y-2">
               {[
                 { label: "Plan actual", val: c.planLabel },
-                { label: "Precio", val: c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis" },
+                { label: "Precio", val: precioMostrado(c) },
                 { label: "Estado", val: cfg.label },
                 { label: "Renovación automática", val: c.renovacionAutomatica ? "Activada" : "Desactivada" },
                 c.estado === "prueba_gratuita"
@@ -1137,13 +1224,18 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
 
       {/* Metrics — antes había 3 tarjetas más (Clientes al día, En prueba
           gratuita, Próximos vencimientos) que repetían el mismo número que
-          ya muestran las pestañas de la tabla, justo abajo. Quedan solo las
-          3 que no existen en ningún otro lado de esta pantalla. */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <MetricCard icon="⚠️" label="Pendientes y vencidos" value={String(metricas.pagosPendientes)} sub={`Total ${formatCLP(metricas.montoPendiente)}`} subColor="text-red-400" />
+          ya muestran las pestañas de la tabla, justo abajo. "Cuentas por
+          cobrar" y "MRR" se muestran una al lado de la otra a propósito:
+          son números distintos (plata que te deben HOY vs. ingreso
+          recurrente esperado) y antes se podían confundir. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <MetricCard icon="⚠️" label="Pendientes y vencidos" value={String(metricas.pagosPendientes)} sub={metricas.pagosPendientes === 1 ? "cliente" : "clientes"} />
+        <MetricCard icon="🧾" label="Cuentas por cobrar" value={formatCLP(metricas.montoPendiente)} sub="Plata que te deben ahora" subColor="text-red-400" />
         <MetricCard icon="💰" label="MRR" value={formatCLP(metricas.mrr)} sub="Ingreso mensual recurrente" subColor="text-emerald-400" />
         <MetricCard icon="🔄" label="Tasa de renovación" value={`${metricas.tasaRenovacion}%`} sub={metricas.tasaRenovacion >= 80 ? "Excelente" : "A mejorar"} subColor={metricas.tasaRenovacion >= 80 ? "text-emerald-400" : "text-[var(--c-warning)]"} />
       </div>
+
+      <AntiguedadMora clientes={clientes} />
 
       {/* Lista — a lo ancho completo. El detalle ya no se incrusta al lado
           (columna angosta de 340px en desktop) ni abajo (bottom sheet en
@@ -1239,10 +1331,10 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                         </p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-[var(--c-text2)]">{c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis"}</p>
-                        {c.cobroPendiente && (
+                        <p className="text-[var(--c-text2)]">{precioMostrado(c)}</p>
+                        {!c.esPrueba && c.cobroPendiente && (
                           <p className={`text-[10px] font-semibold ${c.estado === "vencido" ? "text-red-400" : "text-[var(--c-warning)]"}`}>
-                            Debe {formatCLP(c.cobroPendiente.monto)}{atraso ? ` · ${atraso}d` : ""}
+                            Debe {formatCLP(saldoPendienteDe(c))}{atraso ? ` · ${atraso}d` : ""}
                           </p>
                         )}
                       </td>
@@ -1325,7 +1417,7 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
                     </div>
                   </div>
                   <div className="flex items-center justify-between mt-2.5 text-[11px]">
-                    <span className="text-[var(--c-text3)]">{c.planLabel} · {c.precioPlan > 0 ? formatCLP(c.precioPlan) : "Gratis"}</span>
+                    <span className="text-[var(--c-text3)]">{c.planLabel} · {precioMostrado(c)}</span>
                     <span className={c.estado === "vencido" ? "text-red-400 font-semibold" : c.estado === "proximo_vencer" ? "text-orange-400 font-semibold" : "text-[var(--c-text4)]"}>
                       {fmtDate(fechaRelevante)}
                     </span>

@@ -192,9 +192,13 @@ export default async function ClientesAdminPage() {
       const dias = Math.ceil((new Date(c.fechaFinPrueba).getTime() - hoy.getTime()) / 86400000)
       if (dias >= 0 && dias <= 5) items.push({ tipo: "prueba", mensaje: `${nombreCliente}: la prueba gratuita termina en ${dias}d`, clienteId: c.id, color: "blue" })
     }
-    if (c.estado === "proximo_vencer") items.push({ tipo: "proximo", mensaje: `${nombreCliente}: próximo cobro se acerca`, clienteId: c.id, color: "amber" })
-    if (c.estado === "vencido") items.push({ tipo: "vencido", mensaje: `${nombreCliente}: suscripción vencida`, clienteId: c.id, color: "red" })
-    if (c.estado === "pendiente") items.push({ tipo: "pendiente", mensaje: `${nombreCliente}: pago pendiente`, clienteId: c.id, color: "amber" })
+    // Una cuenta de prueba (esPrueba) nunca debe nada de verdad — si quedó
+    // con estado "vencido"/"pendiente"/"proximo_vencer" (dato viejo de
+    // antes de marcarla prueba, el motor de cobros ya no la deja llegar
+    // ahí de nuevo), no tiene sentido alertar por una deuda que no es real.
+    if (!c.esPrueba && c.estado === "proximo_vencer") items.push({ tipo: "proximo", mensaje: `${nombreCliente}: próximo cobro se acerca`, clienteId: c.id, color: "amber" })
+    if (!c.esPrueba && c.estado === "vencido") items.push({ tipo: "vencido", mensaje: `${nombreCliente}: suscripción vencida`, clienteId: c.id, color: "red" })
+    if (!c.esPrueba && c.estado === "pendiente") items.push({ tipo: "pendiente", mensaje: `${nombreCliente}: pago pendiente`, clienteId: c.id, color: "amber" })
     if (c.estado === "suspendido") items.push({ tipo: "suspendido", mensaje: `${nombreCliente}: cuenta suspendida`, clienteId: c.id, color: "slate" })
     return items
   })

@@ -39,6 +39,7 @@ type SusRow = {
   userId: string
   planId: string | null
   estado: string
+  esPrueba: boolean
   fechaFinPrueba: Date | null
   fechaProximoCobro: Date | null
   precioPlan: unknown
@@ -60,7 +61,7 @@ export async function sincronizarSuscripciones() {
   const suscripciones = await db.suscripcionNelyx.findMany({
     where: { estado: { notIn: ["suspendido", "cancelado"] } },
     select: {
-      id: true, userId: true, planId: true, estado: true,
+      id: true, userId: true, planId: true, estado: true, esPrueba: true,
       fechaFinPrueba: true, fechaProximoCobro: true, precioPlan: true,
       cobros: { where: { estado: "pendiente" }, select: { id: true, estado: true, fechaVencimiento: true } },
     },
@@ -130,6 +131,18 @@ export async function determinarEstadoAlReactivar(suscripcionId: string): Promis
 async function aplicarTransicion(sus: SusRow, hoy: Date, planesPorId: Map<string, PlanVigente>) {
   // 1) Prueba gratuita terminada → generar primer cobro
   if (sus.estado === "prueba_gratuita" && sus.fechaFinPrueba && sus.fechaFinPrueba <= hoy) {
+    // Cuenta de prueba (esPrueba) — es comped, nunca se le cobra de verdad:
+    // pasa directo a "al día" sin generar ningún CobroNelyx, y precioPlan
+    // se deja en 0 para que siga mostrándose "Gratis" en todos lados.
+    if (sus.esPrueba) {
+      await db.$transaction([
+        db.suscripcionNelyx.update({ where: { id: sus.id }, data: { estado: "al_dia", precioPlan: 0 } }),
+        db.suscripcionNelyxEvento.create({
+          data: { suscripcionId: sus.id, tipo: "prueba_sin_cobro", detalle: "Terminó la prueba gratuita — cuenta de prueba, no se generó cobro" },
+        }),
+      ])
+      return
+    }
     // Sin plan asignado no hay con qué facturar — queda tal cual hasta que
     // el admin le asigne uno desde /admin/clientes (no debería pasar en el
     // flujo normal, crearClienteNelyx siempre exige elegir un plan).
@@ -200,6 +213,9 @@ async function aplicarTransicion(sus: SusRow, hoy: Date, planesPorId: Map<string
 }
 
 async function generarCobroDeCiclo(sus: SusRow, fechaProximoCobro: Date, hoy: Date, planesPorId: Map<string, PlanVigente>) {
+  // Cuenta de prueba — nunca se renueva con un cobro real; queda "al día"
+  // indefinidamente tal cual está.
+  if (sus.esPrueba) return
   const plan = sus.planId ? planesPorId.get(sus.planId) : null
   if (!plan) return
   const fechaVencimiento = new Date(fechaProximoCobro)

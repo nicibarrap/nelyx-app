@@ -39,6 +39,34 @@ export function calcularMetricasClientes(clientes: ClienteParaMetricas[]) {
   }
 }
 
+// ── Antigüedad de la mora (Fase 3) ────────────────────────────────────
+// Categoriza cuánto hace que un cliente vencido no paga — útil para
+// priorizar cobranza cuando la cartera crece (con pocos clientes, casi
+// siempre va a caer todo en el primer balde, y está bien así).
+export type BucketAntiguedad = "1-30" | "31-60" | "61+"
+
+export function bucketAntiguedad(diasAtraso: number): BucketAntiguedad {
+  if (diasAtraso <= 30) return "1-30"
+  if (diasAtraso <= 60) return "31-60"
+  return "61+"
+}
+
+type ClienteVencidoParaAntiguedad = { diasAtraso: number; monto: number }
+
+export function calcularAntiguedadVencidos(clientesVencidos: ClienteVencidoParaAntiguedad[]) {
+  const buckets: Record<BucketAntiguedad, { cantidad: number; monto: number }> = {
+    "1-30": { cantidad: 0, monto: 0 },
+    "31-60": { cantidad: 0, monto: 0 },
+    "61+": { cantidad: 0, monto: 0 },
+  }
+  for (const c of clientesVencidos) {
+    const b = bucketAntiguedad(c.diasAtraso)
+    buckets[b].cantidad += 1
+    buckets[b].monto += c.monto
+  }
+  return buckets
+}
+
 type ClienteParaOrden = {
   estado: string
   cobroPendiente: { pagoPendienteRevision: unknown } | null
