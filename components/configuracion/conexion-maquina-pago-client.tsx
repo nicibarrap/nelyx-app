@@ -38,8 +38,25 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
   const [appSecretBci, setAppSecretBci] = useState("")
   const [codigoBci, setCodigoBci] = useState("")
   const [isPending, startTransition] = useTransition()
+  // Nada impide tener más de una máquina conectada a la vez (cada proveedor
+  // vive en su propia fila) — Venta elige una sola en silencio si eso pasa
+  // (ver pagos-acciones.ts). Antes de conectar una marca nueva mientras ya
+  // hay otra activa, se avisa y se pide confirmar explícitamente — no se
+  // bloquea (alguien migrando de proveedor necesita poder tener las dos un
+  // rato), solo se evita que quede así por accidente sin que nadie se entere.
+  const [confirmarReemplazo, setConfirmarReemplazo] = useState<{ marcaId: string; nombreExistente: string; ejecutar: () => void } | null>(null)
 
   const conexionMP = conexiones.find(c => c.proveedor === "mercadopago")
+
+  function conectarConAviso(marcaId: string, ejecutar: () => void) {
+    const otraActiva = conexiones.find(c => c.proveedor !== marcaId && c.activo)
+    if (otraActiva) {
+      const nombreExistente = MARCAS.find(m => m.id === otraActiva.proveedor)?.nombre ?? otraActiva.proveedor
+      setConfirmarReemplazo({ marcaId, nombreExistente, ejecutar })
+      return
+    }
+    ejecutar()
+  }
 
   function handleProbarConexion() {
     if (!accessToken.trim()) { toast.error("Ingresa tu Access Token primero"); return }
@@ -290,7 +307,7 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
                           <p className="text-[10px] text-[var(--c-warning)] mt-1">⚠️ Esta terminal está en modo "standalone" — hay que cambiarla a modo integrado (PDV) desde la app de Mercado Pago antes de poder cobrar desde Nelyx.</p>
                         )}
                       </div>
-                      <button onClick={handleConectar} disabled={isPending}
+                      <button onClick={() => conectarConAviso("mercadopago", handleConectar)} disabled={isPending}
                         className="h-10 px-4 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all disabled:opacity-50 w-full">
                         {isPending ? "Conectando..." : "✅ Conectar esta terminal"}
                       </button>
@@ -323,7 +340,7 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
                           placeholder="TJ44245N20440" className="w-full h-10 bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-3 text-sm text-[var(--c-text)] outline-none focus:border-sky-500" />
                         <p className="text-[10px] text-[var(--c-text4)] mt-1">Está impreso atrás del terminal. Antes de conectar, activa "modo integración" en la app de pagos del terminal (se habilita primero desde el Espacio de Trabajo).</p>
                       </div>
-                      <button onClick={handleConectarTuu} disabled={isPending}
+                      <button onClick={() => conectarConAviso("tuu", handleConectarTuu)} disabled={isPending}
                         className="h-10 px-4 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all disabled:opacity-50 w-full">
                         {isPending ? "Conectando..." : "✅ Conectar esta terminal"}
                       </button>
@@ -362,7 +379,7 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
                           {lectoresSumup.map(l => <option key={l.id} value={l.id}>{l.nombre} ({l.estado})</option>)}
                         </select>
                       </div>
-                      <button onClick={handleConectarSumup} disabled={isPending}
+                      <button onClick={() => conectarConAviso("sumup", handleConectarSumup)} disabled={isPending}
                         className="h-10 px-4 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all disabled:opacity-50 w-full">
                         {isPending ? "Conectando..." : "✅ Conectar esta terminal"}
                       </button>
@@ -404,7 +421,7 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
                           {isPending ? "Probando..." : "Probar conexión"}
                         </button>
                       ) : (
-                        <button onClick={handleConectarTransbank} disabled={isPending}
+                        <button onClick={() => conectarConAviso("transbank", handleConectarTransbank)} disabled={isPending}
                           className="h-10 px-4 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all disabled:opacity-50 w-full">
                           {isPending ? "Conectando..." : "✅ Conectar esta terminal"}
                         </button>
@@ -433,7 +450,7 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
                       placeholder="5 dígitos" className="w-full h-10 bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-3 text-sm text-[var(--c-text)] outline-none focus:border-sky-500" />
                     <p className="text-[10px] text-[var(--c-text4)] mt-1">En el terminal: Configuración → Connection Mode → Cloud → "Bind New EPOS". Dura ~5 minutos, así que ingrésalo apenas aparezca.</p>
                   </div>
-                  <button onClick={handleConectarBciPagos} disabled={isPending}
+                  <button onClick={() => conectarConAviso("bcipagos", handleConectarBciPagos)} disabled={isPending}
                     className="h-10 px-4 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all disabled:opacity-50 w-full">
                     {isPending ? "Conectando..." : "✅ Conectar esta terminal"}
                   </button>
@@ -443,6 +460,24 @@ export function ConexionMaquinaPagoClient({ conexiones: conexionesIniciales }: {
           )
         })}
       </div>
+
+      {confirmarReemplazo && (
+        <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-5 max-w-sm w-full">
+            <p className="text-sm font-bold text-[var(--c-text)] mb-1">⚠️ Ya tienes {confirmarReemplazo.nombreExistente} conectado</p>
+            <p className="text-xs text-[var(--c-text3)] mb-4">Si conectas otra máquina sin desconectar esa, Nelyx va a elegir una sola para cobrar sin avisarte cuál. Si estás migrando de proveedor, te recomendamos desconectar {confirmarReemplazo.nombreExistente} primero (botón "Desconectar" en su tarjeta).</p>
+            <div className="flex gap-2">
+              <button onClick={() => setConfirmarReemplazo(null)} className="flex-1 h-10 border border-[var(--c-border)] text-[var(--c-text3)] text-sm font-semibold rounded-xl hover:bg-[var(--c-hover)] transition-all">
+                Cancelar
+              </button>
+              <button onClick={() => { const ejecutar = confirmarReemplazo.ejecutar; setConfirmarReemplazo(null); ejecutar() }}
+                className="flex-1 h-10 bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold rounded-xl transition-all">
+                Conectar igual
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

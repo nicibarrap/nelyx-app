@@ -22,6 +22,12 @@ type MetodoPagoRapido = typeof METODOS_PAGO_RAPIDA[number]["value"]
 type VentaDelDia = { id: string; monto: number; hora: string }
 type CobroMaquina = { estado: "esperando" | "aprobado" | "rechazado" | "error"; mensaje?: string }
 
+// Mismo mapa que venta-client.tsx — ver su comentario: antes el aviso no
+// decía cuál máquina estaba activa, y nada impide dejar dos conectadas.
+const NOMBRE_PROVEEDOR_PAGO: Record<string, string> = {
+  mercadopago: "Mercado Pago", sumup: "SumUp", tuu: "TUU", transbank: "Transbank", bcipagos: "BCI Pagos",
+}
+
 export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdActivo }: { onVolver: () => void; proveedorPagoActivo: string | null; terminalIdActivo?: string | null }) {
   const router = useRouter()
   const [monto, setMonto] = useState("")
@@ -166,7 +172,7 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
     if (proveedorPagoActivo === "transbank") { handleCobrarConMaquinaTransbank(); return }
     if (proveedorPagoActivo === "bcipagos") { handleCobrarConMaquinaBciPagos(); return }
 
-    const nombreProveedor = proveedorPagoActivo === "tuu" ? "TUU" : proveedorPagoActivo === "sumup" ? "SumUp" : "Mercado Pago"
+    const nombreProveedor = NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo ?? ""] ?? "Mercado Pago"
     const etiqueta = `Tarjeta (${nombreProveedor})`
     const miCobro = { cancelado: false }
     cobroActualRef.current = miCobro
@@ -292,7 +298,7 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
             })}
           </div>
           {proveedorPagoActivo && metodoPago === "tarjeta" && (
-            <p className="text-[10px] text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada.</p>
+            <p className="text-[10px] text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada ({NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo] ?? "proveedor desconocido"}).</p>
           )}
         </div>
       </div>
