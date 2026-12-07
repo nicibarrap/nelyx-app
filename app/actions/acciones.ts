@@ -2134,11 +2134,31 @@ export async function crearCliente(formData: FormData): Promise<{ ok: boolean; e
   const session = await getSessionEscritura("clientes")
   const nombre = (formData.get("nombre") as string)?.trim()
   if (!nombre) throw new Error("El nombre es requerido")
+  const apellido = (formData.get("apellido") as string)?.trim() || null
+
+  // Mismo patrón que crearProducto: nombre (+ apellido) único por negocio,
+  // insensible a mayúsculas, solo contra clientes activos — así se puede
+  // reusar el nombre de uno que ya se desactivó, pero no crear sin querer
+  // un duplicado exacto del que sigue vigente. Antes no había ningún
+  // chequeo: se podía crear "Juan Pérez" dos veces sin ningún aviso, y la
+  // lista no muestra teléfono/email cuando ninguno tiene cargado, así que
+  // no había forma de distinguirlos al elegir uno en una venta.
+  const duplicado = await db.cliente.findFirst({
+    where: {
+      userId: session.user.id, activo: true,
+      nombre: { equals: nombre, mode: "insensitive" },
+      apellido: apellido ? { equals: apellido, mode: "insensitive" } : null,
+    },
+  })
+  if (duplicado) {
+    const nombreCompleto = `${duplicado.nombre}${duplicado.apellido ? ` ${duplicado.apellido}` : ""}`
+    throw new Error(`Ya tienes un cliente llamado "${nombreCompleto}" — si es la misma persona, edítalo en vez de crear uno nuevo.`)
+  }
 
   await db.cliente.create({
     data: {
       nombre,
-      apellido:         (formData.get("apellido") as string)?.trim() || null,
+      apellido,
       empresa:          (formData.get("empresa") as string)?.trim() || null,
       telefono:         (formData.get("telefono") as string)?.trim() || null,
       email:            (formData.get("email") as string)?.trim() || null,
@@ -2171,11 +2191,28 @@ export async function actualizarCliente(id: string, formData: FormData): Promise
   const cl = await db.cliente.findFirst({ where: { id, userId: session.user.id } })
   if (!cl) throw new Error("Cliente no encontrado")
 
+  const nombre = (formData.get("nombre") as string)?.trim() || cl.nombre
+  const apellido = (formData.get("apellido") as string)?.trim() || null
+
+  // Mismo chequeo que al crear — evita que editar el nombre de un cliente
+  // lo deje con el mismo nombre (+ apellido) que otro que ya tienes activo.
+  const duplicado = await db.cliente.findFirst({
+    where: {
+      userId: session.user.id, activo: true, id: { not: id },
+      nombre: { equals: nombre, mode: "insensitive" },
+      apellido: apellido ? { equals: apellido, mode: "insensitive" } : null,
+    },
+  })
+  if (duplicado) {
+    const nombreCompleto = `${duplicado.nombre}${duplicado.apellido ? ` ${duplicado.apellido}` : ""}`
+    throw new Error(`Ya tienes un cliente llamado "${nombreCompleto}" — no puedes dejar dos con el mismo nombre.`)
+  }
+
   await db.cliente.update({
     where: { id },
     data: {
-      nombre:           (formData.get("nombre") as string)?.trim() || cl.nombre,
-      apellido:         (formData.get("apellido") as string)?.trim() || null,
+      nombre,
+      apellido,
       empresa:          (formData.get("empresa") as string)?.trim() || null,
       telefono:         (formData.get("telefono") as string)?.trim() || null,
       email:            (formData.get("email") as string)?.trim() || null,
