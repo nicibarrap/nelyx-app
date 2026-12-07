@@ -39,8 +39,12 @@ export default async function ClientesPage() {
       // nunca se nota — solo protege el caso extremo.
       take: 3000,
     }),
+    // Incluye DEVOLUCION (monto ya negativo) por el mismo motivo que
+    // totalContado más abajo: un Cambio de producto genera una VENTA nueva
+    // además de la original, y sin netear la devolución "Ventas este mes"
+    // quedaba inflado por el monto completo del producto cambiado.
     db.movimiento.findMany({
-      where: { userId: session!.user.id, tipo: "VENTA", fecha: { gte: inicioMes }, clienteId: { not: null } },
+      where: { userId: session!.user.id, tipo: { in: ["VENTA", "DEVOLUCION"] }, fecha: { gte: inicioMes }, clienteId: { not: null } },
       select: { monto: true, clienteId: true }
     }),
     db.cuentaPorCobrar.findMany({
@@ -56,7 +60,14 @@ export default async function ClientesPage() {
     const movs = c.movimientos
     const ventasContado = movs.filter(m => m.tipo === "VENTA")
     const ventasCredito = c.cuentasPorCobrar ?? []
-    const totalContado = ventasContado.reduce((a, m) => a + Number(m.monto), 0)
+    // DEVOLUCION entra al total (su monto ya viene negativo — resta
+    // exactamente lo que la venta que revierte había sumado) pero nunca a
+    // "compras" ni a la frecuencia — mismo criterio que Resumen/Productos.
+    // Sin esto, un "Cambio de producto" (devolución del viejo + venta del
+    // nuevo) sumaba AMBOS montos al total comprado, inflando el ticket
+    // promedio y pudiendo marcar como VIP/Valioso a un cliente por una
+    // sola compra real.
+    const totalContado = movs.filter(m => m.tipo === "VENTA" || m.tipo === "DEVOLUCION").reduce((a, m) => a + Number(m.monto), 0)
     const totalCredito = ventasCredito.reduce((a, cc) => a + Number(cc.montoOriginal), 0)
     const totalComprado = totalContado + totalCredito
     const ultimaVentaContado = ventasContado[0]?.fecha ?? null
