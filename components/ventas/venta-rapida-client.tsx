@@ -241,55 +241,65 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
   }
 
   return (
-    <div className="space-y-4 animate-fade-up">
-      <div className="flex items-center justify-between">
+    // Pensada para que quepa entera en la pantalla de un celular sin scroll
+    // (es la única vista en que este componente se usa — en PC/tablet nunca
+    // se activa, ver el comentario en venta-client.tsx). En vez de alturas
+    // fijas (que en un celular más bajo, o con la barra del navegador
+    // todavía visible, se pasaban del alto disponible y obligaban a hacer
+    // scroll para ver "Registrar venta" o "Método de pago"), todo el bloque
+    // es una columna flex que ocupa el alto real disponible (h-full, heredado
+    // de <main> en app/dashboard/layout.tsx) — el teclado numérico es la
+    // única parte con flex-1, así que es la que se achica o agranda sola
+    // según cuánto espacio sobre o falte; el resto mantiene su tamaño.
+    <div className="h-full min-h-0 flex flex-col gap-2 animate-fade-up">
+      <div className="flex items-center justify-between flex-shrink-0">
         <button onClick={onVolver} className="text-sm text-[var(--c-text3)] hover:text-[var(--c-text)] transition-colors">← Volver a Venta</button>
         <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">⚡ Venta rápida</span>
       </div>
 
-      <div className="bg-emerald-500/5 border border-emerald-500/15 rounded-2xl p-3 text-center">
-        <p className="text-[11px] text-[var(--c-text3)]">Solo el monto — sin producto, sin cliente.</p>
+      <div className="bg-emerald-500/5 border border-emerald-500/15 rounded-xl px-3 py-1.5 text-center flex-shrink-0">
+        <p className="text-[10px] text-[var(--c-text3)]">Solo el monto — sin producto, sin cliente.</p>
       </div>
 
-      <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-5">
-        <div className="flex items-center justify-center gap-1 mb-4">
-          <span className="text-2xl font-black text-[var(--c-text4)]">$</span>
+      <div className="flex-1 min-h-0 flex flex-col bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-3">
+        <div className="flex items-center justify-center gap-1 flex-shrink-0">
+          <span className="text-xl font-black text-[var(--c-text4)]">$</span>
           <input ref={inputRef} value={monto ? Number(monto).toLocaleString("es-CL") : "0"} readOnly
-            className="bg-transparent text-4xl font-black text-[var(--c-text)] text-center outline-none w-full" />
+            className="bg-transparent text-3xl font-black text-[var(--c-text)] text-center outline-none w-full" />
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-4 gap-1.5 mt-2 flex-shrink-0">
           {MONTOS_RAPIDOS.map(m => (
             <button key={m} onClick={() => agregarRapido(m)}
-              className="h-10 rounded-xl bg-[var(--c-card2)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text2)] hover:border-emerald-500/40 transition-all">
+              className="h-8 rounded-lg bg-[var(--c-card2)] border border-[var(--c-border)] text-xs font-bold text-[var(--c-text2)] hover:border-emerald-500/40 transition-all">
               +{m >= 1000 ? `${m / 1000}k` : m}
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 grid-rows-4 gap-1.5 mt-2 flex-1 min-h-0">
           {["7", "8", "9", "4", "5", "6", "1", "2", "3", "C", "0", "⌫"].map(d => (
             <button key={d} onClick={() => agregarDigito(d)}
-              className={`h-14 rounded-xl text-lg font-bold transition-all ${d === "C" ? "bg-red-500/10 text-red-400 border border-red-500/20" : "bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] hover:border-emerald-500/40"}`}>
+              className={`h-full w-full rounded-xl text-lg font-bold transition-all ${d === "C" ? "bg-red-500/10 text-red-400 border border-red-500/20" : "bg-[var(--c-card2)] border border-[var(--c-border)] text-[var(--c-text)] hover:border-emerald-500/40"}`}>
               {d}
             </button>
           ))}
         </div>
 
         <button onClick={handleRegistrar} disabled={isPending || montoNum <= 0 || cobroMaquina?.estado === "esperando"}
-          className="w-full h-14 mt-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white text-base font-bold transition-all">
+          className="w-full h-12 mt-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white text-base font-bold transition-all flex-shrink-0">
           {isPending ? "Registrando..." : "✅ Registrar venta"}
         </button>
 
-        <div className="mt-4 pt-4 border-t border-[var(--c-border2)]">
-          <p className="text-[11px] text-[var(--c-text3)] font-medium mb-2 flex items-center gap-1.5">💳 Método de pago</p>
+        <div className="mt-2 pt-2 border-t border-[var(--c-border2)] flex-shrink-0">
+          <p className="text-[11px] text-[var(--c-text3)] font-medium mb-1.5 flex items-center gap-1.5">💳 Método de pago</p>
           <div className="grid grid-cols-3 gap-1.5">
             {METODOS_PAGO_RAPIDA.map(m => {
               const esCobrable = !!proveedorPagoActivo && m.value === "tarjeta"
               return (
                 <button key={m.value} type="button" onClick={() => setMetodoPago(m.value)}
                   disabled={isPending || cobroMaquina?.estado === "esperando"}
-                  className={`relative flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 border transition-all disabled:opacity-60 ${metodoPago === m.value ? "border-emerald-500 bg-emerald-500/10 text-emerald-400" : "border-[var(--c-border)] bg-[var(--c-card2)] text-[var(--c-text3)]"}`}>
+                  className={`relative flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 border transition-all disabled:opacity-60 ${metodoPago === m.value ? "border-emerald-500 bg-emerald-500/10 text-emerald-400" : "border-[var(--c-border)] bg-[var(--c-card2)] text-[var(--c-text3)]"}`}>
                   <span className="text-xs flex-shrink-0">{m.icon}</span>
                   <span className="text-[10px] font-medium text-center leading-tight">{m.label}</span>
                   {esCobrable && <span className="absolute -top-1.5 -right-1.5 text-[10px]">🟡</span>}
@@ -298,7 +308,7 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
             })}
           </div>
           {proveedorPagoActivo && metodoPago === "tarjeta" && (
-            <p className="text-[10px] text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada ({NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo] ?? "proveedor desconocido"}).</p>
+            <p className="text-[10px] text-[var(--c-text4)] mt-1.5 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada ({NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo] ?? "proveedor desconocido"}).</p>
           )}
         </div>
       </div>
@@ -337,16 +347,22 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
       )}
 
       {ventasHoy.length > 0 && (
-        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--c-border)]">
-            <p className="text-xs font-semibold text-[var(--c-text)]">Ventas rápidas de hoy</p>
-            <p className="text-xs font-bold text-emerald-400">{formatCLP(totalHoy)}</p>
+        // flex-shrink-0 con un alto tope (no flex-1): esta lista no debe
+        // "robarle" espacio al teclado numérico de arriba más allá de lo
+        // que ya reserva — crece la cantidad de ventas del día, nunca el
+        // alto de este bloque, así que el scroll queda contenido acá
+        // adentro (overflow-y-auto en la lista) en vez de en toda la
+        // pantalla.
+        <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl overflow-hidden flex-shrink-0 max-h-28">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--c-border)]">
+            <p className="text-[11px] font-semibold text-[var(--c-text)]">Ventas rápidas de hoy</p>
+            <p className="text-[11px] font-bold text-emerald-400">{formatCLP(totalHoy)}</p>
           </div>
-          <div className="divide-y divide-[var(--c-border2)] max-h-52 overflow-y-auto">
+          <div className="divide-y divide-[var(--c-border2)] max-h-[88px] overflow-y-auto">
             {ventasHoy.map(v => (
-              <div key={v.id} className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-xs text-[var(--c-text4)]">{v.hora}</span>
-                <span className="text-sm font-semibold text-[var(--c-text)]">{formatCLP(v.monto)}</span>
+              <div key={v.id} className="flex items-center justify-between px-3 py-1.5">
+                <span className="text-[11px] text-[var(--c-text4)]">{v.hora}</span>
+                <span className="text-xs font-semibold text-[var(--c-text)]">{formatCLP(v.monto)}</span>
               </div>
             ))}
           </div>
