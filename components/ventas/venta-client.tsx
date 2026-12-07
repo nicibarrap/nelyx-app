@@ -61,6 +61,15 @@ const METODOS_PAGO = [
 // cobra o se devuelve en el momento, nunca queda pendiente.
 const METODOS_PAGO_CAMBIO = METODOS_PAGO.filter(m => m.value !== "pendiente")
 
+// Antes el aviso de "Tarjeta cobra directo..." nunca decía CUÁL máquina —
+// si alguien dejaba sin querer dos proveedores conectados a la vez (nada
+// en Configuración lo impide), cobraba en silencio con el que ganara por
+// orden alfabético sin que nadie se enterara cuál fue hasta revisar el
+// movimiento ya registrado.
+const NOMBRE_PROVEEDOR_PAGO: Record<string, string> = {
+  mercadopago: "Mercado Pago", sumup: "SumUp", tuu: "TUU", transbank: "Transbank", bcipagos: "BCI Pagos",
+}
+
 interface CambioOrigen { id: string; productoNombre: string; monto: number; fecha: string }
 
 export function VentaClient({ productos, clientes, proveedorPagoActivo, terminalIdActivo, cambioOrigen, cambioError }: { productos: any[]; clientes: ClienteOption[]; proveedorPagoActivo: string | null; terminalIdActivo?: string | null; cambioOrigen?: CambioOrigen | null; cambioError?: string | null }) {
@@ -483,7 +492,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
     if (proveedorPagoActivo === "transbank") { handleCobrarConMaquinaTransbank(); return }
     if (proveedorPagoActivo === "bcipagos") { handleCobrarConMaquinaBciPagos(); return }
 
-    const nombreProveedor = proveedorPagoActivo === "tuu" ? "TUU" : proveedorPagoActivo === "sumup" ? "SumUp" : "Mercado Pago"
+    const nombreProveedor = NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo ?? ""] ?? "Mercado Pago"
     const etiqueta = `Tarjeta (${nombreProveedor})`
     const miCobro = { cancelado: false }
     cobroActualRef.current = miCobro
@@ -1052,7 +1061,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
                 })}
               </div>
               {proveedorPagoActivo && (
-                <p className="text-[10px] 2xl:text-xs text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada — solo la diferencia.</p>
+                <p className="text-[10px] 2xl:text-xs text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada ({NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo] ?? "proveedor desconocido"}) — solo la diferencia.</p>
               )}
             </>
           )}
@@ -1098,7 +1107,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           })}
         </div>
         {proveedorPagoActivo && (
-          <p className="text-[10px] 2xl:text-xs text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada.</p>
+          <p className="text-[10px] 2xl:text-xs text-[var(--c-text4)] mt-2 flex items-center gap-1">🟡 Tarjeta cobra directo con tu máquina conectada ({NOMBRE_PROVEEDOR_PAGO[proveedorPagoActivo] ?? "proveedor desconocido"}).</p>
         )}
         {metodo === "pendiente" && (
           <div className="mt-3 space-y-2">
