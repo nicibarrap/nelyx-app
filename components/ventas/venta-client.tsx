@@ -667,8 +667,11 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
   // pensada para feriantes. En PC/tablet nunca se activa (el botón que la
   // enciende está oculto ahí, así que este estado nunca se dispara).
   if (modoRapido) {
+    // h-full: le pasa a VentaRapidaClient el alto real disponible dentro de
+    // <main> (app/dashboard/layout.tsx) para que pueda ocupar exactamente
+    // ese espacio sin scroll — ver el comentario largo en ese componente.
     return (
-      <div className="max-w-lg mx-auto">
+      <div className="max-w-lg mx-auto h-full">
         <VentaRapidaClient onVolver={() => setModoRapido(false)} proveedorPagoActivo={proveedorPagoActivo} terminalIdActivo={terminalIdActivo} />
       </div>
     )
