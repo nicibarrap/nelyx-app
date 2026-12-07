@@ -39,6 +39,31 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
     return () => { if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current) }
   }, [])
 
+  // Mismo patrón que venta-client.tsx — ver su comentario largo: esta
+  // guarda evita un doble cobro por doble-tap y permite un "Cancelar"
+  // honesto (Transbank/BCI Pagos no se pueden abortar una vez enviados).
+  const cobroActualRef = useRef<{ cancelado: boolean } | null>(null)
+
+  // Mismo motivo que venta-client.tsx: sin esto, un refresh/cierre
+  // accidental mientras se espera el pago pierde todo rastro del intento.
+  useEffect(() => {
+    if (cobroMaquina?.estado !== "esperando") return
+    function avisar(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = "" }
+    window.addEventListener("beforeunload", avisar)
+    return () => window.removeEventListener("beforeunload", avisar)
+  }, [cobroMaquina?.estado])
+
+  function handleCancelarCobroMaquina() {
+    if (intervaloCobroRef.current) { clearInterval(intervaloCobroRef.current); intervaloCobroRef.current = null }
+    if (cobroActualRef.current) cobroActualRef.current.cancelado = true
+    cobroActualRef.current = null
+    setCobroMaquina(null)
+    toast.info("Dejamos de esperar la respuesta de la máquina.", {
+      description: "Si el cliente ya pagó, la venta no quedó registrada — revisa tu cuenta del proveedor y anótala a mano si corresponde.",
+      duration: 8000,
+    })
+  }
+
   useEffect(() => { inputRef.current?.focus() }, [])
 
   const montoNum = parseFloat(monto) || 0
@@ -89,46 +114,69 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
       setCobroMaquina({ estado: "error", mensaje: "No se encontró el puerto del POS configurado. Ve a Configuración para conectar Transbank." })
       return
     }
+    const miCobro = { cancelado: false }
+    cobroActualRef.current = miCobro
     setCobroMaquina({ estado: "esperando" })
     ;(async () => {
       try {
         const ticket = `nelyx-${Date.now()}`
         const { aprobado, mensaje } = await cobrarTransbank(terminalIdActivo, montoNum, ticket)
+        // No existe forma de abortar doSale() una vez enviado al POS.
+        if (miCobro.cancelado) {
+          if (aprobado) toast.warning("El cobro con Transbank que habías cancelado se aprobó después de todo.", { description: "Anota esta venta a mano — no quedó registrada en Nelyx.", duration: 12000 })
+          return
+        }
         if (aprobado) await confirmarVentaTrasPago("Tarjeta (Transbank)")
-        else setCobroMaquina({ estado: "rechazado", mensaje: mensaje ?? "El pago fue rechazado en la máquina." })
+        else { cobroActualRef.current = null; setCobroMaquina({ estado: "rechazado", mensaje: mensaje ?? "El pago fue rechazado en la máquina." }) }
       } catch (err: any) {
-        setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con el POS Transbank" })
+        if (!miCobro.cancelado) { cobroActualRef.current = null; setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con el POS Transbank" }) }
+      } finally {
+        if (cobroActualRef.current === miCobro) cobroActualRef.current = null
       }
     })()
   }
 
   function handleCobrarConMaquinaBciPagos() {
+    const miCobro = { cancelado: false }
+    cobroActualRef.current = miCobro
     setCobroMaquina({ estado: "esperando" })
     ;(async () => {
       try {
         const ticket = `nelyx-${Date.now()}`
         const resultado = await iniciarCobroBciPagos(montoNum, ticket)
-        if (!resultado.ok) { setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo cobrar con BCI Pagos" }); return }
+        // Mismo motivo — BCI Pagos tampoco se puede abortar una vez enviado.
+        if (miCobro.cancelado) {
+          if (resultado.ok && resultado.aprobado) toast.warning("El cobro con BCI Pagos que habías cancelado se aprobó después de todo.", { description: "Anota esta venta a mano — no quedó registrada en Nelyx.", duration: 12000 })
+          return
+        }
+        if (!resultado.ok) { cobroActualRef.current = null; setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo cobrar con BCI Pagos" }); return }
         if (resultado.aprobado) await confirmarVentaTrasPago("Tarjeta (BCI Pagos)")
-        else setCobroMaquina({ estado: "rechazado", mensaje: resultado.mensaje ?? "El pago fue rechazado en la máquina." })
+        else { cobroActualRef.current = null; setCobroMaquina({ estado: "rechazado", mensaje: resultado.mensaje ?? "El pago fue rechazado en la máquina." }) }
       } catch (err: any) {
-        setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con BCI Pagos" })
+        if (!miCobro.cancelado) { cobroActualRef.current = null; setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo cobrar con BCI Pagos" }) }
+      } finally {
+        if (cobroActualRef.current === miCobro) cobroActualRef.current = null
       }
     })()
   }
 
   function handleCobrarConMaquina() {
+    // Guarda contra doble-tap — ver el comentario largo en venta-client.tsx.
+    if (cobroActualRef.current) return
     if (proveedorPagoActivo === "transbank") { handleCobrarConMaquinaTransbank(); return }
     if (proveedorPagoActivo === "bcipagos") { handleCobrarConMaquinaBciPagos(); return }
 
     const nombreProveedor = proveedorPagoActivo === "tuu" ? "TUU" : proveedorPagoActivo === "sumup" ? "SumUp" : "Mercado Pago"
     const etiqueta = `Tarjeta (${nombreProveedor})`
+    const miCobro = { cancelado: false }
+    cobroActualRef.current = miCobro
     setCobroMaquina({ estado: "esperando" })
     ;(async () => {
       try {
         const referencia = `nelyx-${Date.now()}`
         const resultado = await iniciarCobroMaquina(montoNum, referencia)
-        if (!resultado.ok || !resultado.orderId) { setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo iniciar el cobro" }); return }
+        if (miCobro.cancelado) return
+        if (!resultado.ok || !resultado.orderId) { cobroActualRef.current = null; setCobroMaquina({ estado: "error", mensaje: resultado.error ?? "No se pudo iniciar el cobro" }); return }
         const { orderId } = resultado
 
         let intentos = 0
@@ -137,22 +185,28 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
           intentos++
           try {
             const { estado } = await consultarCobroMaquina(orderId)
+            if (miCobro.cancelado) return
             if (estado === "aprobado") {
               if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              cobroActualRef.current = null
               await confirmarVentaTrasPago(etiqueta)
             } else if (estado === "rechazado") {
               if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              cobroActualRef.current = null
               setCobroMaquina({ estado: "rechazado", mensaje: "El pago fue rechazado en la máquina." })
             } else if (intentos >= maxIntentos) {
               if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+              cobroActualRef.current = null
               setCobroMaquina({ estado: "error", mensaje: `Se acabó el tiempo de espera — si el cliente sí pagó, verifica en tu cuenta de ${nombreProveedor} antes de reintentar.` })
             }
           } catch {
             if (intervaloCobroRef.current) clearInterval(intervaloCobroRef.current)
+            cobroActualRef.current = null
             setCobroMaquina({ estado: "error", mensaje: "No se pudo consultar el estado del pago." })
           }
         }, 2000)
       } catch (err: any) {
+        cobroActualRef.current = null
         setCobroMaquina({ estado: "error", mensaje: err?.message ?? "No se pudo iniciar el cobro" })
       }
     })()
@@ -251,6 +305,9 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
                 <div className="text-4xl mb-3 animate-pulse">💳</div>
                 <p className="text-sm font-semibold text-[var(--c-text)]">Esperando pago en la máquina...</p>
                 <p className="text-xs text-[var(--c-text3)] mt-1">Pídele al cliente que ponga la tarjeta y su clave.</p>
+                <button onClick={handleCancelarCobroMaquina} className="mt-4 h-9 px-4 border border-[var(--c-border)] text-[var(--c-text3)] text-xs font-semibold rounded-lg w-full hover:bg-[var(--c-hover)] transition-all">
+                  Cancelar
+                </button>
               </>
             )}
             {cobroMaquina.estado === "aprobado" && (
