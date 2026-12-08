@@ -55,18 +55,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No encontrado" }, { status: 404 })
     }
 
-    // Idempotente — si ya se resolvió (por una entrega repetida de SumUp,
-    // algo normal en webhooks), no se vuelve a escribir. Evita que una
-    // segunda entrega fuera de orden revierta un estado ya definitivo.
-    if (cobro.estado !== "pendiente") return NextResponse.json({ ok: true })
-
     const estado = payload.status === "successful" ? "aprobado" : payload.status === "failed" ? "rechazado" : null
     if (!estado) {
       console.error("Webhook SumUp: status desconocido", { cobroId: cobro.id, status: payload.status })
       return NextResponse.json({ ok: true }) // se deja en "pendiente" — un status nuevo no documentado no debe tumbar el webhook
     }
 
-    await db.cobroSumup.update({ where: { id: cobro.id }, data: { estado } })
+    // Idempotente y atómico — leer "¿sigue pendiente?" y escribir el estado
+    // nuevo son UNA sola sentencia (el "pendiente" va en el WHERE, no en un
+    // if aparte antes del update). Antes eran dos pasos separados: dos
+    // entregas casi simultáneas para el mismo cobro (SumUp reintentando,
+    // algo normal en webhooks, o en el peor caso dos POST con el mismo
+    // token) podían leer cobro.estado === "pendiente" las dos ANTES de que
+    // cualquiera escribiera, y la que escribiera último ganaba sin ninguna
+    // garantía de cuál — pudiendo dejar una venta marcada "aprobada" cuando
+    // la tarjeta fue rechazada, o al revés. Con el "pendiente" en el WHERE,
+    // como mucho una de las dos actualiza algo (count === 1); la otra
+    // encuentra 0 filas porque ya dejó de estar pendiente.
+    const { count } = await db.cobroSumup.updateMany({ where: { id: cobro.id, estado: "pendiente" }, data: { estado } })
+    if (count === 0) {
+      // Ya se había resuelto — entrega repetida, o la otra mitad de la
+      // carrera que ganó. No es un error, no hay nada más que hacer.
+      return NextResponse.json({ ok: true })
+    }
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error("Error en webhook de SumUp:", err)
