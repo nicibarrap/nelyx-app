@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { db } from "@/lib/db"
 import {
   contarNoLeidosCliente, obtenerConversacionesCliente, obtenerMensajesCliente, enviarMensajeCliente,
+  enviarMensajeSoporte, marcarConversacionResuelta,
 } from "@/app/actions/soporte-acciones"
 
 // Mismo patrón que caja.test.ts / empleados-permisos.test.ts.
@@ -223,5 +224,97 @@ describe("obtenerMensajesCliente / enviarMensajeCliente — aislamiento entre cu
     comoDueno(duenoB)
     await expect(obtenerMensajesCliente(deA.conversacionId)).rejects.toThrow(/no autorizado/i)
     await expect(enviarMensajeCliente(deA.conversacionId, "Intento desde B")).rejects.toThrow(/no autorizado/i)
+  })
+})
+
+// Regresión de la auditoría de Soporte: antes nada impedía crear una
+// conversación nueva detrás de otra sin ningún límite — cada una llamando a
+// la IA y avisando a todos los admins. El límite de "20 mensajes en 5 min"
+// solo protegía un hilo YA creado.
+describe("enviarMensajeCliente — freno a crear conversaciones nuevas sin límite", () => {
+  it("permite hasta 3 conversaciones nuevas en la ventana, y corta la cuarta", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+
+    for (let i = 1; i <= 3; i++) {
+      const resultado = await enviarMensajeCliente(null, `Hilo nuevo número ${i}`)
+      await flushAfter()
+      expect(resultado && "error" in resultado).toBe(false)
+    }
+
+    const cuarto = await enviarMensajeCliente(null, "Hilo nuevo número 4")
+    expect(cuarto && "error" in cuarto ? cuarto.error : null).toMatch(/ya tienes varias conversaciones nuevas/i)
+
+    const conversaciones = await db.conversacionSoporte.count({ where: { userId: dueno.id } })
+    expect(conversaciones).toBe(3)
+  })
+
+  it("responder dentro de un hilo YA creado no cuenta para este freno", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+
+    let ultimoId = ""
+    for (let i = 1; i <= 3; i++) {
+      const resultado = await enviarMensajeCliente(null, `Hilo nuevo número ${i}`)
+      await flushAfter()
+      if (!resultado || "error" in resultado) throw new Error("setup inválido")
+      ultimoId = resultado.conversacionId
+    }
+
+    // Responder en el último hilo (no crear uno nuevo) debe seguir funcionando.
+    const respuesta = await enviarMensajeCliente(ultimoId, "Un mensaje más en el mismo hilo")
+    expect(respuesta && "error" in respuesta).toBe(false)
+  })
+})
+
+// Regresión de la auditoría de Soporte: cuando Soporte respondía, el cliente
+// no recibía ninguna notificación (ni in-app, ni push, ni correo) — solo se
+// enteraba si volvía a abrir el widget por su cuenta.
+describe("enviarMensajeSoporte / marcarConversacionResuelta — avisan al cliente", () => {
+  it("enviarMensajeSoporte exige sesión de admin (no un dueño ni un empleado)", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    const propio = await enviarMensajeCliente(null, "Mi duda")
+    await flushAfter()
+    if (!propio || "error" in propio) throw new Error("setup inválido")
+
+    await expect(enviarMensajeSoporte(propio.conversacionId, "Intento de responderme a mí mismo")).rejects.toThrow(/no autorizado/i)
+  })
+
+  it("al responder, el cliente recibe una notificación in-app (categoría soporte)", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    const hilo = await enviarMensajeCliente(null, "Tengo una duda")
+    await flushAfter()
+    if (!hilo || "error" in hilo) throw new Error("setup inválido")
+
+    const admin = await crearDueno()
+    comoAdmin(admin.id)
+    await enviarMensajeSoporte(hilo.conversacionId, "Ya te estamos ayudando")
+    await flushAfter()
+
+    const notif = await db.notificacion.findFirstOrThrow({ where: { userId: dueno.id, categoria: "soporte", titulo: "Soporte Nelyx te respondió" } })
+    expect(notif.mensaje).toContain("Ya te estamos ayudando")
+  })
+
+  it("marcarConversacionResuelta(true) también avisa al cliente; reabrir no", async () => {
+    const dueno = await crearDueno()
+    comoDueno(dueno)
+    const hilo = await enviarMensajeCliente(null, "Otra duda")
+    await flushAfter()
+    if (!hilo || "error" in hilo) throw new Error("setup inválido")
+
+    const admin = await crearDueno()
+    comoAdmin(admin.id)
+    await marcarConversacionResuelta(hilo.conversacionId, true)
+    await flushAfter()
+
+    const notifsAlResolver = await db.notificacion.count({ where: { userId: dueno.id, categoria: "soporte", titulo: "Soporte Nelyx te respondió" } })
+    expect(notifsAlResolver).toBe(1)
+
+    await marcarConversacionResuelta(hilo.conversacionId, false)
+    await flushAfter()
+    const notifsTrasReabrir = await db.notificacion.count({ where: { userId: dueno.id, categoria: "soporte", titulo: "Soporte Nelyx te respondió" } })
+    expect(notifsTrasReabrir).toBe(1) // sin cambios — reabrir no vuelve a avisar
   })
 })

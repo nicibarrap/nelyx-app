@@ -189,6 +189,16 @@ export async function enviarMensajeCliente(conversacionId: string | null, conten
     conv = convExistente
     totalMensajes = total
   } else {
+    // Freno contra crear conversaciones nuevas sin límite — hallazgo de la
+    // auditoría de Soporte: antes nada impedía tocar "Envíanos un mensaje"
+    // repetidas veces (un clic accidental, o a propósito) y crear un hilo
+    // nuevo por cada una, cada uno llamando a la IA y avisando — push +
+    // correo — a TODOS los admins, sin ningún tope. El límite de arriba
+    // (20 mensajes en 5 min) solo protege un hilo YA creado, nunca la
+    // creación de hilos nuevos.
+    const desdeNuevas = new Date(Date.now() - 10 * 60 * 1000)
+    const nuevasRecientes = await db.conversacionSoporte.count({ where: { userId: session.user.id, createdAt: { gte: desdeNuevas } } })
+    if (nuevasRecientes >= 3) return { error: "Ya tienes varias conversaciones nuevas — revisa la pestaña Mensajes antes de iniciar otra." }
     conv = await db.conversacionSoporte.create({ data: { userId: session.user.id } })
     totalMensajes = 0
   }
@@ -340,10 +350,13 @@ export async function enviarMensajeSoporte(conversacionId: string, contenido: st
   const errorAdjunto = adjuntoValido(adjunto)
   if (errorAdjunto) throw new Error(errorAdjunto)
 
-  const conv = await db.conversacionSoporte.findUnique({ where: { id: conversacionId } })
+  const conv = await db.conversacionSoporte.findUnique({
+    where: { id: conversacionId },
+    include: { user: { select: { email: true, negocio: true, nombre: true } } },
+  })
   if (!conv) throw new Error("Conversación no encontrada")
 
-  await db.mensajeSoporte.create({
+  const mensaje = await db.mensajeSoporte.create({
     data: {
       conversacionId, de: "soporte", autorNombre: "Soporte Nelyx", contenido: texto,
       adjuntoUrl: adjunto?.url, adjuntoNombre: adjunto?.nombre, adjuntoTipo: adjunto?.tipo, adjuntoTamano: adjunto?.tamano,
@@ -354,6 +367,48 @@ export async function enviarMensajeSoporte(conversacionId: string, contenido: st
     data: { ultimoMensajeDe: "soporte", ultimoMensajeAt: new Date(), recordatorioEnviado: false },
   })
   revalidatePath("/admin/soporte")
+
+  // Avisa al cliente (in-app + push + correo) — simétrico a lo que ya pasa
+  // al revés cuando el cliente escribe (ver enviarMensajeCliente más arriba).
+  // Antes esto no avisaba nada: el dueño solo se enteraba de una respuesta
+  // de Soporte si volvía a abrir el widget por su cuenta, contradiciendo el
+  // "Normalmente responde en minutos" del propio encabezado del chat —
+  // hallazgo de la auditoría de Soporte.
+  const negocio = conv.user.negocio || conv.user.nombre
+  const previa = texto ? (texto.length > 140 ? texto.slice(0, 140) + "…" : texto) : "Te enviaron una imagen"
+  avisarClienteRespuestaSoporte(conv.userId, conv.user.email, negocio, conversacionId, previa, texto)
+}
+
+/** Compartido entre enviarMensajeSoporte y marcarConversacionResuelta — ver
+ * el comentario de arriba sobre por qué hace falta avisar al cliente. Corre
+ * con after() para no atrasar la respuesta de la Server Action al admin con
+ * dos llamadas HTTP externas (push + correo) que no tienen por qué bloquearla. */
+function avisarClienteRespuestaSoporte(
+  userId: string, email: string | null, negocio: string, conversacionId: string, previa: string, textoCompleto: string,
+) {
+  after(async () => {
+    try {
+      await notificar({
+        userId,
+        categoria: "soporte",
+        prioridad: "media",
+        titulo: "Soporte Nelyx te respondió",
+        mensaje: previa,
+        claveUnica: `soporte-cliente-${conversacionId}-${Date.now()}`,
+      }).catch((err) => Sentry.captureException(err, { extra: { conversacionId, userId, etapa: "notificar-cliente" } }))
+
+      if (email) {
+        await enviarEmail({
+          to: email,
+          subject: "Soporte Nelyx te respondió",
+          text: `Soporte Nelyx escribió:\n\n"${textoCompleto}"\n\nAbre Nelyx y revisa el chat de Soporte para responder: ${process.env.NEXT_PUBLIC_APP_URL || ""}/dashboard/resumen`,
+        })
+      }
+    } catch (err) {
+      console.error("Error notificando respuesta de soporte al cliente:", err)
+      Sentry.captureException(err, { extra: { conversacionId, userId } })
+    }
+  })
 }
 
 export async function marcarConversacionResuelta(conversacionId: string, resuelta: boolean) {
@@ -362,14 +417,17 @@ export async function marcarConversacionResuelta(conversacionId: string, resuelt
   // cron/notificaciones) — se limpia al reabrir para que un hilo reabierto
   // no arrastre una fecha vieja que lo haga candidato a limpieza de nuevo
   // sin haber pasado otra semana resuelto de verdad.
-  await db.conversacionSoporte.update({
+  const conv = await db.conversacionSoporte.update({
     where: { id: conversacionId },
     data: { estado: resuelta ? "resuelta" : "abierta", fechaResuelta: resuelta ? new Date() : null },
+    include: { user: { select: { email: true, negocio: true, nombre: true } } },
   })
 
   // Al marcar resuelta (no al reabrir) se avisa al cliente — mismo mensaje
   // de cierre que ya existía para el recordatorio automático por inactividad,
   // ahora también se manda al toque cuando soporte resuelve el hilo a mano.
+  // También dispara la misma notificación (in-app + push + correo) que
+  // enviarMensajeSoporte — ver el comentario ahí sobre por qué hace falta.
   if (resuelta) {
     await db.mensajeSoporte.create({
       data: { conversacionId, de: "sistema", contenido: MENSAJE_RECORDATORIO },
@@ -378,6 +436,8 @@ export async function marcarConversacionResuelta(conversacionId: string, resuelt
       where: { id: conversacionId },
       data: { ultimoMensajeDe: "sistema", ultimoMensajeAt: new Date() },
     })
+    const negocio = conv.user.negocio || conv.user.nombre
+    avisarClienteRespuestaSoporte(conv.userId, conv.user.email, negocio, conversacionId, MENSAJE_RECORDATORIO, MENSAJE_RECORDATORIO)
   }
 
   revalidatePath("/admin/soporte")
