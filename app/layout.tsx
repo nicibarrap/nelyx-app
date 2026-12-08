@@ -53,8 +53,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             la app abierta puede quedar apuntando a archivos .js viejos que
             ya no existen en el servidor — se veía en Sentry como
             "Cannot read properties of undefined (reading 'call')" en
-            páginas al azar, y también como "UnrecognizedActionError: Server
-            Action ... was not found on the server" cuando esa persona
+            páginas al azar, también como "UnrecognizedActionError: Server
+            Action ... was not found on the server" o como "An unexpected
+            response was received from the server" cuando esa persona
             alcanza a enviar un formulario (Server Action) justo durante o
             después del deploy. Antes esto recargaba la página sola (con
             guarda de 10s contra loops) — pero si justo estaba a mitad de
@@ -73,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             try {
               function esErrorDeClienteDesactualizado(msg) {
                 if (!msg) return false;
-                return /Loading chunk [\\d]+ failed|ChunkLoadError|Cannot read properties of undefined \\(reading 'call'\\)|Importing a module script failed|was not found on the server/i.test(msg);
+                return /Loading chunk [\\d]+ failed|ChunkLoadError|Cannot read properties of undefined \\(reading 'call'\\)|Importing a module script failed|was not found on the server|unexpected response was received from the server/i.test(msg);
               }
               function avisarActualizacion(msg) {
                 if (!esErrorDeClienteDesactualizado(msg)) return;
