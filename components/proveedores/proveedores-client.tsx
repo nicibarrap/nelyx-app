@@ -3,11 +3,10 @@ import { useState, useTransition, useMemo, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createPortal } from "react-dom"
 import { toast } from "sonner"
-import { crearProveedor, actualizarProveedor, eliminarProveedor, toggleActivoProveedor, toggleFavoritoProveedor, crearNotaProveedor, eliminarNotaProveedor } from "@/app/actions/acciones"
+import { crearProveedor, actualizarProveedor, eliminarProveedor, toggleActivoProveedor, toggleFavoritoProveedor, crearNotaProveedor, eliminarNotaProveedor, crearCategoriaPersonalizada } from "@/app/actions/acciones"
 import { formatCLP } from "@/lib/utils"
 import { PanelLateral } from "@/components/shared/panel-lateral"
 
-const CATEGORIAS = ["Mercadería","Carnes","Frutas y verduras","Abarrotes","Bebidas","Lácteos","Insumos","Packaging","Servicios","Tecnología","Transporte","Otros"]
 const AVATAR_COLORS = ["bg-sky-500","bg-emerald-500","bg-violet-500","bg-amber-500","bg-red-500","bg-orange-500","bg-teal-500","bg-pink-500"]
 
 type Proveedor = {
@@ -38,8 +37,9 @@ function Avatar({ nombre, size = "md" }: { nombre: string; size?: "sm"|"md"|"lg"
   return <div className={`${s} ${getAvatarColor(nombre)} rounded-2xl flex items-center justify-center font-bold text-[var(--c-text)] flex-shrink-0`}>{getInitials(nombre)}</div>
 }
 
-function FormProveedor({ proveedor, onClose, onSuccess }: { proveedor?: Proveedor | null; onClose: () => void; onSuccess: () => void }) {
+function FormProveedor({ proveedor, categoriasIniciales, onClose, onSuccess }: { proveedor?: Proveedor | null; categoriasIniciales: string[]; onClose: () => void; onSuccess: () => void }) {
   const [isPending, start] = useTransition()
+  const [isPendingCat, startCat] = useTransition()
   const isEdit = !!proveedor
 
   // Portal directo a document.body — el contenedor de la página tiene una
@@ -48,6 +48,42 @@ function FormProveedor({ proveedor, onClose, onSuccess }: { proveedor?: Proveedo
   // adentro. Mismo fix que ya usamos para el escáner de código de barras.
   const [montado, setMontado] = useState(false)
   useEffect(() => { setMontado(true) }, [])
+
+  // Si la categoría ya asignada a este proveedor fue renombrada/eliminada
+  // después desde Configuración, igual se muestra acá (texto libre: no
+  // afecta a quien ya la tenía asignada) — si no se agregara a la lista,
+  // el <select> la perdería en silencio apenas alguien tocara el campo.
+  const [categorias, setCategorias] = useState(() => {
+    const actual = proveedor?.categoria
+    return actual && !categoriasIniciales.includes(actual)
+      ? [...categoriasIniciales, actual].sort((a, b) => a.localeCompare(b))
+      : categoriasIniciales
+  })
+  const [categoria, setCategoria] = useState(proveedor?.categoria ?? categorias[0] ?? "Otros")
+  const [creandoCategoria, setCreandoCategoria] = useState(false)
+  const [nuevaCategoria, setNuevaCategoria] = useState("")
+
+  function handleCategoriaChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    if (e.target.value === "__nueva__") { setCreandoCategoria(true); return }
+    setCategoria(e.target.value)
+  }
+
+  function handleCrearCategoria() {
+    const nombre = nuevaCategoria.trim()
+    if (!nombre) return
+    startCat(async () => {
+      try {
+        await crearCategoriaPersonalizada("PROVEEDOR", nombre)
+        setCategorias(prev => prev.includes(nombre) ? prev : [...prev, nombre].sort((a, b) => a.localeCompare(b)))
+        setCategoria(nombre)
+        setNuevaCategoria("")
+        setCreandoCategoria(false)
+        toast.success(`Categoría "${nombre}" creada`)
+      } catch (err: any) {
+        toast.error(err?.message ?? "No se pudo crear la categoría")
+      }
+    })
+  }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -76,7 +112,28 @@ function FormProveedor({ proveedor, onClose, onSuccess }: { proveedor?: Proveedo
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Nombre *</label><input name="nombre" required defaultValue={proveedor?.nombre} placeholder="Lo Valledor" className={inp} /></div>
             <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Empresa</label><input name="empresa" defaultValue={proveedor?.empresa ?? ""} placeholder="Distribuidora..." className={inp} /></div>
-            <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Categoría</label><select name="categoria" defaultValue={proveedor?.categoria ?? "Otros"} className={sel}>{CATEGORIAS.map(c=><option key={c}>{c}</option>)}</select></div>
+            <div>
+              <label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Categoría</label>
+              {!creandoCategoria ? (
+                <select name="categoria" value={categoria} onChange={handleCategoriaChange} className={sel}>
+                  {categorias.map(c => <option key={c} value={c}>{c}</option>)}
+                  <option value="__nueva__">+ Crear nueva...</option>
+                </select>
+              ) : (
+                <div className="flex gap-1.5">
+                  <input type="hidden" name="categoria" value={categoria} />
+                  <input autoFocus value={nuevaCategoria} onChange={e => setNuevaCategoria(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleCrearCategoria() }; if (e.key === "Escape") setCreandoCategoria(false) }}
+                    placeholder="Nueva categoría..." className={`${inp} flex-1 min-w-0`} />
+                  <button type="button" onClick={handleCrearCategoria} disabled={!nuevaCategoria.trim() || isPendingCat}
+                    className="h-10 px-3 flex-shrink-0 bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-colors">
+                    {isPendingCat ? "..." : "Crear"}
+                  </button>
+                  <button type="button" onClick={() => { setCreandoCategoria(false); setNuevaCategoria("") }}
+                    className="h-10 w-10 flex-shrink-0 rounded-xl border border-[var(--c-border)] text-[var(--c-text3)] hover:text-[var(--c-text)] transition-colors">✕</button>
+                </div>
+              )}
+            </div>
             <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">RUT</label><input name="rut" defaultValue={proveedor?.rut ?? ""} placeholder="76.123.456-7" className={inp} /></div>
             <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Teléfono</label><input name="telefono" defaultValue={proveedor?.telefono ?? ""} placeholder="+56 9 1234 5678" className={inp} /></div>
             <div><label className="text-[11px] text-[var(--c-text3)] font-semibold block mb-1">Email</label><input name="email" type="email" defaultValue={proveedor?.email ?? ""} placeholder="contacto@proveedor.cl" className={inp} /></div>
@@ -318,9 +375,10 @@ function ProveedorPanel({ prov, onClose, onEdit }: { prov: Proveedor; onClose: (
 interface Props {
   proveedoresData: Proveedor[]
   metricas: { totalComprasMes: number; provPrincipal: string | null; inactivos: number; conDeuda: number }
+  categorias: string[]
 }
 
-export function ProveedoresClient({ proveedoresData, metricas }: Props) {
+export function ProveedoresClient({ proveedoresData, metricas, categorias }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [search, setSearch] = useState("")
@@ -367,7 +425,7 @@ export function ProveedoresClient({ proveedoresData, metricas }: Props) {
   return (
     <div className="space-y-5 animate-fade-up">
       {(showForm || editando) && (
-        <FormProveedor proveedor={editando} onClose={() => { setShowForm(false); setEditando(null) }}
+        <FormProveedor proveedor={editando} categoriasIniciales={categorias} onClose={() => { setShowForm(false); setEditando(null) }}
           onSuccess={() => { setShowForm(false); setEditando(null); router.refresh() }} />
       )}
 

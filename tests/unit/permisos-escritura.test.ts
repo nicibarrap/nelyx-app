@@ -33,6 +33,7 @@ const EXCEPCIONES: Record<string, string[]> = {
     "generarCostosDelMes", // job perezoso; valida userId===session.user.id a mano, no permiso de escritura
     "generarOcurrenciasPendientes", // mismo patrón, para las series recurrentes del Calendario
     "crearCategoriaPersonalizada", // también se usa desde Productos/Movimientos/Costos Fijos, ya gateados
+    "obtenerCategoriasProveedor", // se llama desde el render de la página (lectura); siembra solo si tieneAcceso+!esSoloLectura a mano, nunca lanza error
   ],
 }
 

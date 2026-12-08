@@ -921,6 +921,7 @@ export async function crearCategoriaPersonalizada(tipo: string, nombre: string) 
   revalidatePath("/dashboard/movimientos")
   revalidatePath("/dashboard/movimientos/nuevo")
   revalidatePath("/dashboard/costos-fijos")
+  revalidatePath("/dashboard/proveedores")
   revalidatePath("/dashboard/configuracion")
   return nombreLimpio
 }
@@ -929,6 +930,39 @@ export async function obtenerCategorias(tipo: string) {
   const session = await getSession()
   const cats = await db.categoriaPersonalizada.findMany({
     where: { userId: session.user.id, tipo },
+    orderBy: { nombre: "asc" },
+  })
+  return cats.map(c => c.nombre)
+}
+
+// Las mismas 12 que antes vivían hardcodeadas en proveedores-client.tsx —
+// se siembran una sola vez por cuenta (la primera vez que no tiene ninguna
+// categoría de tipo PROVEEDOR) para no perder esa comodidad al pasar a
+// categorías dinámicas editables desde Configuración, igual que ya pasa
+// con Producto/Gasto/Costo Fijo.
+const CATEGORIAS_PROVEEDOR_DEFECTO = ["Mercadería","Carnes","Frutas y verduras","Abarrotes","Bebidas","Lácteos","Insumos","Packaging","Servicios","Tecnología","Transporte","Otros"]
+
+// Se llama desde el render de la página de Proveedores (una lectura), no
+// desde una Server Action disparada por un botón — por eso no usa
+// getSessionEscritura (que lanza error y rompería la carga de la página
+// para un empleado en modo solo lectura). El sembrado solo escribe si la
+// sesión tiene permiso de ESCRITURA real en "proveedores"; para cualquier
+// otro caso (solo lectura, o sin acceso) simplemente no siembra nada y
+// devuelve lo que ya exista — nunca hace fallar la página por esto.
+export async function obtenerCategoriasProveedor() {
+  const session = await getSession()
+  const puedeSembrar = tieneAcceso(session.user.modulosPermitidos, "proveedores") && !esSoloLectura(session.user.modulosPermitidos, "proveedores")
+  if (puedeSembrar) {
+    const existentes = await db.categoriaPersonalizada.count({ where: { userId: session.user.id, tipo: "PROVEEDOR" } })
+    if (existentes === 0) {
+      await db.categoriaPersonalizada.createMany({
+        data: CATEGORIAS_PROVEEDOR_DEFECTO.map(nombre => ({ nombre, tipo: "PROVEEDOR", userId: session.user.id })),
+        skipDuplicates: true,
+      }).catch(() => {})
+    }
+  }
+  const cats = await db.categoriaPersonalizada.findMany({
+    where: { userId: session.user.id, tipo: "PROVEEDOR" },
     orderBy: { nombre: "asc" },
   })
   return cats.map(c => c.nombre)
@@ -979,6 +1013,7 @@ export async function eliminarCategoriaPersonalizada(id: string) {
   revalidatePath("/dashboard/movimientos")
   revalidatePath("/dashboard/movimientos/nuevo")
   revalidatePath("/dashboard/costos-fijos")
+  revalidatePath("/dashboard/proveedores")
   revalidatePath("/dashboard/configuracion")
 }
 
@@ -1004,6 +1039,7 @@ export async function renombrarCategoriaPersonalizada(id: string, nuevoNombre: s
   revalidatePath("/dashboard/movimientos")
   revalidatePath("/dashboard/movimientos/nuevo")
   revalidatePath("/dashboard/costos-fijos")
+  revalidatePath("/dashboard/proveedores")
   revalidatePath("/dashboard/configuracion")
   return nombreLimpio
 }
