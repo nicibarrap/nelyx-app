@@ -286,7 +286,7 @@ export function VentaRapidaClient({ onVolver, proveedorPagoActivo, terminalIdAct
           ))}
         </div>
 
-        <button onClick={handleRegistrar} disabled={isPending || montoNum <= 0 || cobroMaquina?.estado === "esperando"}
+        <button data-feedback onClick={handleRegistrar} disabled={isPending || montoNum <= 0 || cobroMaquina?.estado === "esperando"}
           className="w-full h-12 mt-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white text-base font-bold transition-all flex-shrink-0">
           {isPending ? "Registrando..." : "✅ Registrar venta"}
         </button>

@@ -8,6 +8,7 @@ import { AutoRevalidarReconexion } from "@/components/dashboard/auto-revalidar-r
 import { AutoRevalidarPermisos } from "@/components/dashboard/auto-revalidar-permisos"
 import { ChatSoporteWidget } from "@/components/soporte/chat-widget"
 import { ActualizacionDisponible } from "@/components/shared/actualizacion-disponible"
+import { FeedbackAcciones } from "@/components/shared/feedback-acciones"
 import { NavegacionProvider } from "@/components/dashboard/navegacion-provider"
 import { ContenidoDashboard } from "@/components/dashboard/contenido-dashboard"
 import { db } from "@/lib/db"
@@ -47,6 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <AutoRevalidarReconexion />
         <AutoRevalidarPermisos esEmpleado={session.user.esEmpleado} />
         <ActualizacionDisponible />
+        <FeedbackAcciones />
         {session.user.role !== "ADMIN" && tieneAcceso(modulosPermitidos, "soporte") && (
           <ChatSoporteWidget soloLectura={esSoloLectura(modulosPermitidos, "soporte")} />
         )}

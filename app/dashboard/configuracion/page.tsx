@@ -13,6 +13,7 @@ import { AutomatizacionesClienteClient } from "@/components/configuracion/automa
 import { ProyectosTareaClient } from "@/components/configuracion/proyectos-tarea-client"
 import { CategoriasConfigClient } from "@/components/configuracion/categorias-config-client"
 import { PrivacidadDatosClient } from "@/components/configuracion/privacidad-datos-client"
+import { FeedbackAccionClient } from "@/components/configuracion/feedback-accion-client"
 import { ConfiguracionLayout, type SeccionConfig } from "@/components/configuracion/configuracion-layout"
 import { obtenerMiSuscripcion } from "@/app/actions/suscripcion-cliente-acciones"
 import { obtenerDatosBancarios } from "@/app/actions/datos-bancarios-acciones"
@@ -48,6 +49,7 @@ export default async function ConfiguracionPage() {
     // real del resto de las categorías del negocio.
     { id: "categorias", icon: "🏷️", titulo: "Categorías", content: <div className="space-y-5"><CategoriasConfigClient categorias={categorias} /><ProyectosTareaClient proyectos={proyectosTarea} /></div> },
     { id: "diagnostico", icon: "🔧", titulo: "Diagnóstico técnico", content: <DiagnosticoPushClient /> },
+    { id: "sonido-vibracion", icon: "🔔", titulo: "Sonido y vibración", content: <FeedbackAccionClient /> },
   ]
   // "Mi suscripción" y "Privacidad y datos" son exclusivas del dueño sobre
   // su propia cuenta — un empleado ni siquiera debería ver cuánto paga su

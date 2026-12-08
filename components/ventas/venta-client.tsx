@@ -1165,7 +1165,7 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
         <button onClick={() => router.push("/dashboard/movimientos")} className="flex-1 h-12 border border-[var(--c-border)] text-[var(--c-text2)] text-sm 2xl:text-base font-semibold rounded-xl hover:bg-[var(--c-hover)] transition-all">
           Cancelar
         </button>
-        <button onClick={enModoCambio ? handleConfirmarCambio : handleRegistrar} disabled={isPending}
+        <button data-feedback onClick={enModoCambio ? handleConfirmarCambio : handleRegistrar} disabled={isPending}
           className="flex-[2] h-12 bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white text-sm 2xl:text-base font-bold rounded-xl transition-all disabled:opacity-50 flex flex-col items-center justify-center leading-tight">
           <span>{isPending ? "Registrando..." : enModoCambio ? "Registrar cambio" : "Registrar venta"}</span>
           <span className="text-[10px] 2xl:text-xs font-normal opacity-80">{enModoCambio ? "Se registrará la devolución y la venta nueva" : "Se registrará la venta y el movimiento"}</span>
