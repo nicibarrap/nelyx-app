@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { ProveedoresClient } from "@/components/proveedores/proveedores-client"
+import { obtenerCategoriasProveedor } from "@/app/actions/acciones"
 import { hoyEnChile } from "@/lib/timezone"
 
 export const metadata: Metadata = { title: "Proveedores" }
@@ -15,7 +16,7 @@ export default async function ProveedoresPage() {
   const hoy = hoyEnChile()
   const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
 
-  const [proveedores, movsMes, reposicionesMes, deudasProveedores] = await Promise.all([
+  const [proveedores, movsMes, reposicionesMes, deudasProveedores, categorias] = await Promise.all([
     db.proveedor.findMany({
       where: { userId: session!.user.id },
       include: {
@@ -58,6 +59,7 @@ export default async function ProveedoresPage() {
       where: { userId: session!.user.id, proveedorId: { not: null }, pagada: false },
       select: { proveedorId: true, monto: true, montoTotal: true, montoPagado: true, fechaVence: true }
     }),
+    obtenerCategoriasProveedor(),
   ])
 
   const provData = proveedores.map(p => {
@@ -109,6 +111,7 @@ export default async function ProveedoresPage() {
     <ProveedoresClient
       proveedoresData={provData}
       metricas={{ totalComprasMes, provPrincipal: provPrincipal?.nombre ?? null, inactivos, conDeuda }}
+      categorias={categorias}
     />
   )
 }

@@ -13,12 +13,13 @@ type Cat = { id: string; nombre: string; tipo: string }
 // coincidía con este orden, pero una categoría de Gasto que empezara con
 // una letra más temprana que todas las de Producto hacía que "Gastos"
 // saltara antes que "Productos" sin ningún motivo real.
-const ORDEN_TIPOS = ["PRODUCTO", "GASTO", "COSTO_FIJO"]
-const LABEL_TIPO: Record<string, string> = { PRODUCTO: "Productos", GASTO: "Gastos", COSTO_FIJO: "Costos fijos" }
+const ORDEN_TIPOS = ["PRODUCTO", "GASTO", "COSTO_FIJO", "PROVEEDOR"]
+const LABEL_TIPO: Record<string, string> = { PRODUCTO: "Productos", GASTO: "Gastos", COSTO_FIJO: "Costos fijos", PROVEEDOR: "Proveedores" }
 const TIPOS_AGREGABLES: { value: string; label: string; placeholder: string }[] = [
   { value: "PRODUCTO", label: "Producto", placeholder: "Nueva categoría de producto..." },
   { value: "GASTO", label: "Gasto", placeholder: "Nueva categoría de gasto..." },
   { value: "COSTO_FIJO", label: "Costo fijo", placeholder: "Nueva categoría de costo fijo..." },
+  { value: "PROVEEDOR", label: "Proveedor", placeholder: "Nueva categoría de proveedor..." },
 ]
 
 export function CategoriasConfigClient({ categorias }: { categorias: Cat[] }) {
@@ -93,7 +94,7 @@ export function CategoriasConfigClient({ categorias }: { categorias: Cat[] }) {
     <div className="bg-[var(--c-card)] border border-[var(--c-border)] rounded-2xl p-5">
       <h2 className="text-sm font-bold text-[var(--c-text)] mb-1">Categorías personalizadas</h2>
       <p className="text-xs text-[var(--c-text3)] mb-4">
-        Agrega, renombra o elimina categorías de Productos, Gastos o Costos Fijos acá — o créalas al vuelo desde esos mismos módulos, aparecen igual de los dos lados. Renombrar o eliminar una de acá no afecta a nada que ya la tenga asignada — solo cambia cómo aparece como opción rápida al crear algo nuevo.
+        Agrega, renombra o elimina categorías de Productos, Gastos, Costos Fijos o Proveedores acá — o créalas al vuelo desde esos mismos módulos, aparecen igual de los dos lados. Renombrar o eliminar una de acá no afecta a nada que ya la tenga asignada — solo cambia cómo aparece como opción rápida al crear algo nuevo.
       </p>
 
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
