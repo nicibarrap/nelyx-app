@@ -36,6 +36,7 @@ model User {
   movimientos                       Movimiento[]
   movimientosStock                  MovimientoStock[]
   productos                         Producto[]
+  lotesCarga                        LoteCarga[]
   deudas                            Deuda[]
   categoriasPersonalizadas          CategoriaPersonalizada[]
   contactosCobranza                 ContactoCobranza[]
@@ -205,6 +206,66 @@ model Producto {
   @@unique([userId, codigoBarras])
   @@index([userId])
   @@index([userId, activo])
+}
+
+// Carga colaborativa de productos (módulo Productos → "Escanear productos
+// nuevos", modo "Colaborativo"): dos personas de la misma cuenta (el dueño y
+// un empleado, cada uno desde su propio dispositivo/login) ven y completan
+// el MISMO lote en construcción — uno escanea con la pistola, el otro va
+// completando precio/costo/vencimiento. No usa websockets ni un canal de
+// tiempo real: cada dispositivo sondea obtenerLoteCarga() cada pocos
+// segundos (ver CargaColaborativaClient) — no hay conexión persistente que
+// mantener ni que se pueda "cortar", así que un wifi inestable nunca deja
+// la pantalla en un estado roto, simplemente el próximo sondeo trae lo
+// último. "Quién hizo qué" se guarda como nombre simple (no una relación)
+// porque es solo para mostrarlo en pantalla, nunca para autorizar nada —
+// la autorización real sigue siendo getSessionEscritura("productos") en
+// cada acción, igual que el resto de Productos.
+model LoteCarga {
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // abierto (en construcción) | confirmado (ya se creó/actualizó en
+  // Producto) | cancelado (se descartó sin confirmar).
+  estado          String          @default("abierto")
+  creadoPorNombre String
+  items           ItemLoteCarga[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([userId, estado])
+}
+
+// Un producto distinto (por código de barras) dentro de un lote en
+// construcción. nombre/categoría/precio/descripción son del PRODUCTO (se
+// comparten si el mismo código se escanea más de una vez); lo que sí varía
+// por escaneo repetido es la entrada de stock — ver "entradas" abajo.
+model ItemLoteCarga {
+  id                   String    @id @default(cuid())
+  loteId               String
+  lote                 LoteCarga @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  codigoBarras         String
+  nombre               String
+  categoria            String?
+  precio               Decimal?  @db.Decimal(12, 2)
+  descripcion          String?
+  // Un producto puede llegar en más de un lote físico con vencimientos
+  // distintos (ej. dos partidas de leche) — cada vez que se escanea de
+  // nuevo el mismo código, o se toca "+ Otro vencimiento", se agrega una
+  // entrada más acá en vez de duplicar el producto. Se guarda como JSON
+  // (no una tabla aparte) porque siempre son pocas por producto y se leen
+  // y escriben siempre juntas: [{ cantidad, costo, fechaVencimiento }].
+  // Al confirmar el lote, cada entrada se convierte en su propio
+  // MovimientoStock real vía registrarMovimientoStock (mismo mecanismo que
+  // ya usa "Actualizar inventario" para reponer con distintos vencimientos).
+  entradas             Json      @default("[]")
+  escaneadoPorNombre   String
+  actualizadoPorNombre String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([loteId, codigoBarras])
+  @@index([loteId])
 }
 
 model Deuda {

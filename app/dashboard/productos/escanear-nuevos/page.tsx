@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { EscanearNuevosClient } from "@/components/productos/escanear-nuevos-client"
+import { EscanearProductosTabs } from "@/components/productos/escanear-productos-tabs"
 
 export const metadata: Metadata = { title: "Escanear productos nuevos" }
 export const dynamic = "force-dynamic"
@@ -24,7 +24,7 @@ export default async function EscanearNuevosPage() {
         <h1 className="text-2xl font-bold text-[var(--c-text)] tracking-tight flex items-center gap-2">📷 Escanear productos nuevos</h1>
         <p className="text-sm text-[var(--c-text3)] mt-0.5">Ideal para cargar muchos productos de una vez — escanea todo primero, completa los detalles después.</p>
       </div>
-      <EscanearNuevosClient productosExistentes={productosExistentes} />
+      <EscanearProductosTabs productosExistentes={productosExistentes} />
     </div>
   )
 }
