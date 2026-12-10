@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Productos" }
 export default async function ProductosPage() {
   const session = await auth()
 
-  const [productosRaw, movimientos, devoluciones, vencimientos, categoriasPersonalizadas, unidadesPersonalizadas] = await Promise.all([
+  const [productosRaw, movimientos, devoluciones, vencimientos, categoriasPersonalizadas, unidadesPersonalizadas, lotesCargaAbiertos] = await Promise.all([
     db.producto.findMany({
       where: { userId: session!.user.id },
       orderBy: { createdAt: "desc" },
@@ -57,6 +57,13 @@ export default async function ProductosPage() {
       where: { userId: session!.user.id, tipo: "UNIDAD_MEDIDA" },
       select: { nombre: true },
       orderBy: { nombre: "asc" }
+    }),
+    // Para el aviso "tienes un lote sin terminar" — el lote colaborativo
+    // vive en su propia tabla (ver LoteCarga/ItemLoteCarga en el schema),
+    // así que un lote abierto nunca aparece acá como Producto todavía.
+    db.loteCarga.findMany({
+      where: { userId: session!.user.id, estado: "abierto" },
+      select: { _count: { select: { items: true } } },
     }),
   ])
 
@@ -111,5 +118,15 @@ export default async function ProductosPage() {
   const customCategorias = categoriasPersonalizadas.map(c => c.nombre)
   const customUnidades = unidadesPersonalizadas.map(u => u.nombre)
 
-  return <ProductosClient productosData={productosData} customCategorias={customCategorias} customUnidades={customUnidades} />
+  const itemsEnLotesAbiertos = lotesCargaAbiertos.reduce((suma, l) => suma + l._count.items, 0)
+
+  return (
+    <ProductosClient
+      productosData={productosData}
+      customCategorias={customCategorias}
+      customUnidades={customUnidades}
+      lotesCargaAbiertosCount={lotesCargaAbiertos.length}
+      itemsEnLotesAbiertos={itemsEnLotesAbiertos}
+    />
+  )
 }

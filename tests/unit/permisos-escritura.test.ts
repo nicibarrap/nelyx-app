@@ -21,6 +21,7 @@ const ARCHIVOS = [
   "app/actions/cobranza-acciones.ts",
   "app/actions/automatizaciones-acciones.ts",
   "app/actions/kardex-acciones.ts",
+  "app/actions/lote-carga-acciones.ts",
 ]
 
 // Funciones que SÍ escriben en la base de datos pero a propósito no exigen
