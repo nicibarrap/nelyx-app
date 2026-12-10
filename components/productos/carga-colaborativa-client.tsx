@@ -175,7 +175,15 @@ export function CargaColaborativaClient() {
     return () => { detenido = true; clearInterval(intervalo); document.removeEventListener("visibilitychange", sondear) }
   }, [loteId])
 
-  useEffect(() => { if (loteId) setTimeout(() => inputManualRef.current?.focus(), 50) }, [loteId, lote])
+  // Solo al entrar al lote (loteId cambia) — NO en cada "lote" nuevo que
+  // trae el sondeo. Antes dependía de [loteId, lote], así que cada sondeo
+  // (~2s) volvía a robar el foco hacia acá — si justo en ese momento
+  // cualquiera de los dos estaba tipeando precio/cantidad/costo/vencimiento
+  // en cualquier campo, terminaba escribiendo sobre el código de barras sin
+  // darse cuenta. Reenfocar tras CADA escaneo propio sigue andando igual
+  // (ver el finally de handleCodigoDetectado más abajo), así que la pistola
+  // sigue sin necesitar un clic entre producto y producto.
+  useEffect(() => { if (loteId) setTimeout(() => inputManualRef.current?.focus(), 50) }, [loteId])
 
   async function handleCrearLote() {
     const id = await crearLoteCarga()
