@@ -247,7 +247,7 @@ export function CargaColaborativaClient() {
     try {
       const resultado = await confirmarLoteCarga(loteId)
       if (resultado.pendientes.length > 0) {
-        toast.error(`${resultado.pendientes.length} producto${resultado.pendientes.length === 1 ? "" : "s"} quedó sin completar (falta nombre o cantidad) — revisalo${resultado.pendientes.length === 1 ? "" : "s"} abajo.`)
+        toast.error(`${resultado.pendientes.length} producto${resultado.pendientes.length === 1 ? "" : "s"} quedó sin completar (falta nombre o cantidad) — revísalo${resultado.pendientes.length === 1 ? "" : "s"} abajo.`)
         const actual = await obtenerLoteCarga(loteId)
         if (actual) setLote(actual)
       } else {
@@ -273,7 +273,7 @@ export function CargaColaborativaClient() {
     return (
       <div className="max-w-md mx-auto space-y-4">
         <p className="text-xs text-[var(--c-text3)] text-center">
-          Dos personas de esta cuenta (vos y un empleado, cada uno desde su propio celular/compu) pueden completar el mismo lote a la vez.
+          Dos personas de esta cuenta (tú y un empleado, cada uno desde su propio celular/computador) pueden completar el mismo lote a la vez.
         </p>
         {lotesAbiertos.length > 0 && (
           <div className="space-y-2">

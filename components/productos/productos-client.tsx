@@ -882,7 +882,7 @@ function EliminarProductoBtn({ producto, onDeleted }: { producto: Producto; onDe
   )
 }
 
-export function ProductosClient({ productosData, customCategorias = [], customUnidades = [] }: { productosData: Producto[]; customCategorias?: string[]; customUnidades?: string[] }) {
+export function ProductosClient({ productosData, customCategorias = [], customUnidades = [], lotesCargaAbiertosCount = 0, itemsEnLotesAbiertos = 0 }: { productosData: Producto[]; customCategorias?: string[]; customUnidades?: string[]; lotesCargaAbiertosCount?: number; itemsEnLotesAbiertos?: number }) {
   const router = useRouter()
   const [inventarioActivo, setInventarioActivo] = useState(() => {
     // localStorage puede lanzar (no solo estar ausente) en navegación
@@ -1007,6 +1007,21 @@ export function ProductosClient({ productosData, customCategorias = [], customUn
           </button>
         </div>
       </div>
+
+      {/* Lo escaneado en un lote de carga colaborativa ya está guardado en
+          el servidor desde el primer escaneo (nunca se pierde si se
+          bloquea el celular o se cierra la pestaña) — este aviso es solo
+          para que no se olvide de volver a entrar y terminarlo. */}
+      {lotesCargaAbiertosCount > 0 && (
+        <Link href="/dashboard/productos/escanear-nuevos"
+          className="flex items-center justify-between gap-3 bg-amber-500/8 border border-amber-500/20 rounded-xl px-4 py-3 hover:bg-amber-500/12 transition-colors">
+          <p className="text-xs sm:text-sm text-[var(--c-warning)]">
+            📋 Tienes {lotesCargaAbiertosCount === 1 ? "un lote" : `${lotesCargaAbiertosCount} lotes`} de carga colaborativa sin terminar
+            {itemsEnLotesAbiertos > 0 && ` (${itemsEnLotesAbiertos} producto${itemsEnLotesAbiertos === 1 ? "" : "s"} pendiente${itemsEnLotesAbiertos === 1 ? "" : "s"})`}
+          </p>
+          <span className="text-xs sm:text-sm font-semibold text-[var(--c-warning)] whitespace-nowrap">Continuar →</span>
+        </Link>
+      )}
 
       {/* Inventario toggle */}
       <div className="flex flex-col sm:flex-row gap-3">
