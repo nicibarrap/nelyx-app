@@ -27,6 +27,11 @@ const TABLAS_A_LIMPIAR = [
   // misma fila para todos los tests siguientes, que entonces no arrancan
   // desde los valores por defecto ("").
   "DatosBancariosNelyx",
+  // Tampoco cuelga de User (compartida entre TODAS las cuentas a propósito,
+  // ver el comentario de CatalogoProducto en schema.prisma) — sin limpiarla,
+  // un test que escanea un código de barras ya "aprendido" por un test
+  // anterior no prueba lo que cree que prueba.
+  "CatalogoProducto",
 ]
 
 beforeEach(async () => {

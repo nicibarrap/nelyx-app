@@ -208,6 +208,33 @@ model Producto {
   @@index([userId, activo])
 }
 
+// Diccionario código de barras → nombre/categoría/emoji, COMPARTIDO entre
+// todas las cuentas de Nelyx (a propósito la única tabla sin userId "de
+// verdad" — no cuelga de ningún User ni se filtra por cuenta). Nunca
+// guarda precio, costo, stock ni nada propio de un negocio — solo lo que
+// ya sería público en una base como Open Food Facts: cómo se llama este
+// producto y a qué categoría/emoji corresponde.
+//
+// Se llena solo (ver registrarProductoGlobal en lib/catalogo-global.ts)
+// cada vez que una cuenta crea o le pone nombre a un producto con código
+// de barras — así, con el tiempo, Nelyx termina teniendo su propio
+// catálogo de productos chilenos reales (desodorantes, limpieza, marcas
+// locales) que ninguna base internacional tiene cargados, sin depender de
+// scrapear nada de terceros: lo aporta el uso real de la propia app.
+//
+// A propósito "primero en escribir, gana": si el código ya existe acá, no
+// se pisa con un nombre distinto que ponga otra cuenta después (evita que
+// un typo de alguien le arruine el dato a todos los demás). Si en el
+// futuro hace falta corregir una entrada mal cargada, se agrega un flujo
+// aparte para eso — por ahora no existe.
+model CatalogoProducto {
+  codigoBarras String   @id
+  nombre       String
+  categoria    String?
+  emoji        String?
+  createdAt    DateTime @default(now())
+}
+
 // Carga colaborativa de productos (módulo Productos → "Escanear productos
 // nuevos", modo "Colaborativo"): dos personas de la misma cuenta (el dueño y
 // un empleado, cada uno desde su propio dispositivo/login) ven y completan
