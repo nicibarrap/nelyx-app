@@ -14,6 +14,7 @@ import * as Sentry from "@sentry/nextjs"
 import { esSoloLectura, tieneAcceso } from "@/lib/permisos"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
 import { registrarMovimientoStock } from "@/lib/stock"
+import { registrarProductoGlobal } from "@/lib/catalogo-global"
 import { buscarProductoPorCodigoBarras } from "@/app/actions/openfoodfacts-acciones"
 import { sugerirClasificacionIA } from "@/lib/emoji-ia"
 
@@ -336,6 +337,7 @@ export async function confirmarLoteCarga(loteId: string): Promise<{ creados: num
 
       if (esNuevo) creados++
       else actualizados++
+      await registrarProductoGlobal(producto.codigoBarras, producto.nombre, producto.categoria)
       await db.itemLoteCarga.delete({ where: { id: item.id } })
     } catch (err) {
       Sentry.captureException(err, { extra: { loteId, codigoBarras: item.codigoBarras } })

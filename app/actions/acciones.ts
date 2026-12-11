@@ -15,6 +15,7 @@ import { hoyEnChile, TZ_CHILE } from "@/lib/timezone"
 import { diaOcurrenciaEnMes, esAplicableEnMes, type FrecuenciaCosto } from "@/lib/costos-fijos"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
 import { registrarSiProductoQuedaSinEmoji } from "@/lib/catalogo-telemetria"
+import { registrarProductoGlobal } from "@/lib/catalogo-global"
 import { sugerirClasificacionIA } from "@/lib/emoji-ia"
 import { resolverCajaParaMovimiento } from "@/app/actions/caja-acciones"
 import type { ResultadoVenta } from "@/lib/tipos-venta"
@@ -1141,6 +1142,7 @@ export async function crearProducto(formData: FormData): Promise<{ ok: boolean; 
   }
   if (producto.categoria) await asegurarCategoriaPersonalizada(session.user.id, producto.categoria)
   registrarSiProductoQuedaSinEmoji(producto.nombre, producto.categoria)
+  await registrarProductoGlobal(producto.codigoBarras, producto.nombre, producto.categoria)
 
   if (controlaInventario && stock !== null && stock > 0) {
     const fechaVencVal = formData.get("fechaVencimiento") as string | null
@@ -1266,6 +1268,7 @@ export async function importarProductosMasivo(productos: {
       // importa un catálogo grande con muchos productos sin clasificar —
       // con 20 por archivo ya alcanza para notar el patrón.
       if (exitosos <= 20) registrarSiProductoQuedaSinEmoji(producto.nombre, producto.categoria)
+      await registrarProductoGlobal(producto.codigoBarras, producto.nombre, producto.categoria)
     } catch (err: any) {
       const motivo = err?.code === "P2002" ? "SKU o código de barras duplicado" : (err?.message ?? "error desconocido")
       errores.push(`Fila "${p.nombre}": ${motivo}`)
@@ -1389,6 +1392,7 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
   }
   const categoriaEditada = (formData.get("categoria") as string)?.trim()
   if (categoriaEditada) await asegurarCategoriaPersonalizada(session.user.id, categoriaEditada)
+  await registrarProductoGlobal(codigoBarras, nombre, categoriaEditada || null)
   revalidatePath("/dashboard/productos")
   revalidatePath("/dashboard/resumen")
   return { ok: true }

@@ -11,6 +11,12 @@ let sesionActual: { user: { id: string; esEmpleado: boolean; name: string; modul
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(sesionActual)) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 
+// Evita que escanearItemLoteCarga golpee APIs externas reales (Open Food
+// Facts, UPCitemdb, Wikidata) — los códigos de este archivo nunca están
+// en ninguna, así que el resultado es el mismo "no encontrado" de
+// siempre, pero sin depender de la red real ni de su latencia.
+vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false } as Response)))
+
 async function crearDueno() {
   const user = await db.user.create({
     data: { nombre: "Negocio de prueba", email: `user-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" },
