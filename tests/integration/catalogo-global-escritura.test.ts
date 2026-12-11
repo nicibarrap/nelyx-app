@@ -13,6 +13,12 @@ let sesionActual: { user: { id: string; esEmpleado: boolean; name: string } } | 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(() => Promise.resolve(sesionActual)) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 
+// confirmarLoteCarga llama a escanearItemLoteCarga, que sin esto golpearía
+// APIs externas reales (Open Food Facts, UPCitemdb, Wikidata) por cada
+// código de prueba — el nombre real lo pone actualizarItemLoteCarga antes
+// de confirmar, así que el resultado de la búsqueda externa no importa.
+vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false } as Response)))
+
 async function crearUsuario() {
   const user = await db.user.create({
     data: { nombre: "Negocio de prueba", email: `user-${Math.random()}@nelyx.cl`, password: "x", rol: "USER" },
