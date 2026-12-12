@@ -346,9 +346,9 @@ function FormEditarSuscripcion({ c, planes, onClose }: { c: Cliente; planes: Pla
       </div>
       {enPrueba ? (
         <div>
-          <label className="text-[10px] text-[var(--c-text4)]">Fin de la prueba / primer cobro</label>
+          <label className="text-[10px] text-[var(--c-text4)]">Fecha de emisión (fin de la prueba gratis)</label>
           <CampoFecha name="fechaFinPrueba" defaultValue={finPruebaDefault} className={inp} />
-          <p className="text-[10px] text-[var(--c-text4)] mt-1">Hasta esa fecha no se le cobra nada — subila para darle más tiempo gratis.</p>
+          <p className="text-[10px] text-[var(--c-text4)] mt-1">Hasta esa fecha no se le cobra nada — ese día se emite la primera factura, con 1 mes de plazo para pagarla. Subila para darle más tiempo gratis.</p>
         </div>
       ) : (
         <div>
@@ -489,11 +489,11 @@ function FormNuevoCliente({ planes, onClose }: { planes: PlanDTO[]; onClose: () 
           )}
         </div>
         <div>
-          <label className="text-[10px] text-[var(--c-text4)]">Fin de la prueba / primer cobro</label>
+          <label className="text-[10px] text-[var(--c-text4)]">Fecha de emisión (fin de la prueba gratis)</label>
           <CampoFecha name="fechaFinPrueba" defaultValue={finPruebaPorDefecto()} className={inp} />
           {planElegido && (
             <p className="text-[10px] text-blue-400 mt-1">
-              Hasta esa fecha no se le cobra nada — recién después empieza a cobrarse {formatCLP(planElegido.precio)} cada {planElegido.meses === 1 ? "mes" : `${planElegido.meses} meses`}. Cambiá la fecha si le ofreciste más (o menos) tiempo gratis.
+              Hasta esa fecha no se le cobra nada. Ese día se emite la primera factura por {formatCLP(planElegido.precio)} (y luego cada {planElegido.meses === 1 ? "mes" : `${planElegido.meses} meses`}), con 1 mes de plazo para pagarla antes de quedar vencida. Cambiá la fecha si le ofreciste más (o menos) tiempo gratis.
             </p>
           )}
         </div>
@@ -919,7 +919,7 @@ function DetailPanel({ c, planes, onClose, abrirRevisarAlMontar }: { c: Cliente;
                   : c.estado === "vencido"
                   ? { label: "Días de atraso", val: diasAtraso !== null ? `${diasAtraso}d` : "—", color: "text-red-400" }
                   : { label: "Días para renovar", val: diasParaRenovar !== null ? `${diasParaRenovar}d` : "—" },
-                { label: c.estado === "prueba_gratuita" ? "Fin de prueba" : "Próximo cobro", val: fmtDate(c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro) },
+                { label: c.estado === "prueba_gratuita" ? "Fecha de emisión" : "Próximo cobro", val: fmtDate(c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro) },
               ].map(r => (
                 <div key={r.label} className="flex items-center justify-between py-1 border-b border-[var(--c-border)] last:border-0 text-xs">
                   <span className="text-[var(--c-text4)]">{r.label}</span>
@@ -1139,7 +1139,7 @@ export function ClientesAdminClient({ clientes, metricas, alertas, planes, datos
   const selectedUpdated = selected ? clientes.find(c => c.id === selected.id) ?? selected : null
 
   function exportarCSV() {
-    const headers = ["Negocio", "Nombre", "Email", "Teléfono", "Estado", "Plan", "Precio plan", "Próximo cobro / fin de prueba", "Monto adeudado", "Días de atraso", "Último acceso", "Salud", "Equipo", "Cuenta"]
+    const headers = ["Negocio", "Nombre", "Email", "Teléfono", "Estado", "Plan", "Precio plan", "Próximo cobro / fecha de emisión", "Monto adeudado", "Días de atraso", "Último acceso", "Salud", "Equipo", "Cuenta"]
     const filas = ordenados.map(c => {
       const fechaRelevante = c.estado === "prueba_gratuita" ? c.fechaFinPrueba : c.fechaProximoCobro
       const atraso = diasAtrasoDe(c)
