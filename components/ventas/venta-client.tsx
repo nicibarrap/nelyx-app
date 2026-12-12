@@ -750,8 +750,15 @@ export function VentaClient({ productos, clientes, proveedorPagoActivo, terminal
           instante antes de soltarse de nuevo (se sentía como que el panel
           "se movía" al hacer scroll, aunque el CSS técnicamente funcionara).
           Con paneles de altura fija, ninguno de los dos se mueve nunca: solo
-          scrollea el contenido DENTRO de cada uno, si no entra completo. */}
-      <div className="lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:justify-center">
+          scrollea el contenido DENTRO de cada uno, si no entra completo.
+          lg:justify-start (no -center): con el carrito corto, el grid de
+          abajo mide menos que este contenedor y "centrarlo" dejaba la mitad
+          del espacio sobrante arriba, como un hueco vacío debajo del
+          encabezado — con -start, ese espacio sobrante queda abajo de
+          "Conexiones", que es donde se espera que quede. No cambia nada
+          cuando el carrito sí llena la pantalla (ahí no sobra espacio que
+          repartir de ninguna forma). */}
+      <div className="lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:justify-start">
       {/* lg:grid-rows-[1fr_auto]: la fila 1 (Productos + Cliente/Método de
           pago) se reparte TODO el alto disponible, la fila 2 (Conexiones)
           toma solo lo que necesita — así "Conexiones" nunca queda forzada a
