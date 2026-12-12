@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth"
 import { Prisma } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { randomBytes } from "crypto"
-import { sumarMeses, DIAS_PRUEBA_GRATUITA, DIAS_GRACIA_PAGO, determinarEstadoAlReactivar, registrarEventoSuscripcion } from "@/lib/suscripciones"
+import { sumarMeses, DIAS_PRUEBA_GRATUITA, MESES_PLAZO_PAGO, determinarEstadoAlReactivar, registrarEventoSuscripcion } from "@/lib/suscripciones"
 import { cancelarNotificacionesPorPrefijo, notificar } from "@/lib/notificaciones"
 import { formatCLP } from "@/lib/utils"
 import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
@@ -243,8 +243,7 @@ export async function actualizarSuscripcion(formData: FormData) {
 
   // Si cambió de plan y se pide generar el cobro del nuevo monto de inmediato
   if (generarCobroAhora) {
-    const fechaVencimiento = new Date()
-    fechaVencimiento.setDate(fechaVencimiento.getDate() + DIAS_GRACIA_PAGO)
+    const fechaVencimiento = sumarMeses(new Date(), MESES_PLAZO_PAGO)
     await db.$transaction([
       db.cobroNelyx.create({
         data: {

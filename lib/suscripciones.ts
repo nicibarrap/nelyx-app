@@ -2,7 +2,7 @@ import { db } from "@/lib/db"
 import * as Sentry from "@sentry/nextjs"
 
 export const DIAS_PRUEBA_GRATUITA = 30
-export const DIAS_GRACIA_PAGO = 5      // plazo para pagar un cobro antes de pasar a "vencido"
+export const MESES_PLAZO_PAGO = 1      // plazo para pagar un cobro (desde que se emite) antes de pasar a "vencido"
 export const DIAS_ALERTA_PROXIMO = 5   // días antes del cobro para marcar "próximo a vencer"
 
 export function sumarMeses(fecha: Date, meses: number): Date {
@@ -148,8 +148,7 @@ async function aplicarTransicion(sus: SusRow, hoy: Date, planesPorId: Map<string
     // flujo normal, crearClienteNelyx siempre exige elegir un plan).
     const plan = sus.planId ? planesPorId.get(sus.planId) : null
     if (!plan) return
-    const fechaVencimiento = new Date(sus.fechaFinPrueba)
-    fechaVencimiento.setDate(fechaVencimiento.getDate() + DIAS_GRACIA_PAGO)
+    const fechaVencimiento = sumarMeses(sus.fechaFinPrueba, MESES_PLAZO_PAGO)
 
     await db.$transaction([
       db.cobroNelyx.create({
@@ -218,8 +217,7 @@ async function generarCobroDeCiclo(sus: SusRow, fechaProximoCobro: Date, hoy: Da
   if (sus.esPrueba) return
   const plan = sus.planId ? planesPorId.get(sus.planId) : null
   if (!plan) return
-  const fechaVencimiento = new Date(fechaProximoCobro)
-  fechaVencimiento.setDate(fechaVencimiento.getDate() + DIAS_GRACIA_PAGO)
+  const fechaVencimiento = sumarMeses(fechaProximoCobro, MESES_PLAZO_PAGO)
 
   await db.$transaction([
     db.cobroNelyx.create({
