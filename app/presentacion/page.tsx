@@ -2,9 +2,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
-import { MiniDashboard } from "@/components/auth/mini-dashboard"
+import { BotonCompartir } from "@/components/shared/boton-compartir"
+import { VistaPreviaResumen } from "./vista-previa-resumen"
+import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 
-export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde el celular" }
+export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde cualquier dispositivo" }
+
+const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
+const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const MODULOS = [
   { icon: "🛒", label: "Venta" },
@@ -17,14 +22,14 @@ const MODULOS = [
 
 export default function PresentacionPage() {
   return (
-    <div className="min-h-dvh flex flex-col relative" style={{ background: "#030b1f", colorScheme: "dark", overflow: "hidden" }}>
+    <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
       <FondoAnimado />
 
       <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10" style={{ zIndex: 1 }}>
         <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-40 sm:w-48 object-contain mb-6" />
 
         <h1 className="text-2xl sm:text-3xl font-bold text-white text-center max-w-md">
-          Registra ventas, controla tu caja y tu stock desde el celular
+          Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
         </h1>
         <p className="text-sm sm:text-base text-center mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
           Primer mes gratis. Tu cuenta lista en 15 minutos.
@@ -49,6 +54,17 @@ export default function PresentacionPage() {
           </Link>
         </div>
 
+        {/* Para cuando quien escaneó el QR no es el dueño del local (un
+            ayudante, un vendedor) — le queda fácil reenviarle este mismo
+            link, en vez de perderlo como un flyer. */}
+        <BotonCompartir
+          url={URL_PRESENTACION}
+          texto={TEXTO_COMPARTIR}
+          className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+        >
+          <span style={{ color: "#94A3B8" }}>¿No sos el dueño del local? Compartile este link ↗</span>
+        </BotonCompartir>
+
         <div className="flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
           {MODULOS.map((m) => (
             <span
@@ -61,11 +77,11 @@ export default function PresentacionPage() {
           ))}
         </div>
 
-        {/* Mini dashboard animado (mismo componente que /auth/login) — da
-            el efecto "vivo, tecnológico" con números que suben, sparklines
-            y un indicador "En vivo" pulsando, sin inventar nada nuevo. */}
-        <div className="w-full max-w-xl mt-10 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-          <MiniDashboard />
+        {/* Vista previa del Resumen real — da el efecto "vivo, tecnológico"
+            (gráfico, "En vivo" pulsando) y de paso muestra info real de
+            valor (gastos, productos, cuándo se vende más, calendario). */}
+        <div className="w-full max-w-2xl mt-10 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
+          <VistaPreviaResumen />
         </div>
       </main>
 

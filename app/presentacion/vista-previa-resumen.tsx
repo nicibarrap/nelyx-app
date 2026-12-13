@@ -1,0 +1,190 @@
+"use client"
+import { ComposedChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts"
+import { formatCLP } from "@/lib/utils"
+import {
+  RESUMEN_DEMO, VENTAS_HOY_DEMO, GRAFICO_MENSUAL_DEMO, GASTOS_MAYORES_DEMO,
+  PRODUCTOS_MAS_VENDIDOS_DEMO, VENTAS_POR_DIA_DEMO, CUANDO_VENDES_MAS_DEMO, EVENTOS_CALENDARIO_DEMO,
+} from "./demo/datos-demo"
+
+// Vista previa del Resumen real — se usa tanto en la landing (/presentacion,
+// dentro de la sección "Resumen general") como en la demo navegable
+// (/presentacion/demo/resumen). Un solo componente para no mantener dos
+// copias del mismo contenido. A propósito NO depende de sesión ni de
+// AvisoDemoProvider: es puramente de lectura, no tiene ningún botón que
+// "cree" o "guarde" algo — por eso no necesita el aviso de demo.
+//
+// Grid de KPIs en 2 columnas en celular (no 4): con 4 columnas fijas el
+// texto se salía de su casilla en pantallas angostas reales (confirmado
+// con una captura real de celular) — mismo patrón "grid-cols-2 lg:grid-cols-4"
+// que ya usa /dashboard/resumen de verdad.
+const CARDS = [
+  { label: "Ventas del mes", valor: formatCLP(1250000), pct: "+18%", up: true, color: "#4ade80" },
+  { label: "Gastos del mes", valor: formatCLP(870000), pct: "-8%", up: false, color: "#f87171" },
+  { label: "Utilidad neta", valor: formatCLP(380000), pct: "+12%", up: true, color: "#60a5fa" },
+  { label: "Disponible", valor: formatCLP(380000), pct: "Efectivo disponible", up: null, color: "#3b82f6" },
+]
+
+function TooltipChart({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null
+  const d = payload[0]?.payload
+  if (!d) return null
+  return (
+    <div className="rounded-xl border px-3 py-2 text-xs" style={{ background: "var(--c-card2)", borderColor: "var(--c-border)" }}>
+      <p className="font-semibold mb-1" style={{ color: "var(--c-text)" }}>Día {label}</p>
+      <p style={{ color: "#4ade80" }}>Ventas: {formatCLP(d.ventas)}</p>
+      <p style={{ color: "#f87171" }}>Gastos: {formatCLP(d.gastos)}</p>
+    </div>
+  )
+}
+
+export function VistaPreviaResumen() {
+  return (
+    <div className="rounded-2xl border overflow-hidden" style={{ background: "rgba(5,12,35,0.9)", borderColor: "var(--c-border)" }}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ borderColor: "var(--c-border2)" }}>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold" style={{ color: "var(--c-text2)" }}>Resumen general</span>
+          <span className="hidden sm:flex items-center gap-1.5 text-[10px] font-medium text-emerald-400">
+            <span className="relative flex w-1.5 h-1.5">
+              <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            </span>
+            En vivo
+          </span>
+        </div>
+        <span className="text-[11px] border rounded-lg px-3 py-1" style={{ color: "var(--c-text4)", borderColor: "var(--c-border)" }}>Este mes</span>
+      </div>
+
+      {/* KPIs — 2 columnas en celular, 4 desde sm */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
+        {CARDS.map((c) => (
+          <div key={c.label} className="p-3">
+            <p className="text-[11px] truncate" style={{ color: "var(--c-text4)" }}>{c.label}</p>
+            <p className="text-base sm:text-lg font-bold mt-0.5 truncate" style={{ color: "var(--c-text)" }}>{c.valor}</p>
+            {c.up !== null ? (
+              <p className="text-[11px] font-semibold mt-0.5" style={{ color: c.color }}>{c.up ? "↑" : "↓"} {c.pct}</p>
+            ) : (
+              <p className="text-[10px] mt-0.5" style={{ color: "var(--c-text4)" }}>{c.pct}</p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Gráfico ingresos vs gastos */}
+      <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
+        <p className="text-xs mb-2" style={{ color: "var(--c-text3)" }}>Evolución de ventas y gastos</p>
+        <div style={{ width: "100%", height: 160 }}>
+          <ResponsiveContainer>
+            <ComposedChart data={GRAFICO_MENSUAL_DEMO} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+              <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "var(--c-text4)" }} axisLine={false} tickLine={false} />
+              <Tooltip content={<TooltipChart />} />
+              <Bar dataKey="ventas" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
+              <Line type="monotone" dataKey="gastos" stroke="#f87171" strokeWidth={2} dot={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Resumen del día */}
+      <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
+        <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>Resumen del día</p>
+        <div className="space-y-1">
+          {VENTAS_HOY_DEMO.map((v) => (
+            <div key={v.id} className="flex items-center justify-between py-1.5 text-xs">
+              <span className="truncate" style={{ color: "var(--c-text3)" }}>{v.hora} · {v.cliente}</span>
+              <span className="font-semibold shrink-0 ml-2" style={{ color: "var(--c-text)" }}>{formatCLP(v.total)}</span>
+            </div>
+          ))}
+          <div className="flex items-center justify-between pt-2 mt-1 border-t" style={{ borderColor: "var(--c-border2)" }}>
+            <span className="text-xs" style={{ color: "var(--c-text3)" }}>Total del día ({RESUMEN_DEMO.cantidadVentasHoy} ventas)</span>
+            <span className="text-sm font-bold" style={{ color: "var(--c-text)" }}>{formatCLP(RESUMEN_DEMO.ventasHoy)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Mayores gastos + Productos más vendidos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
+        <div className="p-4">
+          <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>Mayores gastos</p>
+          <div className="space-y-2.5">
+            {GASTOS_MAYORES_DEMO.map((g) => {
+              const max = GASTOS_MAYORES_DEMO[0].monto
+              const pct = Math.round((g.monto / max) * 100)
+              return (
+                <div key={g.categoria}>
+                  <div className="flex items-center justify-between mb-1 text-xs">
+                    <span style={{ color: "var(--c-text3)" }}>{g.categoria}</span>
+                    <span className="font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(g.monto)}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--c-card2)" }}>
+                    <div className="h-full rounded-full bg-red-400" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <div className="p-4">
+          <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>Productos más vendidos</p>
+          <div className="space-y-2.5">
+            {PRODUCTOS_MAS_VENDIDOS_DEMO.map((p) => (
+              <div key={p.nombre}>
+                <div className="flex items-center justify-between mb-1 text-xs gap-2">
+                  <span className="truncate" style={{ color: "var(--c-text3)" }}>{p.emoji} {p.nombre}</span>
+                  <span className="font-semibold shrink-0" style={{ color: "var(--c-text)" }}>{p.pct}%</span>
+                </div>
+                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--c-card2)" }}>
+                  <div className="h-full rounded-full bg-sky-400" style={{ width: `${p.pct}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Cuándo vendés más + Calendario y tareas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
+        <div className="p-4">
+          <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>📈 Cuándo vendés más</p>
+          {/* Barras + etiquetas en filas separadas (no anidadas en la misma
+              columna): una altura en % necesita que su padre directo tenga
+              una altura definida — si el label comparte esa misma columna
+              flex, el padre pasa a medirse por contenido y el % de la
+              barra se resuelve a 0. Mismo patrón que ya usa el gráfico de
+              barras de auth/mini-dashboard.tsx. */}
+          <div className="flex items-end gap-1.5 h-16">
+            {VENTAS_POR_DIA_DEMO.map((d) => (
+              <div key={d.dia} className="flex-1 h-full flex items-end">
+                <div className="w-full rounded-sm" style={{ height: `${d.pct}%`, background: d.dia === "Vie" ? "#38bdf8" : "rgba(56,189,248,0.4)" }} />
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-1.5 mt-1 mb-2">
+            {VENTAS_POR_DIA_DEMO.map((d) => (
+              <span key={d.dia} className="flex-1 text-center text-[9px]" style={{ color: "var(--c-text4)" }}>{d.dia}</span>
+            ))}
+          </div>
+          <p className="text-xs" style={{ color: "var(--c-text2)" }}>
+            Pico los <span className="font-semibold text-sky-400">{CUANDO_VENDES_MAS_DEMO.diaTop}</span>, entre las <span className="font-semibold text-sky-400">{CUANDO_VENDES_MAS_DEMO.horaTop}</span>.
+          </p>
+          <p className="text-[11px] mt-1" style={{ color: "var(--c-text4)" }}>{CUANDO_VENDES_MAS_DEMO.nota}</p>
+        </div>
+        <div className="p-4">
+          <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>📅 Calendario y tareas</p>
+          <div className="space-y-2">
+            {EVENTOS_CALENDARIO_DEMO.map((e) => (
+              <div key={e.titulo} className="flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <p className="truncate" style={{ color: "var(--c-text2)" }}>{e.titulo}</p>
+                  <p className="text-[10px]" style={{ color: "var(--c-text4)" }}>{e.tipo} · {e.fecha}</p>
+                </div>
+                {e.monto && <span className="font-semibold text-red-400 shrink-0">{formatCLP(e.monto)}</span>}
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-sky-400 mt-2">Ver calendario completo →</p>
+        </div>
+      </div>
+    </div>
+  )
+}
