@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
+import { MiniDashboard } from "@/components/auth/mini-dashboard"
 
 export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde el celular" }
 
@@ -58,6 +59,13 @@ export default function PresentacionPage() {
               <span>{m.icon}</span>{m.label}
             </span>
           ))}
+        </div>
+
+        {/* Mini dashboard animado (mismo componente que /auth/login) — da
+            el efecto "vivo, tecnológico" con números que suben, sparklines
+            y un indicador "En vivo" pulsando, sin inventar nada nuevo. */}
+        <div className="w-full max-w-xl mt-10 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
+          <MiniDashboard />
         </div>
       </main>
 

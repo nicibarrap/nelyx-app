@@ -31,27 +31,27 @@ export function VentaDemoClient() {
           <button
             key={p.id}
             onClick={() => agregar(p)}
-            className="rounded-2xl border p-3 text-left transition-colors hover:bg-[var(--c-hover)] active:scale-[0.98]"
+            className="rounded-2xl border p-3 text-left transition-colors hover:bg-[var(--c-hover)] active:scale-[0.98] card-hover"
             style={{ background: "var(--c-card)", borderColor: "var(--c-border)" }}
           >
             <p className="text-2xl mb-1">{p.emoji}</p>
-            <p className="text-sm font-medium text-white truncate">{p.nombre}</p>
+            <p className="text-sm font-medium truncate" style={{ color: "var(--c-text)" }}>{p.nombre}</p>
             <p className="text-sm font-semibold mt-1" style={{ color: "var(--c-primary)" }}>{formatCLP(p.precio)}</p>
           </button>
         ))}
       </div>
 
       <div className="rounded-2xl border p-4 flex flex-col" style={{ background: "var(--c-card)", borderColor: "var(--c-border)" }}>
-        <p className="text-sm font-semibold text-white mb-3">Carrito</p>
+        <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>Carrito</p>
         {carrito.length === 0 ? (
           <p className="text-sm flex-1" style={{ color: "var(--c-text4)" }}>Toca un producto para agregarlo. Probalo, es tu negocio de ejemplo.</p>
         ) : (
           <div className="flex-1 space-y-2 overflow-y-auto">
             {carrito.map((i) => (
               <div key={i.producto.id} className="flex items-center justify-between text-sm">
-                <p className="text-white truncate">{i.cantidad}× {i.producto.nombre}</p>
+                <p className="truncate" style={{ color: "var(--c-text)" }}>{i.cantidad}× {i.producto.nombre}</p>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-white">{formatCLP(i.producto.precio * i.cantidad)}</span>
+                  <span style={{ color: "var(--c-text)" }}>{formatCLP(i.producto.precio * i.cantidad)}</span>
                   <button onClick={() => quitar(i.producto.id)} className="text-xs" style={{ color: "var(--c-destructive)" }}>✕</button>
                 </div>
               </div>
@@ -61,7 +61,7 @@ export function VentaDemoClient() {
         <div className="pt-3 mt-3 border-t" style={{ borderColor: "var(--c-border2)" }}>
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm" style={{ color: "var(--c-text3)" }}>Total</span>
-            <span className="text-lg font-bold text-white">{formatCLP(total)}</span>
+            <span className="text-lg font-bold" style={{ color: "var(--c-text)" }}>{formatCLP(total)}</span>
           </div>
           <button
             onClick={() => mostrarAviso("Esto es una demo: no se guardan ventas de verdad. Escríbenos para empezar a vender con tu cuenta.")}
