@@ -33,8 +33,8 @@ export function FormularioDemo() {
 
   return (
     <form onSubmit={enviar} className="rounded-2xl border p-5 space-y-3" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.12)" }}>
-      <p className="text-sm font-semibold text-white mb-1">¿Preferís que te contactemos nosotros?</p>
-      <p className="text-xs mb-3" style={{ color: "#94A3B8" }}>Dejanos tus datos y te escribimos para coordinar tu demo.</p>
+      <p className="text-sm font-semibold text-white mb-1">¿Prefieres que te contactemos nosotros?</p>
+      <p className="text-xs mb-3" style={{ color: "#94A3B8" }}>Déjanos tus datos y te escribimos para coordinar tu demo.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <input required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" className={inp} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", color: "white" }} />
         <input required value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Nombre de tu local" className={inp} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", color: "white" }} />

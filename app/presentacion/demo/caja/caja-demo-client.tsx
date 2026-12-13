@@ -35,7 +35,7 @@ export function CajaDemoClient() {
           </div>
         </div>
         <p className="text-[10px] mb-4" style={{ color: "var(--c-text4)" }}>
-          Incluye solo lo pagado en efectivo desde que abriste — lo pagado con tarjeta o transferencia no pasa por la caja física. Nelyx lo calcula solo, vos solo contás.
+          Incluye solo lo pagado en efectivo desde que abriste — lo pagado con tarjeta o transferencia no pasa por la caja física. Nelyx lo calcula solo, tú solo cuentas.
         </p>
 
         <button

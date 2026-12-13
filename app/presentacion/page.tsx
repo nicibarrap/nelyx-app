@@ -10,7 +10,7 @@ import { FormularioDemo } from "./formulario-demo"
 export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde cualquier dispositivo" }
 
 const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
-const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const MODULOS = [
   { icon: "🛒", label: "Venta" },
@@ -38,13 +38,36 @@ export default function PresentacionPage() {
         }
         .cta-glow-verde { animation: pulso-glow-verde 2.6s ease-in-out infinite; }
         .cta-glow-celeste { animation: pulso-glow-celeste 2.6s ease-in-out infinite; animation-delay: 0.4s; }
+
+        /* Barrido detrás de los chips de módulos — un brillo girando
+           despacio (puro CSS, sin 3D ni librerías) que de paso va
+           destacando cada chip por turno, como si el barrido lo
+           "encendiera" al pasar. Da la sensación de algo tecnológico
+           en movimiento sin arriesgar legibilidad ni rendimiento en un
+           celular modesto. */
+        @keyframes girar-barrido {
+          0% { transform: translate(-50%, -50%) rotate(0deg); }
+          100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        @keyframes destacar-chip {
+          0%, 100% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
+          5% { transform: scale(1.07); border-color: rgba(56,189,248,0.55); box-shadow: 0 0 18px 2px rgba(56,189,248,0.4); }
+          12% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
+        }
+        .modulos-barrido {
+          position: absolute; top: 50%; left: 50%; width: 230px; height: 230px;
+          background: conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.35) 10%, transparent 24%);
+          filter: blur(22px);
+          animation: girar-barrido 7s linear infinite;
+        }
+        .modulo-chip { animation: destacar-chip 6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .cta-glow-verde, .cta-glow-celeste { animation: none !important; }
+          .cta-glow-verde, .cta-glow-celeste, .modulos-barrido, .modulo-chip { animation: none !important; }
         }
       `}</style>
 
       <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10" style={{ zIndex: 1 }}>
-        <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-48 sm:w-60 object-contain mb-6" />
+        <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-56 sm:w-64 object-contain mb-6" />
 
         <h1 className="text-2xl sm:text-3xl font-bold text-white text-center max-w-md">
           Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
@@ -80,15 +103,16 @@ export default function PresentacionPage() {
           texto={TEXTO_COMPARTIR}
           className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
         >
-          <span style={{ color: "#94A3B8" }}>¿No sos el dueño del local? Compartile este link ↗</span>
+          <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
         </BotonCompartir>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
-          {MODULOS.map((m) => (
+        <div className="relative flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
+          <div className="modulos-barrido" aria-hidden="true" />
+          {MODULOS.map((m, i) => (
             <span
               key={m.label}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
-              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#CBD5E1" }}
+              className="modulo-chip relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border"
+              style={{ background: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)", color: "#CBD5E1", animationDelay: `${i}s` }}
             >
               <span>{m.icon}</span>{m.label}
             </span>
