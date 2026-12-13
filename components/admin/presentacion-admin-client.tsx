@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
 
 const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
-const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 export function PresentacionAdminClient({ qrDataUrl }: { qrDataUrl: string }) {
   const [copiando, setCopiando] = useState(false)

@@ -160,10 +160,10 @@ export function VistaPreviaResumen({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          {/* Cuándo vendés más + Calendario y tareas */}
+          {/* Cuándo vendes más + Calendario y tareas */}
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
             <div className="p-4">
-              <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>📈 Cuándo vendés más</p>
+              <p className="text-sm font-semibold mb-3" style={{ color: "var(--c-text)" }}>📈 Cuándo vendes más</p>
               {/* Barras + etiquetas en filas separadas (no anidadas en la misma
                   columna): una altura en % necesita que su padre directo tenga
                   una altura definida — si el label comparte esa misma columna

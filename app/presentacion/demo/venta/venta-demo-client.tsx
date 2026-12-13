@@ -75,7 +75,7 @@ export function VentaDemoClient() {
             </div>
             <button
               type="button"
-              onClick={() => mostrarAviso("La cámara no está disponible en la demo — en tu cuenta real podés escanear el código de barras.")}
+              onClick={() => mostrarAviso("La cámara no está disponible en la demo — en tu cuenta real puedes escanear el código de barras.")}
               className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-lg"
               style={{ background: "var(--c-primary-muted)", border: "1px solid var(--c-border)", color: "var(--c-primary)" }}
               title="Escanear código de barras"

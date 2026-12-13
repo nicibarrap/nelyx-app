@@ -32,7 +32,7 @@ export async function solicitarDemo(input: SolicitudDemoInput): Promise<{ ok: bo
   const MENSAJE_OK = "¡Listo! Te vamos a contactar a la brevedad."
 
   if (!nombre || !local || !telefono || !correo) {
-    return { ok: false, mensaje: "Completá todos los campos." }
+    return { ok: false, mensaje: "Completa todos los campos." }
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
     return { ok: false, mensaje: "Ese correo no parece válido." }
@@ -80,7 +80,7 @@ export async function solicitarDemo(input: SolicitudDemoInput): Promise<{ ok: bo
   } catch (err) {
     console.error("Error notificando solicitud de demo:", err)
     Sentry.captureException(err)
-    return { ok: false, mensaje: "No se pudo enviar — probá de nuevo o escribinos por WhatsApp." }
+    return { ok: false, mensaje: "No se pudo enviar — inténtalo de nuevo o escríbenos por WhatsApp." }
   }
 
   return { ok: true, mensaje: MENSAJE_OK }

@@ -10,7 +10,7 @@ import { FormularioDemo } from "./formulario-demo"
 export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde cualquier dispositivo" }
 
 const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
-const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const MODULOS = [
   { icon: "🛒", label: "Venta" },
@@ -44,7 +44,7 @@ export default function PresentacionPage() {
       `}</style>
 
       <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10" style={{ zIndex: 1 }}>
-        <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-48 sm:w-60 object-contain mb-6" />
+        <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-56 sm:w-64 object-contain mb-6" />
 
         <h1 className="text-2xl sm:text-3xl font-bold text-white text-center max-w-md">
           Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
@@ -80,7 +80,7 @@ export default function PresentacionPage() {
           texto={TEXTO_COMPARTIR}
           className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
         >
-          <span style={{ color: "#94A3B8" }}>¿No sos el dueño del local? Compartile este link ↗</span>
+          <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
         </BotonCompartir>
 
         <div className="flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">

@@ -15,7 +15,7 @@ export default function ResumenDemoPage() {
       <VistaPreviaResumen />
 
       <p className="text-xs text-center" style={{ color: "var(--c-text4)" }}>
-        Esta pantalla usa datos de ejemplo. Explorá Venta, Caja, Productos y Clientes en el menú.
+        Esta pantalla usa datos de ejemplo. Explora Venta, Caja, Productos y Clientes en el menú.
       </p>
     </div>
   )
