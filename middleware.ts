@@ -50,7 +50,13 @@ export default async function middleware(req: NextRequest) {
   // sesión — la leen tanto quienes todavía no tienen cuenta como los
   // clientes finales de un negocio que usa Nelyx, que nunca inician sesión
   // acá pero sí son titulares de datos que un dueño carga sobre ellos.
-  if (pathname === "/auth/login" || pathname === "/auth/forzar-salida" || pathname === "/auth/recuperar" || pathname === "/auth/restablecer" || pathname.startsWith("/legal/")) {
+  //
+  // /presentacion/* es la página pública de venta (QR en terreno, link de
+  // WhatsApp) y su demo simulada — tiene que verla cualquiera sin cuenta.
+  // La demo NUNCA llama a una Server Action real ni toca la DB (ver
+  // app/presentacion/demo/datos-demo.ts): es solo UI con datos fijos, así
+  // que no hay ningún permiso real que verificar acá.
+  if (pathname === "/auth/login" || pathname === "/auth/forzar-salida" || pathname === "/auth/recuperar" || pathname === "/auth/restablecer" || pathname.startsWith("/legal/") || pathname.startsWith("/presentacion")) {
     // Una Server Action invocada DESDE /auth/login (p. ej. obtenerEmpleadosDeMiCuenta,
     // que se llama justo después de iniciar sesión, antes de salir de esta pantalla)
     // también le llega al middleware como POST a esta misma ruta. Si se redirige
