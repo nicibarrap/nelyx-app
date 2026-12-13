@@ -38,8 +38,31 @@ export default function PresentacionPage() {
         }
         .cta-glow-verde { animation: pulso-glow-verde 2.6s ease-in-out infinite; }
         .cta-glow-celeste { animation: pulso-glow-celeste 2.6s ease-in-out infinite; animation-delay: 0.4s; }
+
+        /* Barrido detrás de los chips de módulos — un brillo girando
+           despacio (puro CSS, sin 3D ni librerías) que de paso va
+           destacando cada chip por turno, como si el barrido lo
+           "encendiera" al pasar. Da la sensación de algo tecnológico
+           en movimiento sin arriesgar legibilidad ni rendimiento en un
+           celular modesto. */
+        @keyframes girar-barrido {
+          0% { transform: translate(-50%, -50%) rotate(0deg); }
+          100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        @keyframes destacar-chip {
+          0%, 100% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
+          5% { transform: scale(1.07); border-color: rgba(56,189,248,0.55); box-shadow: 0 0 18px 2px rgba(56,189,248,0.4); }
+          12% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
+        }
+        .modulos-barrido {
+          position: absolute; top: 50%; left: 50%; width: 230px; height: 230px;
+          background: conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.35) 10%, transparent 24%);
+          filter: blur(22px);
+          animation: girar-barrido 7s linear infinite;
+        }
+        .modulo-chip { animation: destacar-chip 6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .cta-glow-verde, .cta-glow-celeste { animation: none !important; }
+          .cta-glow-verde, .cta-glow-celeste, .modulos-barrido, .modulo-chip { animation: none !important; }
         }
       `}</style>
 
@@ -83,12 +106,13 @@ export default function PresentacionPage() {
           <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
         </BotonCompartir>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
-          {MODULOS.map((m) => (
+        <div className="relative flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
+          <div className="modulos-barrido" aria-hidden="true" />
+          {MODULOS.map((m, i) => (
             <span
               key={m.label}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
-              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#CBD5E1" }}
+              className="modulo-chip relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border"
+              style={{ background: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)", color: "#CBD5E1", animationDelay: `${i}s` }}
             >
               <span>{m.icon}</span>{m.label}
             </span>
