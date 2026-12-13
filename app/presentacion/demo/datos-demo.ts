@@ -51,3 +51,52 @@ export const RESUMEN_DEMO = {
   productosStockBajo: PRODUCTOS_DEMO.filter((p) => p.stock <= 5).length,
   clientesConDeuda: CLIENTES_DEMO.filter((c) => c.deuda > 0).length,
 }
+
+// ── Datos para el resumen enriquecido (landing + /presentacion/demo/resumen) ──
+
+export const GRAFICO_MENSUAL_DEMO = [
+  { dia: "1", ventas: 620000, gastos: 410000 },
+  { dia: "5", ventas: 780000, gastos: 380000 },
+  { dia: "10", ventas: 690000, gastos: 520000 },
+  { dia: "15", ventas: 910000, gastos: 460000 },
+  { dia: "20", ventas: 840000, gastos: 510000 },
+  { dia: "25", ventas: 1050000, gastos: 490000 },
+  { dia: "29", ventas: 1250000, gastos: 870000 },
+]
+
+export const GASTOS_MAYORES_DEMO = [
+  { categoria: "Mercadería", monto: 420000 },
+  { categoria: "Arriendo", monto: 250000 },
+  { categoria: "Luz", monto: 80000 },
+  { categoria: "Transporte", monto: 65000 },
+]
+
+export const PRODUCTOS_MAS_VENDIDOS_DEMO = [
+  { nombre: "Coca-Cola 1.5L", emoji: "🥤", monto: 184500, pct: 34 },
+  { nombre: "Cerveza Cristal 6pack", emoji: "🍺", monto: 148200, pct: 27 },
+  { nombre: "Pan de molde", emoji: "🍞", monto: 96400, pct: 18 },
+]
+
+export const VENTAS_POR_DIA_DEMO = [
+  { dia: "Lun", pct: 55 },
+  { dia: "Mar", pct: 60 },
+  { dia: "Mié", pct: 58 },
+  { dia: "Jue", pct: 68 },
+  { dia: "Vie", pct: 100 },
+  { dia: "Sáb", pct: 92 },
+  { dia: "Dom", pct: 40 },
+]
+
+export const CUANDO_VENDES_MAS_DEMO = {
+  diaTop: "Viernes",
+  horaTop: "18:00 – 20:00",
+  nota: "Casi el doble que un día cualquiera de semana.",
+}
+
+export type EventoCalendarioDemo = { tipo: "Costo fijo" | "Recordatorio" | "Tarea"; titulo: string; fecha: string; monto?: number }
+
+export const EVENTOS_CALENDARIO_DEMO: EventoCalendarioDemo[] = [
+  { tipo: "Costo fijo", titulo: "Pago arriendo", fecha: "15 Jun", monto: 250000 },
+  { tipo: "Recordatorio", titulo: "Pedido a Proveedor ABC", fecha: "18 Jun" },
+  { tipo: "Tarea", titulo: "Hacer inventario de bebidas", fecha: "20 Jun" },
+]

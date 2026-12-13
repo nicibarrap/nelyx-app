@@ -1,9 +1,10 @@
 "use client"
 import { useState } from "react"
 import { toast } from "sonner"
+import { BotonCompartir } from "@/components/shared/boton-compartir"
 
 const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
-const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde el celular. Primer mes gratis 👇"
+const TEXTO_COMPARTIR = "Mirá Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 export function PresentacionAdminClient({ qrDataUrl }: { qrDataUrl: string }) {
   const [copiando, setCopiando] = useState(false)
@@ -16,24 +17,6 @@ export function PresentacionAdminClient({ qrDataUrl }: { qrDataUrl: string }) {
       setTimeout(() => setCopiando(false), 1500)
     } catch {
       toast.error("No se pudo copiar — copialo manualmente")
-    }
-  }
-
-  async function compartir() {
-    // navigator.share abre la hoja nativa del sistema (WhatsApp, Instagram,
-    // Mensajes, Correo, lo que tenga instalado el celular) — no hace falta
-    // armar un link por red social. Solo existe en navegadores con soporte
-    // (Chrome/Safari en celular, no en todos los de escritorio), así que se
-    // cae a copiar el enlace si no está disponible.
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Nelyx", text: TEXTO_COMPARTIR, url: URL_PRESENTACION })
-      } catch {
-        // AbortError si la persona cierra la hoja de compartir sin elegir
-        // nada — no es un error real, no hace falta avisar nada.
-      }
-    } else {
-      copiarEnlace()
     }
   }
 
@@ -77,12 +60,11 @@ export function PresentacionAdminClient({ qrDataUrl }: { qrDataUrl: string }) {
           </button>
         </div>
 
-        <button
-          onClick={compartir}
+        <BotonCompartir
+          url={URL_PRESENTACION}
+          texto={TEXTO_COMPARTIR}
           className="w-full h-11 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2"
-        >
-          ↗ Compartir
-        </button>
+        />
         <p className="text-[11px] mt-2 text-center" style={{ color: "var(--c-text4)" }}>
           Abre WhatsApp, Instagram u otra app para compartir, según lo que tengas instalado en el celular.
         </p>
