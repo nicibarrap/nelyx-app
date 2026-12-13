@@ -50,6 +50,13 @@ export const RESUMEN_DEMO = {
   cantidadVentasHoy: VENTAS_HOY_DEMO.length,
   productosStockBajo: PRODUCTOS_DEMO.filter((p) => p.stock <= 5).length,
   clientesConDeuda: CLIENTES_DEMO.filter((c) => c.deuda > 0).length,
+  // Resto de las filas de "Resumen del día" (mismo patrón que
+  // /dashboard/resumen) — números de ejemplo, no derivados de nada más.
+  gastosHoy: 18200,
+  cobrosHoy: 15000,
+  movimientosHoy: 7,
+  cxcCreadasHoy: 1,
+  alertasPendientes: 3,
 }
 
 // ── Datos para el resumen enriquecido (landing + /presentacion/demo/resumen) ──

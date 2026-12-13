@@ -81,7 +81,7 @@ export default function PresentacionPage() {
             (gráfico, "En vivo" pulsando) y de paso muestra info real de
             valor (gastos, productos, cuándo se vende más, calendario). */}
         <div className="w-full max-w-2xl mt-10 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-          <VistaPreviaResumen />
+          <VistaPreviaResumen compact />
         </div>
       </main>
 
