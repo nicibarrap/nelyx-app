@@ -32,6 +32,10 @@ const TABLAS_A_LIMPIAR = [
   // un test que escanea un código de barras ya "aprendido" por un test
   // anterior no prueba lo que cree que prueba.
   "CatalogoProducto",
+  // Tampoco cuelga de User (solicitarDemo es la única Server Action sin
+  // sesión del proyecto, ver presentacion-acciones.ts) — sin limpiarla, un
+  // test de rate-limit por IP puede heredar intentos de un test anterior.
+  "IntentoSolicitudDemo",
 ]
 
 beforeEach(async () => {
