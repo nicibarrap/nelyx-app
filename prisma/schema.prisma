@@ -799,6 +799,18 @@ model IntentoResetPassword {
   @@index([email, createdAt])
 }
 
+// Rate limit del formulario público "Reservar demo" de /presentacion —
+// mismo patrón que IntentoResetPassword, pero solo por IP: acá no hay un
+// email de cuenta existente contra el cual contar, cualquiera que entre a
+// la página puede dejar sus datos.
+model IntentoSolicitudDemo {
+  id        String   @id @default(cuid())
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+}
+
 model NotificacionConfig {
   id               String   @id @default(cuid())
   userId           String   @unique
