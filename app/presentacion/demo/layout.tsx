@@ -3,6 +3,7 @@ import Link from "next/link"
 import { AvisoDemoProvider } from "./aviso-demo"
 import { NEGOCIO_DEMO } from "./datos-demo"
 import { linkWhatsApp } from "../constantes"
+import { TEMA_OSCURO_FORZADO } from "../tema-oscuro-forzado"
 
 export const metadata: Metadata = { title: "Demo — Nelyx" }
 
@@ -17,7 +18,7 @@ const NAV = [
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
   return (
     <AvisoDemoProvider>
-      <div className="flex h-dvh overflow-hidden" style={{ backgroundColor: "var(--c-bg)", colorScheme: "dark" }}>
+      <div className="flex h-dvh overflow-hidden" style={{ ...TEMA_OSCURO_FORZADO, backgroundColor: "var(--c-bg)" }}>
         {/* ── Sidebar (misma estructura visual que el dashboard real,
             pero con datos y navegación 100% locales a esta demo) ── */}
         <aside
@@ -25,7 +26,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
           style={{ background: "var(--c-sidebar)", borderColor: "var(--c-border)" }}
         >
           <div className="px-2 pb-4">
-            <p className="text-sm font-bold text-white">Nelyx</p>
+            <p className="text-sm font-bold" style={{ color: "var(--c-text)" }}>Nelyx</p>
             <p className="text-[11px] mt-0.5" style={{ color: "var(--c-text3)" }}>{NEGOCIO_DEMO}</p>
           </div>
           {NAV.map((item) => (

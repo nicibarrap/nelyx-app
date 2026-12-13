@@ -238,6 +238,7 @@ export function Sidebar({ userRole, modulosPermitidos, esEmpleado }: { userRole:
               { href: "/admin/clientes", icon: "👥", label: "Clientes NELYX", badge: 0 },
               { href: "/admin/soporte", icon: "💬", label: "Soporte NELYX", badge: noLeidosSoporte },
               { href: "/admin/sugerencias", icon: "💡", label: "Sugerencias", badge: nuevasSugerencias },
+              { href: "/admin/presentacion", icon: "📱", label: "QR y compartir", badge: 0 },
             ].map(item => (
               <Link key={item.href} href={item.href}
                 onClick={e => { if (esClickNormal(e)) { e.preventDefault(); navegarA(item.href) } }}
