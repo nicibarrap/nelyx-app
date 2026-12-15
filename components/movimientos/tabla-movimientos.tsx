@@ -223,7 +223,7 @@ export function TablaMovimientos({ movimientos }: { movimientos: any[] }) {
                     {categoria}
                   </span>
                 )}
-                {nombreProducto && <span className="text-[11px] text-[var(--c-text3)] truncate">{getEmojiProducto(m.producto.nombre)} {nombreProducto}</span>}
+                {nombreProducto && <span className="text-[11px] text-[var(--c-text3)] truncate">{m.producto.emoji || getEmojiProducto(m.producto.nombre, m.producto.categoria)} {nombreProducto}</span>}
                 {clienteNombre && <span className="text-[11px] text-sky-400/80 truncate">👤 {clienteNombre}</span>}
                 {m.metodoPago && <span className="text-[11px] text-[var(--c-text4)] truncate">{ICONO_METODO_PAGO[m.metodoPago] ?? "💳"} {m.metodoPago}</span>}
               </div>

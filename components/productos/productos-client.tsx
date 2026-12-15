@@ -42,7 +42,7 @@ const MOTIVOS_AJUSTE: { value: TipoMovimientoStock; label: string }[] = [
 
 type Producto = {
   id: string; nombre: string; precio: number | null; costo: number | null
-  descripcion: string | null; categoria: string | null; sku: string | null
+  descripcion: string | null; categoria: string | null; emoji: string | null; sku: string | null
   codigoBarras: string | null
   stock: number | null; stockMinimo: number | null; activo: boolean
   unidadMedida: string; unidadPersonalizada: string | null; formaVenta: string
@@ -231,9 +231,20 @@ function FormProducto({ inventarioActivo, producto, dbCategorias = [], dbUnidade
             distinguir "el usuario los vació" de "nunca estuvieron acá". */}
         <input type="hidden" name="inventarioActivo" value={inventarioActivo ? "1" : "0"} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre *</label>
-            <input name="nombre" required placeholder="Ej: Manzana, Coca Cola..." defaultValue={producto?.nombre} className={inp} />
+          <div className="flex gap-2">
+            <div className="w-16 flex-shrink-0">
+              <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Emoji</label>
+              {/* Cualquier emoji sirve, no solo uno de una lista fija — en el
+                  teclado del celular, mantener presionada la tecla del emoji
+                  abre el selector completo del sistema. */}
+              <input name="emoji" maxLength={8} placeholder="🛒"
+                defaultValue={producto?.emoji ?? (producto ? getEmojiProducto(producto.nombre, producto.categoria) : "")}
+                className={`${inp} text-center text-lg px-0`} />
+            </div>
+            <div className="flex-1">
+              <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre *</label>
+              <input name="nombre" required placeholder="Ej: Manzana, Coca Cola..." defaultValue={producto?.nombre} className={inp} />
+            </div>
           </div>
           <div>
             <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Categoría</label>
@@ -609,7 +620,7 @@ function ProductoDetalle({ producto, inventarioActivo, onEdit, onClose, onDelete
       <div className="sticky top-0 z-10 bg-[var(--c-card)] flex items-center justify-between px-5 py-4 border-b border-[var(--c-border)]">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-[var(--c-text)] flex items-center gap-1.5">{getEmojiProducto(producto.nombre, producto.categoria)} {producto.nombre}</h3>
+            <h3 className="font-bold text-[var(--c-text)] flex items-center gap-1.5">{producto.emoji || getEmojiProducto(producto.nombre, producto.categoria)} {producto.nombre}</h3>
             <CategoriaBadge categoria={producto.categoria} />
             <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${producto.activo ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-[var(--c-card2)] text-[var(--c-text3)] border-[var(--c-border)]"}`}>
               {producto.activo ? "Activo" : "Inactivo"}
@@ -1227,7 +1238,7 @@ export function ProductosClient({ productosData, customCategorias = [], customUn
                       className={`cursor-pointer transition-all ${isSelected ? "bg-sky-500/5" : "hover:bg-[var(--c-card2)]"}`}>
                       <td className="px-5 py-3.5">
                         <div>
-                          <p className="text-sm font-semibold text-[var(--c-text)] flex items-center gap-1.5">{getEmojiProducto(p.nombre, p.categoria)} {p.nombre}</p>
+                          <p className="text-sm font-semibold text-[var(--c-text)] flex items-center gap-1.5">{p.emoji || getEmojiProducto(p.nombre, p.categoria)} {p.nombre}</p>
                           {p.descripcion && <p className="text-[11px] text-[var(--c-text3)] truncate max-w-[160px]">{p.descripcion}</p>}
                         </div>
                       </td>

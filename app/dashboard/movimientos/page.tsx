@@ -40,7 +40,7 @@ export default async function MovimientosPage(props: { searchParams: Promise<{ m
     db.movimiento.findMany({
       where,
       include: {
-        producto: { select: { nombre: true } }, cliente: { select: { nombre: true, apellido: true } },
+        producto: { select: { nombre: true, categoria: true, emoji: true } }, cliente: { select: { nombre: true, apellido: true } },
         // Para mostrar la devolución y la venta nueva de un cambio de
         // producto como un par visualmente enlazado (ver registrarCambioProducto)
         // — cada fila puede apuntar a la otra, o ser apuntada por la otra.

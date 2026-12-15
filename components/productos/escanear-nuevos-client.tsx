@@ -31,6 +31,11 @@ type ItemLista = ItemEscaneado & {
   // pide una sola vez por producto y se guarda acá para no repetir la
   // llamada en cada render.
   emojiIA?: string | null
+  // Si el usuario edita el emoji a mano (cualquiera, no solo uno de la
+  // lista fija), esta elección le gana a emojiOFF/local/emojiIA — se
+  // guarda en la plantilla tal cual y queda persistido en el producto al
+  // importarlo, en vez de perderse como pasaba antes con todo emoji.
+  emojiManual?: string | null
 }
 
 const inp = "w-full bg-[var(--c-input)] border border-[var(--c-border)] rounded-xl px-3 h-10 text-sm text-[var(--c-text)] placeholder:text-[var(--c-text4)] outline-none focus:border-sky-500 transition-colors"
@@ -80,11 +85,13 @@ export function EscanearNuevosClient({ productosExistentes }: { productosExisten
     setItems(prev => prev.map(it => it.id === id ? { ...it, emojiIA: sugerido.emoji, categoria: it.categoria ?? sugerido.categoria } : it))
   }
 
-  // Orden de confianza: el emoji de la propia etiqueta de Open Food/Beauty/
-  // Products Facts (si vino) > el match local por palabras clave > la
-  // sugerencia de IA previa que pueda haber quedado desactualizada tras una
-  // edición — las dos primeras son instantáneas, gratis y determinísticas.
+  // Orden de confianza: lo que el usuario haya escrito a mano > el emoji de
+  // la propia etiqueta de Open Food/Beauty/Products Facts (si vino) > el
+  // match local por palabras clave > la sugerencia de IA previa que pueda
+  // haber quedado desactualizada tras una edición — las dos de en medio son
+  // instantáneas, gratis y determinísticas.
   function emojiVisible(it: ItemLista): string {
+    if (it.emojiManual) return it.emojiManual
     if (it.emojiOFF) return it.emojiOFF
     const local = getEmojiProducto(it.nombre, it.categoria)
     return local !== "📦" ? local : (it.emojiIA ?? local)
@@ -170,7 +177,7 @@ export function EscanearNuevosClient({ productosExistentes }: { productosExisten
 
   function handleGenerarPlantilla() {
     if (items.length === 0) { toast.error("Escanea al menos un producto primero"); return }
-    generarPlantillaDesdeEscaneo(items)
+    generarPlantillaDesdeEscaneo(items.map(it => ({ ...it, emoji: emojiVisible(it) })))
     toast.success(`📄 Plantilla descargada con ${items.length} producto${items.length === 1 ? "" : "s"}`)
   }
 
@@ -230,12 +237,20 @@ export function EscanearNuevosClient({ productosExistentes }: { productosExisten
 
                 {it.editando && (
                   <div className="mt-3 pl-8 space-y-2.5">
-                    {/* Si cambia el nombre a mano, el emoji ya resuelto desde
-                        Open Food/Beauty/Products Facts puede dejar de
-                        calzar — se descarta para que vuelva a resolverse
-                        por palabras clave (y, si hace falta, por IA) a
-                        partir del nombre nuevo. */}
-                    <input value={it.nombre} onChange={e => actualizarItem(it.id, { nombre: e.target.value, emojiOFF: null })} placeholder="Nombre" className={`${inp} h-9 text-xs`} />
+                    <div className="flex gap-2">
+                      {/* Editable: cualquier emoji, no solo uno de la lista fija
+                          — si se deja vacío, vuelve a calcularse solo (OFF/palabra
+                          clave/IA), igual que antes de tocarlo acá. */}
+                      <input value={it.emojiManual ?? emojiVisible(it)} onChange={e => actualizarItem(it.id, { emojiManual: e.target.value || null })}
+                        placeholder="🛒" maxLength={8} className={`${inp} h-9 w-14 flex-shrink-0 text-center text-base`} />
+                      {/* Si cambia el nombre a mano, el emoji ya resuelto desde
+                          Open Food/Beauty/Products Facts puede dejar de
+                          calzar — se descarta para que vuelva a resolverse
+                          por palabras clave (y, si hace falta, por IA) a
+                          partir del nombre nuevo (salvo que el usuario ya
+                          haya puesto uno manual, que siempre gana). */}
+                      <input value={it.nombre} onChange={e => actualizarItem(it.id, { nombre: e.target.value, emojiOFF: null })} placeholder="Nombre" className={`${inp} h-9 text-xs flex-1`} />
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {CATEGORIAS_RAPIDAS.map(c => (
                         <button key={c} type="button" onClick={() => actualizarItem(it.id, { categoria: it.categoria === c ? null : c })}

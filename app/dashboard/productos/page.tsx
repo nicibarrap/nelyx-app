@@ -19,7 +19,7 @@ export default async function ProductosPage() {
       // bastante por cada producto, así que no tiene sentido traerla aquí.
       select: {
         id: true, nombre: true, precio: true, costo: true, descripcion: true,
-        categoria: true, sku: true, codigoBarras: true, stock: true, stockMinimo: true,
+        categoria: true, emoji: true, sku: true, codigoBarras: true, stock: true, stockMinimo: true,
         unidadMedida: true, unidadPersonalizada: true, formaVenta: true, controlaInventario: true,
         unidadVentaCantidad: true, unidadVentaTipo: true, ventaMinima: true, activo: true, createdAt: true,
       },
@@ -95,6 +95,7 @@ export default async function ProductosPage() {
     costo: p.costo ? Number(p.costo) : null,
     descripcion: p.descripcion,
     categoria: p.categoria,
+    emoji: p.emoji,
     sku: p.sku,
     codigoBarras: p.codigoBarras,
     stock: p.stock,
