@@ -14,6 +14,7 @@ import { getColorCategoria } from "@/lib/categorias"
 import { sugerirCategoria } from "@/lib/sugerencias-producto"
 import { getEmojiProducto } from "@/lib/emojis"
 import { obtenerClasificacionSugeridaIA } from "@/app/actions/emoji-ia-acciones"
+import { SelectorEmoji } from "@/components/shared/selector-emoji"
 
 const PASOS = ["Inicio", "Tipo", "Información", "Compra", "Venta", "Mínimo", "Resumen"]
 
@@ -377,8 +378,8 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
               <div className="flex gap-2">
                 <div className="w-16 flex-shrink-0">
                   <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Emoji</label>
-                  <input value={emoji} onChange={e => { setEmoji(e.target.value); setEmojiFueSugerido(false) }}
-                    placeholder="🛒" maxLength={8} className={`${inp} text-center text-lg px-0`} />
+                  <SelectorEmoji value={emoji} onChange={e => { setEmoji(e); setEmojiFueSugerido(false) }}
+                    triggerClassName={`${inp} text-center text-lg px-0 flex items-center justify-center`} />
                 </div>
                 <div className="flex-1">
                   <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre del producto *</label>
