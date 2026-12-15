@@ -903,7 +903,7 @@ export function ProductosClient({ productosData, customCategorias = [], customUn
     setProductos(productosData)
   }, [productosData])
   const [searchQuery, setSearchQuery] = useState("")
-  const [filtro, setFiltro] = useState("todos")
+  const [filtro, setFiltro] = useState("activos")
   const [categoriaFiltro, setCategoriaFiltro] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -1175,9 +1175,9 @@ export function ProductosClient({ productosData, customCategorias = [], customUn
           <div className="text-center py-16">
             <p className="text-4xl mb-3">📦</p>
             <p className="text-sm text-[var(--c-text3)] font-medium">
-              {searchQuery || filtro !== "todos" ? "No hay productos con ese filtro" : "Sin productos aún"}
+              {searchQuery || productos.length > 0 ? "No hay productos con ese filtro" : "Sin productos aún"}
             </p>
-            {!searchQuery && filtro === "todos" && (
+            {!searchQuery && productos.length === 0 && (
               <button onClick={() => setShowForm(true)} className="mt-3 text-xs text-sky-400 hover:text-sky-300">
                 + Agrega tu primer producto
               </button>
