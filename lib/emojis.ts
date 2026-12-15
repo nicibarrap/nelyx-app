@@ -96,7 +96,7 @@ const REGLAS_EMOJI: [string[], string][] = [
   [["perro"], "🐕"],
   [["gato"], "🐈"],
   [["zapato", "zapatilla", "sandalia", "bototo"], "👟"],
-  [["camisa", "polera", "chaleco", "chaqueta"], "👕"],
+  [["camisa", "polera", "chaleco", "chaqueta", "ropa", "vestuario", "vestimenta", "polerón", "poleron"], "👕"],
   [["pantalon", "pantalón", "short", "jeans"], "👖"],
   [["remedio", "medicamento", "pastilla", "analgesico", "analgésico"], "💊"],
 ]

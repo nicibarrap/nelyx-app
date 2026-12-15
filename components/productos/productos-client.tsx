@@ -11,6 +11,7 @@ import { unidadesParaForma, formatearStock, deInterno, aInterno, labelUnidad, ty
 import { getColorCategoria } from "@/lib/categorias"
 import { getEmojiProducto } from "@/lib/emojis"
 import { CampoFecha } from "@/components/shared/campo-fecha"
+import { SelectorEmoji } from "@/components/shared/selector-emoji"
 import { ProductoWizard } from "@/components/productos/producto-wizard"
 import { DIRECCION_MOTIVO_AJUSTE, MOTIVOS_PERDIDA_RECONOCIDA, type TipoMovimientoStock } from "@/lib/stock"
 import { obtenerHistorialProducto } from "@/app/actions/kardex-acciones"
@@ -150,6 +151,7 @@ function FormProducto({ inventarioActivo, producto, dbCategorias = [], dbUnidade
   const todasCategorias = allCats.filter((c, i) => allCats.findIndex(x => x.toLowerCase() === c.toLowerCase()) === i).sort((a,b) => a.localeCompare(b))
   const [margenPreview, setMargenPreview] = useState({ precio: producto?.precio ?? 0, costo: producto?.costo ?? 0 })
   const margen = getMargen(margenPreview.precio, margenPreview.costo)
+  const [emoji, setEmoji] = useState(producto?.emoji ?? (producto ? getEmojiProducto(producto.nombre, producto.categoria) : ""))
 
   const [formaVenta, setFormaVenta] = useState<FormaVenta>((producto?.formaVenta as FormaVenta) ?? "unidad")
   const [codigoBarras, setCodigoBarras] = useState(producto?.codigoBarras ?? "")
@@ -234,12 +236,8 @@ function FormProducto({ inventarioActivo, producto, dbCategorias = [], dbUnidade
           <div className="flex gap-2">
             <div className="w-16 flex-shrink-0">
               <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Emoji</label>
-              {/* Cualquier emoji sirve, no solo uno de una lista fija — en el
-                  teclado del celular, mantener presionada la tecla del emoji
-                  abre el selector completo del sistema. */}
-              <input name="emoji" maxLength={8} placeholder="🛒"
-                defaultValue={producto?.emoji ?? (producto ? getEmojiProducto(producto.nombre, producto.categoria) : "")}
-                className={`${inp} text-center text-lg px-0`} />
+              <SelectorEmoji value={emoji} onChange={setEmoji} triggerClassName={`${inp} text-center text-lg px-0 flex items-center justify-center`} />
+              <input type="hidden" name="emoji" value={emoji} />
             </div>
             <div className="flex-1">
               <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre *</label>

@@ -31,6 +31,13 @@ describe("getEmojiProducto no confunde una palabra clave con un substring de otr
   it("'pan ' sigue sin calzar dentro de 'pantalón' (ya funcionaba, no debe regresionar)", () => {
     expect(getEmojiProducto("Pantalón jeans")).toBe("👖")
   })
+
+  // Hallazgo reportado por el usuario: un producto llamado literalmente
+  // "Ropa" (sin palabra más específica como "polera" o "pantalón") quedaba
+  // sin emoji automático.
+  it("'Ropa' como nombre genérico recibe el emoji de polera", () => {
+    expect(getEmojiProducto("Ropa")).toBe("👕")
+  })
 })
 
 // Regresión del hallazgo reportado por el usuario al escanear productos:

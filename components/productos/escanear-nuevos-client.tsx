@@ -7,6 +7,7 @@ import { generarPlantillaDesdeEscaneo, type ItemEscaneado } from "@/lib/importac
 import { getColorCategoria } from "@/lib/categorias"
 import { getEmojiProducto } from "@/lib/emojis"
 import { sugerirCategoria } from "@/lib/sugerencias-producto"
+import { SelectorEmoji } from "@/components/shared/selector-emoji"
 import dynamic from "next/dynamic"
 // Carga perezosa: @zxing/library (el fallback del escáner) es una
 // librería de decodificación no trivial que antes se incluía en el bundle
@@ -241,8 +242,8 @@ export function EscanearNuevosClient({ productosExistentes }: { productosExisten
                       {/* Editable: cualquier emoji, no solo uno de la lista fija
                           — si se deja vacío, vuelve a calcularse solo (OFF/palabra
                           clave/IA), igual que antes de tocarlo acá. */}
-                      <input value={it.emojiManual ?? emojiVisible(it)} onChange={e => actualizarItem(it.id, { emojiManual: e.target.value || null })}
-                        placeholder="🛒" maxLength={8} className={`${inp} h-9 w-14 flex-shrink-0 text-center text-base`} />
+                      <SelectorEmoji value={it.emojiManual ?? emojiVisible(it)} onChange={v => actualizarItem(it.id, { emojiManual: v || null })}
+                        triggerClassName={`${inp} h-9 w-14 flex-shrink-0 text-center text-base flex items-center justify-center`} />
                       {/* Si cambia el nombre a mano, el emoji ya resuelto desde
                           Open Food/Beauty/Products Facts puede dejar de
                           calzar — se descarta para que vuelva a resolverse
