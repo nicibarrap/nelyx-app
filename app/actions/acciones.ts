@@ -17,6 +17,7 @@ import { verificarCuentaActivaOExpulsar } from "@/lib/sesion-activa"
 import { registrarSiProductoQuedaSinEmoji } from "@/lib/catalogo-telemetria"
 import { registrarProductoGlobal } from "@/lib/catalogo-global"
 import { sugerirClasificacionIA } from "@/lib/emoji-ia"
+import { getEmojiProducto } from "@/lib/emojis"
 import { resolverCajaParaMovimiento } from "@/app/actions/caja-acciones"
 import type { ResultadoVenta } from "@/lib/tipos-venta"
 import { ETIQUETAS, calcularDesglosePago, formatCLP, capitalizarSiEsMayuscula } from "@/lib/utils"
@@ -1097,15 +1098,22 @@ export async function crearProducto(formData: FormData): Promise<{ ok: boolean; 
 
   // Respaldo del lado del servidor para cuando no llegó categoría desde el
   // formulario (ej. el asistente no alcanzó a terminar su propia sugerencia
-  // por IA antes de que el usuario confirmara, o algún otro llamador de
-  // esta acción) — mismo motivo que en importarProductosMasivo: la
-  // categoría sí queda guardada, a diferencia del emoji, así que mejorarla
-  // acá beneficia cada vez que se muestre este producto, para siempre.
+  // por IA antes de que el usuario confirmara, o algún otro llamador de esta
+  // acción) — mismo motivo que en importarProductosMasivo.
   let categoriaFinal = (formData.get("categoria") as string)?.trim() || null
+  let emojiSugeridoPorIA: string | null = null
   if (!categoriaFinal) {
     const sugerido = await sugerirClasificacionIA(nombre).catch(() => null)
-    if (sugerido) categoriaFinal = sugerido.categoria
+    if (sugerido) { categoriaFinal = sugerido.categoria; emojiSugeridoPorIA = sugerido.emoji }
   }
+
+  // El emoji normalmente ya viene elegido desde el cliente (wizard o
+  // escaneo), precargado con la misma sugerencia por palabra clave/IA que ve
+  // el usuario ahí, pero editable por si quiere poner uno distinto. Si no
+  // llega nada desde el cliente (otros llamadores, tests), se calcula acá
+  // del mismo modo, para que el producto nunca quede sin emoji guardado.
+  const emojiEnviado = (formData.get("emoji") as string)?.trim() || null
+  const emojiFinal = emojiEnviado || emojiSugeridoPorIA || getEmojiProducto(nombre, categoriaFinal)
 
   let producto
   try {
@@ -1116,6 +1124,7 @@ export async function crearProducto(formData: FormData): Promise<{ ok: boolean; 
         costo,
         descripcion: (formData.get("descripcion") as string)?.trim() || null,
         categoria: categoriaFinal,
+        emoji: emojiFinal,
         sku: (formData.get("sku") as string)?.trim() || null,
         codigoBarras: (formData.get("codigoBarras") as string)?.trim() || null,
         // El stock real se establece después, vía Kardex (tipo "inventario_inicial"),
@@ -1189,6 +1198,7 @@ export async function importarProductosMasivo(productos: {
   stockMinimo: number
   descripcion: string | null
   fechaVencimiento?: string | null
+  emoji?: string | null
 }[]): Promise<{ ok: boolean; error?: string; exitosos: number; total: number; errores: string[] }> {
  try {
   const session = await getSessionEscritura("productos")
@@ -1237,6 +1247,7 @@ export async function importarProductosMasivo(productos: {
 
       const unidadMedida = p.formaVenta === "peso" ? "kg" : "unidad"
       const stockInterno = aInterno(p.stock, unidadMedida)
+      const emojiFinal = p.emoji?.trim() || getEmojiProducto(p.nombre, categoriaFinal)
       const producto = await db.producto.create({
         data: {
           nombre: p.nombre,
@@ -1244,6 +1255,7 @@ export async function importarProductosMasivo(productos: {
           costo: p.costo,
           descripcion: p.descripcion,
           categoria: categoriaFinal,
+          emoji: emojiFinal,
           sku: p.sku,
           codigoBarras: p.codigoBarras,
           stock: 0, // se establece después vía Kardex, igual que en la creación manual
@@ -1363,6 +1375,14 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
 
   validarNumerosProducto({ precio, costo, stock: null, stockMinimo, ventaMinima, unidadVentaCantidad })
 
+  const categoriaEditada = (formData.get("categoria") as string)?.trim() || null
+  // Igual que en crearProducto: si el formulario de editar no manda un
+  // emoji explícito (el campo viene precargado y editable, así que en
+  // condiciones normales siempre llega algo), se recalcula acá para no
+  // dejar el producto sin ninguno.
+  const emojiEnviado = (formData.get("emoji") as string)?.trim() || null
+  const emoji = emojiEnviado || getEmojiProducto(nombre, categoriaEditada)
+
   try {
     await db.producto.update({
       where: { id },
@@ -1371,7 +1391,8 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
         precio,
         costo,
         descripcion: (formData.get("descripcion") as string)?.trim() || null,
-        categoria: (formData.get("categoria") as string)?.trim() || null,
+        categoria: categoriaEditada,
+        emoji,
         sku,
         codigoBarras,
         stockMinimo,
@@ -1390,9 +1411,8 @@ export async function actualizarProducto(id: string, formData: FormData): Promis
     }
     throw err
   }
-  const categoriaEditada = (formData.get("categoria") as string)?.trim()
   if (categoriaEditada) await asegurarCategoriaPersonalizada(session.user.id, categoriaEditada)
-  await registrarProductoGlobal(codigoBarras, nombre, categoriaEditada || null)
+  await registrarProductoGlobal(codigoBarras, nombre, categoriaEditada)
   revalidatePath("/dashboard/productos")
   revalidatePath("/dashboard/resumen")
   return { ok: true }

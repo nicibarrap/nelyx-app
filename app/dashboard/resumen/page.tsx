@@ -40,7 +40,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
     generarCostosDelMes(session!.user.id, mes, anio),
     db.movimiento.findMany({
       where: { userId: session!.user.id, fecha: { gte: new Date(anio,mes-1,1), lt: new Date(anio,mes,1) } },
-      include: { producto: { select: { nombre: true, formaVenta: true, unidadMedida: true, unidadPersonalizada: true } }, cliente: { select: { nombre: true, apellido: true } } },
+      include: { producto: { select: { nombre: true, categoria: true, emoji: true, formaVenta: true, unidadMedida: true, unidadPersonalizada: true } }, cliente: { select: { nombre: true, apellido: true } } },
       orderBy: [{ fecha: "desc" }, { createdAt: "desc" }]
     }),
     db.deuda.findMany({ where: { userId: session!.user.id, pagada: false }, orderBy: { fechaVence: "asc" } }),
@@ -125,7 +125,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
 
   // Productos más vendidos — Top 5, con utilidad/margen reales (Financial Engine)
   const conteoProductos: Record<string, {
-    nombre: string; unidades: number; total: number; utilidad: number; conUtilidad: boolean
+    nombre: string; categoria: string | null; emoji: string | null; unidades: number; total: number; utilidad: number; conUtilidad: boolean
     formaVenta: string; unidadMedida: string; unidadPersonalizada: string | null
   }> = {}
   // DEVOLUCION entra al total/utilidad (resta lo que había sumado la venta
@@ -134,7 +134,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
   movimientos.filter(mv => (mv.tipo === "VENTA" || mv.tipo === "DEVOLUCION") && mv.producto).forEach(mv => {
     const id = mv.productoId!
     if (!conteoProductos[id]) conteoProductos[id] = {
-      nombre: mv.producto!.nombre, unidades: 0, total: 0, utilidad: 0, conUtilidad: false,
+      nombre: mv.producto!.nombre, categoria: mv.producto!.categoria, emoji: mv.producto!.emoji, unidades: 0, total: 0, utilidad: 0, conUtilidad: false,
       formaVenta: mv.producto!.formaVenta, unidadMedida: mv.producto!.unidadMedida, unidadPersonalizada: mv.producto!.unidadPersonalizada,
     }
     // Ventas de antes de que existiera "cantidad" en Movimiento (ver
@@ -381,7 +381,7 @@ export default async function ResumenPage(props: { searchParams: Promise<{ mes?:
                   return (
                     <div key={p.nombre}>
                       <div className="flex items-center justify-between mb-1.5 gap-2">
-                        <span className="text-xs text-[var(--c-text2)] truncate flex-1">{getEmojiProducto(p.nombre)} {p.nombre}</span>
+                        <span className="text-xs text-[var(--c-text2)] truncate flex-1">{p.emoji || getEmojiProducto(p.nombre, p.categoria)} {p.nombre}</span>
                         <span className="text-xs font-semibold text-[var(--c-text)] flex-shrink-0">{pct}%</span>
                       </div>
                       <div className="h-1.5 bg-[var(--c-card2)] rounded-full overflow-hidden">

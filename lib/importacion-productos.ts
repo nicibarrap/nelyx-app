@@ -7,11 +7,12 @@ import { sugerirCategoria } from "./sugerencias-producto"
 export const COLUMNAS_PLANTILLA = [
   "Nombre", "Categoría", "SKU", "Código de barras", "Precio", "Costo",
   "Forma de venta (Unidad o Peso)", "Stock inicial", "Stock mínimo", "Descripción", "Fecha de vencimiento",
+  "Emoji",
 ] as const
 
 const FILAS_EJEMPLO = [
-  { "Nombre": "EJEMPLO — bórrame antes de subir tu archivo", "Categoría": "Abarrotes", "SKU": "", "Código de barras": "", "Precio": 1500, "Costo": 1000, "Forma de venta (Unidad o Peso)": "Unidad", "Stock inicial": 20, "Stock mínimo": 5, "Descripción": "", "Fecha de vencimiento": "" },
-  { "Nombre": "EJEMPLO — Vacuno", "Categoría": "Carnes", "SKU": "", "Código de barras": "", "Precio": 8000, "Costo": 6000, "Forma de venta (Unidad o Peso)": "Peso", "Stock inicial": 10, "Stock mínimo": 2, "Descripción": "Se vende por Kg", "Fecha de vencimiento": "31-12-2026" },
+  { "Nombre": "EJEMPLO — bórrame antes de subir tu archivo", "Categoría": "Abarrotes", "SKU": "", "Código de barras": "", "Precio": 1500, "Costo": 1000, "Forma de venta (Unidad o Peso)": "Unidad", "Stock inicial": 20, "Stock mínimo": 5, "Descripción": "", "Fecha de vencimiento": "", "Emoji": "🛒" },
+  { "Nombre": "EJEMPLO — Vacuno", "Categoría": "Carnes", "SKU": "", "Código de barras": "", "Precio": 8000, "Costo": 6000, "Forma de venta (Unidad o Peso)": "Peso", "Stock inicial": 10, "Stock mínimo": 2, "Descripción": "Se vende por Kg", "Fecha de vencimiento": "31-12-2026", "Emoji": "🥩" },
 ]
 
 /** Arma el libro Excel completo (hoja de productos con formato + hoja de
@@ -23,7 +24,7 @@ function construirLibroExcel(filas: Record<string, any>[]) {
 
   ws["!cols"] = [
     { wch: 30 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 10 },
-    { wch: 10 }, { wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 28 }, { wch: 18 },
+    { wch: 10 }, { wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 28 }, { wch: 18 }, { wch: 8 },
   ]
 
   const filaInicio = 2
@@ -36,7 +37,7 @@ function construirLibroExcel(filas: Record<string, any>[]) {
   }
 
   const ultimaFila = filaInicio + Math.max(filas.length, 1) - 1
-  ws["!autofilter"] = { ref: `A1:K${ultimaFila}` }
+  ws["!autofilter"] = { ref: `A1:L${ultimaFila}` }
   XLSX.utils.book_append_sheet(wb, ws, "Productos")
 
   const instrucciones = [
@@ -51,6 +52,7 @@ function construirLibroExcel(filas: Record<string, any>[]) {
     { "Columna": "Stock mínimo", "Obligatorio": "No", "Qué poner": "Desde cuánto quieres que te avise \"stock bajo\". Si lo dejas vacío, se usa 5." },
     { "Columna": "Descripción", "Obligatorio": "No", "Qué poner": "Cualquier detalle adicional, opcional." },
     { "Columna": "Fecha de vencimiento", "Obligatorio": "No", "Qué poner": "Solo si el producto vence — formato DD-MM-AAAA (ej: 31-12-2026). Se guarda como el primer lote de este producto, y aparecerá en Alertas cuando esté por vencer." },
+    { "Columna": "Emoji", "Obligatorio": "No", "Qué poner": "El emoji que quieres que represente a este producto — puede ser cualquiera, no solo uno de una lista fija. Si lo dejas vacío, NELYX elige uno automático según el nombre y la categoría." },
   ]
   const wsInstrucciones = XLSX.utils.json_to_sheet(instrucciones)
   wsInstrucciones["!cols"] = [{ wch: 30 }, { wch: 16 }, { wch: 60 }]
@@ -71,10 +73,11 @@ export type ItemEscaneado = {
   categoria: string | null
   precio?: number | null
   costo?: number | null
+  emoji?: string | null
 }
 
-/** Genera la plantilla ya con el código de barras (y nombre/categoría, si
- * se detectaron) puestos en el mismo orden en que se escanearon — así no
+/** Genera la plantilla ya con el código de barras (y nombre/categoría/emoji,
+ * si se detectaron) puestos en el mismo orden en que se escanearon — así no
  * hace falta "hacer calzar" nada a mano, cada fila ya trae su propio dato
  * real en vez de un número de referencia inventado. */
 export function generarPlantillaDesdeEscaneo(items: ItemEscaneado[]): void {
@@ -90,6 +93,7 @@ export function generarPlantillaDesdeEscaneo(items: ItemEscaneado[]): void {
     "Stock mínimo": "",
     "Descripción": "",
     "Fecha de vencimiento": "",
+    "Emoji": it.emoji ?? "",
   }))
   const wb = construirLibroExcel(filas)
   XLSX.writeFile(wb, `productos-escaneados-nelyx-${new Date().toISOString().slice(0, 10)}.xlsx`)
@@ -127,6 +131,7 @@ export type ProductoValidado = {
   stockMinimo: number
   descripcion: string | null
   fechaVencimiento: string | null
+  emoji: string | null
 }
 
 export type FilaValidada = {
@@ -242,6 +247,7 @@ export function validarFilas(filas: FilaRaw[], productosExistentes: { sku: strin
         stock, stockMinimo,
         descripcion: String(fila["Descripción"] ?? "").trim() || null,
         fechaVencimiento,
+        emoji: String(fila["Emoji"] ?? "").trim() || null,
       },
     }
   })

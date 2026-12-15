@@ -12,6 +12,7 @@ const EscanerCodigoBarras = dynamic(() => import("@/components/shared/escaner-co
 import { CampoFecha } from "@/components/shared/campo-fecha"
 import { getColorCategoria } from "@/lib/categorias"
 import { sugerirCategoria } from "@/lib/sugerencias-producto"
+import { getEmojiProducto } from "@/lib/emojis"
 import { obtenerClasificacionSugeridaIA } from "@/app/actions/emoji-ia-acciones"
 
 const PASOS = ["Inicio", "Tipo", "Información", "Compra", "Venta", "Mínimo", "Resumen"]
@@ -69,6 +70,8 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
   const [nombre, setNombre] = useState("")
   const [categoria, setCategoria] = useState("")
   const [categoriaFueSugerida, setCategoriaFueSugerida] = useState(false)
+  const [emoji, setEmoji] = useState("")
+  const [emojiFueSugerido, setEmojiFueSugerido] = useState(false)
   const [formaVentaSugerida, setFormaVentaSugerida] = useState<TipoProducto | null>(null)
   const [customCatInput, setCustomCatInput] = useState("")
   const [customCats, setCustomCats] = useState<string[]>([])
@@ -135,41 +138,56 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
     setNombre(valor)
     // Solo sugiere si la categoría está vacía o si la actual también vino
     // de una sugerencia previa — nunca pisa una elección manual del usuario.
-    if (categoria !== "" && !categoriaFueSugerida) return
-    const sugerencia = sugerirCategoria(valor)
-    if (sugerencia.categoria) {
-      // Si la categoría sugerida todavía no existe en la grilla (ej. el
-      // usuario nunca ha usado "Ferretería"), se agrega localmente para que
-      // aparezca como botón visible y seleccionado — si no, quedaba elegida
-      // "por dentro" pero sin ningún botón resaltado, dando la sensación de
-      // que la sugerencia no hizo nada.
-      if (!todasCategorias.some(c => c.toLowerCase() === sugerencia.categoria!.toLowerCase())) {
-        setCustomCats(prev => [...prev, sugerencia.categoria!])
+    let categoriaParaEmoji = categoria
+    if (categoria === "" || categoriaFueSugerida) {
+      const sugerencia = sugerirCategoria(valor)
+      if (sugerencia.categoria) {
+        // Si la categoría sugerida todavía no existe en la grilla (ej. el
+        // usuario nunca ha usado "Ferretería"), se agrega localmente para que
+        // aparezca como botón visible y seleccionado — si no, quedaba elegida
+        // "por dentro" pero sin ningún botón resaltado, dando la sensación de
+        // que la sugerencia no hizo nada.
+        if (!todasCategorias.some(c => c.toLowerCase() === sugerencia.categoria!.toLowerCase())) {
+          setCustomCats(prev => [...prev, sugerencia.categoria!])
+        }
+        setCategoria(sugerencia.categoria)
+        setCategoriaFueSugerida(true)
+        categoriaParaEmoji = sugerencia.categoria
+      } else if (categoriaFueSugerida) {
+        setCategoria("")
+        setCategoriaFueSugerida(false)
+        categoriaParaEmoji = ""
       }
-      setCategoria(sugerencia.categoria)
-      setCategoriaFueSugerida(true)
-    } else if (categoriaFueSugerida) {
-      setCategoria("")
-      setCategoriaFueSugerida(false)
+      setFormaVentaSugerida(sugerencia.formaVenta)
     }
-    setFormaVentaSugerida(sugerencia.formaVenta)
+    // Emoji por palabra clave — se recalcula en vivo mientras se escribe el
+    // nombre, salvo que el usuario ya lo haya tocado a mano.
+    if (emoji === "" || emojiFueSugerido) {
+      const emojiLocal = getEmojiProducto(valor, categoriaParaEmoji || null)
+      if (emojiLocal !== "📦") { setEmoji(emojiLocal); setEmojiFueSugerido(true) }
+      else if (emojiFueSugerido) { setEmoji(""); setEmojiFueSugerido(false) }
+    }
   }
 
-  // Refs con el valor más reciente de nombre/categoría — la llamada a la IA
-  // (pedirCategoriaIASiHaceFalta) es asíncrona, así que al volver puede que
-  // el usuario ya haya seguido escribiendo o elegido una categoría a mano;
-  // leer el state directo del closure daría un valor viejo.
+  // Refs con el valor más reciente de nombre/categoría/emoji — la llamada a
+  // la IA (pedirCategoriaIASiHaceFalta) es asíncrona, así que al volver puede
+  // que el usuario ya haya seguido escribiendo o elegido algo a mano; leer
+  // el state directo del closure daría un valor viejo.
   const nombreRef = useRef(nombre)
   const categoriaRef = useRef(categoria)
+  const emojiRef = useRef(emoji)
+  const emojiFueSugeridoRef = useRef(emojiFueSugerido)
   useEffect(() => { nombreRef.current = nombre }, [nombre])
   useEffect(() => { categoriaRef.current = categoria }, [categoria])
+  useEffect(() => { emojiRef.current = emoji }, [emoji])
+  useEffect(() => { emojiFueSugeridoRef.current = emojiFueSugerido }, [emojiFueSugerido])
 
   // Respaldo con IA para cuando el usuario termina de escribir el nombre
   // (onBlur) y ni las palabras clave locales (handleNombreChange) ni él
   // mismo eligieron una categoría — mismo patrón y mismo costo bajo que el
-  // escaneo (ver escanear-nuevos-client.tsx). Nunca pisa una categoría que
-  // ya exista, y se ignora si el nombre cambió o ya se eligió algo mientras
-  // se esperaba la respuesta.
+  // escaneo (ver escanear-nuevos-client.tsx). Nunca pisa una categoría ni un
+  // emoji que ya haya elegido el usuario, y se ignora si el nombre cambió
+  // mientras se esperaba la respuesta.
   async function pedirCategoriaIASiHaceFalta() {
     const nombreActual = nombre.trim()
     if (!nombreActual || categoria !== "") return
@@ -181,6 +199,10 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
     }
     setCategoria(sugerido.categoria)
     setCategoriaFueSugerida(true)
+    if (emojiRef.current === "" || emojiFueSugeridoRef.current) {
+      setEmoji(sugerido.emoji)
+      setEmojiFueSugerido(true)
+    }
   }
 
   function agregarCategoria() {
@@ -241,6 +263,7 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
         const fd = new FormData()
         fd.set("nombre", nombre.trim())
         if (categoria) fd.set("categoria", categoria)
+        if (emoji.trim()) fd.set("emoji", emoji.trim())
         if (descripcion) fd.set("descripcion", descripcion)
         if (sku) fd.set("sku", sku)
         if (codigoBarras) fd.set("codigoBarras", codigoBarras)
@@ -351,19 +374,26 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
               <h3 className="text-base font-bold text-[var(--c-text)] mb-1">Información básica</h3>
               <p className="text-xs text-[var(--c-text3)] mb-3">Completa los datos principales de tu producto.</p>
 
-              <div>
-                <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre del producto *</label>
-                <input value={nombre} onChange={e => handleNombreChange(e.target.value)} onBlur={pedirCategoriaIASiHaceFalta} placeholder="Ej: Maní Premium" className={inp} />
-                {controlaInventario && tipoProducto === "unidad" && formaVentaSugerida === "peso" && (
-                  <div className="flex items-center gap-2 bg-amber-500/5 border border-amber-500/15 rounded-xl px-3 py-2 mt-2">
-                    <span className="text-sm flex-shrink-0">⚖️</span>
-                    <p className="text-[11px] text-[var(--c-text2)] flex-1">
-                      Este producto parece venderse por peso — elegiste "Unidad" en el paso anterior.
-                      <button type="button" onClick={() => setPaso(2)} className="text-sky-400 hover:text-sky-300 font-semibold ml-1">Volver y cambiarlo</button>
-                    </p>
-                  </div>
-                )}
+              <div className="flex gap-2">
+                <div className="w-16 flex-shrink-0">
+                  <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Emoji</label>
+                  <input value={emoji} onChange={e => { setEmoji(e.target.value); setEmojiFueSugerido(false) }}
+                    placeholder="🛒" maxLength={8} className={`${inp} text-center text-lg px-0`} />
+                </div>
+                <div className="flex-1">
+                  <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 block">Nombre del producto *</label>
+                  <input value={nombre} onChange={e => handleNombreChange(e.target.value)} onBlur={pedirCategoriaIASiHaceFalta} placeholder="Ej: Maní Premium" className={inp} />
+                </div>
               </div>
+              {controlaInventario && tipoProducto === "unidad" && formaVentaSugerida === "peso" && (
+                <div className="flex items-center gap-2 bg-amber-500/5 border border-amber-500/15 rounded-xl px-3 py-2">
+                  <span className="text-sm flex-shrink-0">⚖️</span>
+                  <p className="text-[11px] text-[var(--c-text2)] flex-1">
+                    Este producto parece venderse por peso — elegiste "Unidad" en el paso anterior.
+                    <button type="button" onClick={() => setPaso(2)} className="text-sky-400 hover:text-sky-300 font-semibold ml-1">Volver y cambiarlo</button>
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="text-[11px] text-[var(--c-text2)] font-medium mb-1 flex items-center gap-1.5">
@@ -583,7 +613,7 @@ export function ProductoWizard({ dbCategorias = [], onClose, onSuccess }: { dbCa
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="bg-[var(--c-card2)] rounded-xl p-3.5 border border-[var(--c-border)]">
                   <p className="text-[10px] font-bold text-[var(--c-text3)] uppercase mb-2">Información general</p>
-                  {[["Producto", nombre], ["Categoría", categoria || "—"], ["SKU", sku || "—"], ["Controla inventario", controlaInventario ? "Sí" : "No"]].map(([k, v]) => (
+                  {[["Producto", `${emoji ? emoji + " " : ""}${nombre}`], ["Categoría", categoria || "—"], ["SKU", sku || "—"], ["Controla inventario", controlaInventario ? "Sí" : "No"]].map(([k, v]) => (
                     <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-[var(--c-text3)]">{k}</span><span className="text-[var(--c-text)] font-medium">{v}</span></div>
                   ))}
                 </div>
