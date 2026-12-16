@@ -169,14 +169,32 @@ export async function escanearItemLoteCarga(loteId: string, codigoBarrasCrudo: s
     }
   }
 
-  const creado = await db.itemLoteCarga.create({
-    data: {
-      loteId, codigoBarras, nombre, categoria, precio,
-      entradas: [{ cantidad: 1, costo: null, fechaVencimiento: null }] as any,
-      escaneadoPorNombre: nombreActor,
-    },
-  })
-  return aDTO(creado)
+  try {
+    const creado = await db.itemLoteCarga.create({
+      data: {
+        loteId, codigoBarras, nombre, categoria, precio,
+        entradas: [{ cantidad: 1, costo: null, fechaVencimiento: null }] as any,
+        escaneadoPorNombre: nombreActor,
+      },
+    })
+    return aDTO(creado)
+  } catch (err: any) {
+    // Dos (o más) colaboradores escanearon el mismo código nuevo casi al
+    // mismo tiempo: el `findUnique` de más arriba no vio todavía la fila
+    // del otro, así que ambos intentan crearla — @@unique([loteId,
+    // codigoBarras]) deja pasar solo al primero. En vez de que el resto
+    // reciba un error crudo de Prisma, se tratan igual que un reescaneo
+    // normal del mismo código (agregan su propia entrada al item que el
+    // otro ya alcanzó a crear).
+    if (err?.code === "P2002") {
+      const yaCreado = await db.itemLoteCarga.findUniqueOrThrow({ where: { loteId_codigoBarras: { loteId, codigoBarras } } })
+      return conEntradasBloqueadas(yaCreado.id, session, (entradas) => {
+        entradas.push({ cantidad: 1, costo: null, fechaVencimiento: null })
+        return entradas
+      })
+    }
+    throw err
+  }
 }
 
 async function obtenerItemEditable(itemId: string, session: Awaited<ReturnType<typeof getSessionEscritura>>) {
