@@ -285,3 +285,53 @@ describe("permisos — módulo productos", () => {
     expect(item.escaneadoPorNombre).toBe("Ana")
   })
 })
+
+describe("concurrencia con 3 o más colaboradores a la vez", () => {
+  it("3 escaneos simultáneos del MISMO código nuevo no deben hacer fallar ninguno (antes: P2002 por create() duplicado)", async () => {
+    await crearDueno()
+    const loteId = await crearLoteCarga()
+
+    const resultados = await Promise.allSettled([
+      escanearItemLoteCarga(loteId, "7820000000001"),
+      escanearItemLoteCarga(loteId, "7820000000001"),
+      escanearItemLoteCarga(loteId, "7820000000001"),
+    ])
+
+    const rechazados = resultados.filter(r => r.status === "rejected")
+    expect(rechazados).toEqual([])
+
+    const lote = await obtenerLoteCarga(loteId)
+    expect(lote!.items).toHaveLength(1) // un solo item, no tres
+    expect(lote!.items[0].entradas).toHaveLength(3) // cada escaneo sumó su propia entrada
+  })
+
+  it("3 colaboradores editando cada uno un campo distinto de la MISMA entrada a la vez no se pisan entre sí", async () => {
+    await crearDueno()
+    const loteId = await crearLoteCarga()
+    const item = await escanearItemLoteCarga(loteId, "7820000000002")
+
+    await Promise.all([
+      actualizarEntradaLoteCarga(item.id, 0, { cantidad: 30 }),
+      actualizarEntradaLoteCarga(item.id, 0, { costo: 850 }),
+      actualizarEntradaLoteCarga(item.id, 0, { fechaVencimiento: "2027-03-20" }),
+    ])
+
+    const lote = await obtenerLoteCarga(loteId)
+    expect(lote!.items[0].entradas[0]).toEqual({ cantidad: 30, costo: 850, fechaVencimiento: "2027-03-20" })
+  })
+
+  it("3 colaboradores escaneando 3 códigos NUEVOS distintos a la vez no se cruzan entre sí", async () => {
+    await crearDueno()
+    const loteId = await crearLoteCarga()
+
+    await Promise.all([
+      escanearItemLoteCarga(loteId, "7820000000010"),
+      escanearItemLoteCarga(loteId, "7820000000011"),
+      escanearItemLoteCarga(loteId, "7820000000012"),
+    ])
+
+    const lote = await obtenerLoteCarga(loteId)
+    expect(lote!.items).toHaveLength(3)
+    expect(lote!.items.map(i => i.codigoBarras).sort()).toEqual(["7820000000010", "7820000000011", "7820000000012"])
+  })
+})
