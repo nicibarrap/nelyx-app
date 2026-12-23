@@ -7,10 +7,58 @@ import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 
-export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde cualquier dispositivo" }
+// Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
+// final vía su template (ver app/layout.tsx), así que ponerlo acá también
+// dejaba el <title> duplicado ("Nelyx — ... — Nelyx"). Para redes sociales
+// (OG/Twitter, que no pasan por ese template) sí conviene la marca primero.
+const TITULO_SEO = "Sistema de ventas, caja y stock para pymes en Chile"
+const TITULO_SOCIAL = "Nelyx — sistema de ventas, caja y stock para pymes en Chile"
+const DESCRIPCION =
+  "Registra ventas, controla tu caja, tu stock y tus deudas por cobrar desde el celular o el computador. Primer mes gratis, tu cuenta lista en 15 minutos."
+
+export const metadata: Metadata = {
+  title: TITULO_SEO,
+  description: DESCRIPCION,
+  keywords: [
+    "sistema de ventas para pyme",
+    "software de punto de venta Chile",
+    "control de stock para negocio",
+    "sistema de caja para pyme",
+    "programa de cobranza para pyme",
+    "Nelyx",
+  ],
+  alternates: { canonical: "/presentacion" },
+  openGraph: {
+    title: TITULO_SOCIAL,
+    description: DESCRIPCION,
+    url: "/presentacion",
+    siteName: "Nelyx",
+    locale: "es_CL",
+    type: "website",
+    images: [{ url: "/nelyx-logo-full.png", width: 1024, height: 1024, alt: "Nelyx" }],
+  },
+  twitter: {
+    card: "summary",
+    title: TITULO_SOCIAL,
+    description: DESCRIPCION,
+    images: ["/nelyx-logo-full.png"],
+  },
+}
 
 const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
 const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+
+const JSON_LD_SOFTWARE_APPLICATION = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Nelyx",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description: DESCRIPCION,
+  url: URL_PRESENTACION,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "CLP", description: "Primer mes gratis" },
+  areaServed: { "@type": "Country", name: "Chile" },
+}
 
 const MODULOS = [
   { icon: "🛒", label: "Venta" },
@@ -24,6 +72,10 @@ const MODULOS = [
 export default function PresentacionPage() {
   return (
     <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
+      />
       <FondoAnimado />
       {/* Glow pulsante detrás de los CTA — además del box-shadow fijo que ya
           tenían, para que se sientan "vivos" sin mover nada de su lugar. */}

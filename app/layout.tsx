@@ -5,7 +5,10 @@ import { Toaster } from "sonner"
 import { EmojiConsistente } from "@/components/shared/emoji-consistente"
 import "./globals.css"
 
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
+
 export const metadata: Metadata = {
+  metadataBase: new URL(BASE_URL),
   title: { default: "Nelyx", template: "%s — Nelyx" },
   description: "Gestión financiera para emprendedores y pequeños negocios",
   manifest: "/manifest.json",

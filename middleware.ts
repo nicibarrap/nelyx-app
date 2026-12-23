@@ -73,7 +73,11 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (pathname === "/") {
-    return NextResponse.redirect(new URL(session ? "/dashboard/resumen" : "/auth/login", req.url))
+    // Antes mandaba a quien no tenía sesión directo a /auth/login: Google
+    // (y cualquiera que comparta el dominio pelado) nunca veía la página de
+    // venta, solo un formulario de login — invisible para SEO y sin nada
+    // que convierta. /presentacion ya es pública (ver el caso de arriba).
+    return NextResponse.redirect(new URL(session ? "/dashboard/resumen" : "/presentacion", req.url))
   }
 
   if (!session) {
