@@ -4,6 +4,7 @@ import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
 import { VistaPreviaResumen } from "./vista-previa-resumen"
+import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 
@@ -47,6 +48,11 @@ export const metadata: Metadata = {
 
 const URL_PRESENTACION = "https://nelyx.cl/"
 const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+// Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
+// se guarda como cookie del host exacto que la crea, así que iniciar sesión
+// acá dejaría al usuario "logueado" en nelyx.cl pero sin esa cookie en
+// app.nelyx.cl, donde el middleware lo manda después (ver middleware.ts).
+const URL_APP = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 
 const JSON_LD_SOFTWARE_APPLICATION = {
   "@context": "https://schema.org",
@@ -59,15 +65,6 @@ const JSON_LD_SOFTWARE_APPLICATION = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "CLP", description: "Primer mes gratis" },
   areaServed: { "@type": "Country", name: "Chile" },
 }
-
-const MODULOS = [
-  { icon: "🛒", label: "Venta" },
-  { icon: "▤", label: "Caja" },
-  { icon: "▣", label: "Productos" },
-  { icon: "◉", label: "Clientes" },
-  { icon: "◎", label: "Deudas" },
-  { icon: "▦", label: "Reportes" },
-]
 
 const BENEFICIOS = [
   {
@@ -108,95 +105,93 @@ export default function PresentacionPage() {
         }
         .cta-glow-verde { animation: pulso-glow-verde 2.6s ease-in-out infinite; }
         .cta-glow-celeste { animation: pulso-glow-celeste 2.6s ease-in-out infinite; animation-delay: 0.4s; }
-
-        /* Barrido detrás de los chips de módulos — un brillo girando
-           despacio (puro CSS, sin 3D ni librerías) que de paso va
-           destacando cada chip por turno, como si el barrido lo
-           "encendiera" al pasar. Da la sensación de algo tecnológico
-           en movimiento sin arriesgar legibilidad ni rendimiento en un
-           celular modesto. */
-        @keyframes girar-barrido {
-          0% { transform: translate(-50%, -50%) rotate(0deg); }
-          100% { transform: translate(-50%, -50%) rotate(360deg); }
-        }
-        @keyframes destacar-chip {
-          0%, 100% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
-          5% { transform: scale(1.07); border-color: rgba(56,189,248,0.55); box-shadow: 0 0 18px 2px rgba(56,189,248,0.4); }
-          12% { transform: scale(1); border-color: rgba(255,255,255,0.1); box-shadow: none; }
-        }
-        .modulos-barrido {
-          position: absolute; top: 50%; left: 50%; width: 230px; height: 230px;
-          background: conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.35) 10%, transparent 24%);
-          filter: blur(22px);
-          animation: girar-barrido 7s linear infinite;
-        }
-        .modulo-chip { animation: destacar-chip 6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .cta-glow-verde, .cta-glow-celeste, .modulos-barrido, .modulo-chip { animation: none !important; }
+          .cta-glow-verde, .cta-glow-celeste { animation: none !important; }
         }
       `}</style>
 
-      <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10" style={{ zIndex: 1 }}>
-        <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="w-56 sm:w-64 object-contain mb-6" />
-
-        <h1 className="text-2xl sm:text-3xl font-bold text-white text-center max-w-md">
-          Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
-        </h1>
-        <p className="text-sm sm:text-base text-center mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
-          Primer mes gratis. Tu cuenta lista en 15 minutos.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
-          <a
-            href={linkWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="cta-glow-verde flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-            style={{ background: "#25D366" }}
-          >
-            💬 Hablar por WhatsApp
-          </a>
-          <Link
-            href="/presentacion/demo"
-            className="cta-glow-celeste flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center border transition-transform active:scale-[0.98]"
-            style={{ borderColor: "rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)" }}
-          >
-            ▶ Ver cómo funciona
-          </Link>
-        </div>
-
-        {/* Para cuando quien escaneó el QR no es el dueño del local (un
-            ayudante, un vendedor) — le queda fácil reenviarle este mismo
-            link, en vez de perderlo como un flyer. */}
-        <BotonCompartir
-          url={URL_PRESENTACION}
-          texto={TEXTO_COMPARTIR}
-          className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
-        >
-          <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
-        </BotonCompartir>
-
-        <div className="relative flex flex-wrap items-center justify-center gap-2 mt-10 max-w-md">
-          <div className="modulos-barrido" aria-hidden="true" />
-          {MODULOS.map((m, i) => (
-            <span
-              key={m.label}
-              className="modulo-chip relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border"
-              style={{ background: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)", color: "#CBD5E1", animationDelay: `${i}s` }}
+      <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
+        {/* Nav — logo + acceso para quien ya es cliente. El login va siempre
+            a app.nelyx.cl (ver URL_APP más arriba), nunca relativo acá. */}
+        <nav className="w-full max-w-6xl flex items-center justify-between py-2">
+          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-8 sm:h-9 object-contain" />
+          <div className="flex items-center gap-3 sm:gap-5">
+            <a
+              href={`${URL_APP}/auth/login`}
+              className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
+              style={{ color: "#CBD5E1" }}
             >
-              <span>{m.icon}</span>{m.label}
-            </span>
-          ))}
+              Iniciar sesión
+            </a>
+            <a
+              href={linkWhatsApp()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-glow-verde px-4 py-2 rounded-xl text-sm font-semibold text-white transition-transform active:scale-[0.98]"
+              style={{ background: "#25D366" }}
+            >
+              Prueba gratis
+            </a>
+          </div>
+        </nav>
+
+        {/* Hero — en dos columnas desde escritorio (texto + vista previa real
+            del producto, lado a lado como en los sitios de referencia);
+            apiladas en celular, texto primero. */}
+        {/* lg:grid-cols-[1fr_2fr]: la columna de la vista previa necesita bastante
+            más ancho que la del texto para que las tarjetas de KPI (4 por fila)
+            no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
+        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
+          <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
+            <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-md">
+              Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
+            </h1>
+            <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
+              Primer mes gratis. Tu cuenta lista en 15 minutos.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
+              <a
+                href={linkWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cta-glow-verde flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
+                style={{ background: "#25D366" }}
+              >
+                💬 Hablar por WhatsApp
+              </a>
+              <Link
+                href="/presentacion/demo"
+                className="cta-glow-celeste flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center border transition-transform active:scale-[0.98]"
+                style={{ borderColor: "rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)" }}
+              >
+                ▶ Ver cómo funciona
+              </Link>
+            </div>
+
+            {/* Para cuando quien escaneó el QR no es el dueño del local (un
+                ayudante, un vendedor) — le queda fácil reenviarle este mismo
+                link, en vez de perderlo como un flyer. */}
+            <BotonCompartir
+              url={URL_PRESENTACION}
+              texto={TEXTO_COMPARTIR}
+              className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+            >
+              <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
+            </BotonCompartir>
+          </div>
+
+          {/* Vista previa del Resumen real — da el efecto "vivo, tecnológico"
+              (gráfico, "En vivo" pulsando) y de paso muestra info real de
+              valor (gastos, productos, cuándo se vende más, calendario). */}
+          <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
+            <VistaPreviaResumen compact />
+          </div>
         </div>
 
-        {/* Vista previa del Resumen real — da el efecto "vivo, tecnológico"
-            (gráfico, "En vivo" pulsando) y de paso muestra info real de
-            valor (gastos, productos, cuándo se vende más, calendario). */}
-        <div className="w-full max-w-2xl mt-10 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-          <VistaPreviaResumen compact />
-        </div>
+        <VistaFunciones />
 
-        <div className="w-full max-w-2xl mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {BENEFICIOS.map((b) => (
             <div
               key={b.titulo}
@@ -243,38 +238,46 @@ export default function PresentacionPage() {
           <div className="mt-5">
             <FormularioDemo />
           </div>
-
-          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
-            <div className="flex items-center justify-center gap-4 mt-6">
-              {INSTAGRAM_URL && (
-                <a
-                  href={INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
-                  style={{ color: "#94A3B8" }}
-                >
-                  📷 Seguinos en Instagram
-                </a>
-              )}
-              {GOOGLE_REVIEW_URL && (
-                <a
-                  href={GOOGLE_REVIEW_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
-                  style={{ color: "#94A3B8" }}
-                >
-                  ⭐ Dejanos tu opinión en Google
-                </a>
-              )}
-            </div>
-          )}
         </div>
       </main>
 
-      <footer className="relative text-center text-xs pb-5" style={{ color: "#475569", zIndex: 1 }}>
-        Nelyx © {new Date().getFullYear()}
+      <footer className="relative border-t mt-16" style={{ borderColor: "rgba(255,255,255,0.08)", zIndex: 1 }}>
+        <div className="max-w-5xl mx-auto px-5 py-10 grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
+          <div>
+            <p className="font-semibold text-white mb-3">Producto</p>
+            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
+              <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
+              <li>
+                <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">
+                  Hablar por WhatsApp
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-white mb-3">Legal</p>
+            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
+              <li><Link href="/legal/privacidad" className="transition-opacity hover:opacity-80">Privacidad</Link></li>
+              <li><Link href="/legal/terminos" className="transition-opacity hover:opacity-80">Términos</Link></li>
+            </ul>
+          </div>
+          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
+            <div>
+              <p className="font-semibold text-white mb-3">Síguenos</p>
+              <ul className="space-y-2" style={{ color: "#94A3B8" }}>
+                {INSTAGRAM_URL && (
+                  <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Instagram</a></li>
+                )}
+                {GOOGLE_REVIEW_URL && (
+                  <li><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Opinar en Google</a></li>
+                )}
+              </ul>
+            </div>
+          )}
+        </div>
+        <div className="text-center text-xs pb-6" style={{ color: "#475569" }}>
+          Nelyx © {new Date().getFullYear()}
+        </div>
       </footer>
     </div>
   )
