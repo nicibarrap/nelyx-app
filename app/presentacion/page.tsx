@@ -1,16 +1,64 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
-import { linkWhatsApp } from "./constantes"
+import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
 import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 
-export const metadata: Metadata = { title: "Nelyx — ventas, caja y stock desde cualquier dispositivo" }
+// Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
+// final vía su template (ver app/layout.tsx), así que ponerlo acá también
+// dejaba el <title> duplicado ("Nelyx — ... — Nelyx"). Para redes sociales
+// (OG/Twitter, que no pasan por ese template) sí conviene la marca primero.
+const TITULO_SEO = "Sistema de ventas, caja y stock para pymes en Chile"
+const TITULO_SOCIAL = "Nelyx — sistema de ventas, caja y stock para pymes en Chile"
+const DESCRIPCION =
+  "Registra ventas, controla tu caja, tu stock y tus deudas por cobrar desde el celular o el computador. Primer mes gratis, tu cuenta lista en 15 minutos."
 
-const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
+export const metadata: Metadata = {
+  title: TITULO_SEO,
+  description: DESCRIPCION,
+  keywords: [
+    "sistema de ventas para pyme",
+    "software de punto de venta Chile",
+    "control de stock para negocio",
+    "sistema de caja para pyme",
+    "programa de cobranza para pyme",
+    "Nelyx",
+  ],
+  alternates: { canonical: "https://nelyx.cl/" },
+  openGraph: {
+    title: TITULO_SOCIAL,
+    description: DESCRIPCION,
+    url: "https://nelyx.cl/",
+    siteName: "Nelyx",
+    locale: "es_CL",
+    type: "website",
+    images: [{ url: "/nelyx-logo-full.png", width: 1024, height: 1024, alt: "Nelyx" }],
+  },
+  twitter: {
+    card: "summary",
+    title: TITULO_SOCIAL,
+    description: DESCRIPCION,
+    images: ["/nelyx-logo-full.png"],
+  },
+}
+
+const URL_PRESENTACION = "https://nelyx.cl/"
 const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
+
+const JSON_LD_SOFTWARE_APPLICATION = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Nelyx",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description: DESCRIPCION,
+  url: URL_PRESENTACION,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "CLP", description: "Primer mes gratis" },
+  areaServed: { "@type": "Country", name: "Chile" },
+}
 
 const MODULOS = [
   { icon: "🛒", label: "Venta" },
@@ -21,9 +69,31 @@ const MODULOS = [
   { icon: "▦", label: "Reportes" },
 ]
 
+const BENEFICIOS = [
+  {
+    icon: "📱",
+    titulo: "Todo desde el celular",
+    texto: "Nada de instalar programas ni comprar un equipo especial: funciona en el navegador, desde tu celular o el computador del local.",
+  },
+  {
+    icon: "🔒",
+    titulo: "Tu información, segura y separada",
+    texto: "Cada negocio ve solo sus propios datos. Vos decidís qué puede ver y hacer cada empleado con su propio acceso.",
+  },
+  {
+    icon: "⚡",
+    titulo: "Pensado para pymes chilenas",
+    texto: "Ventas, caja, stock, cobranza y reportes en un solo lugar, con precios y flujos de trabajo pensados para un negocio chico, no para una corporación.",
+  },
+]
+
 export default function PresentacionPage() {
   return (
     <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
+      />
       <FondoAnimado />
       {/* Glow pulsante detrás de los CTA — además del box-shadow fijo que ya
           tenían, para que se sientan "vivos" sin mover nada de su lugar. */}
@@ -126,6 +196,35 @@ export default function PresentacionPage() {
           <VistaPreviaResumen compact />
         </div>
 
+        <div className="w-full max-w-2xl mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {BENEFICIOS.map((b) => (
+            <div
+              key={b.titulo}
+              className="rounded-2xl p-5 border"
+              style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
+            >
+              <div className="text-2xl">{b.icon}</div>
+              <h3 className="mt-2 text-sm font-semibold text-white">{b.titulo}</h3>
+              <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>{b.texto}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="w-full max-w-2xl mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
+            <h3 className="text-sm font-semibold text-white">Nuestra misión</h3>
+            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
+              Darle a cada pyme y emprendedor chileno las mismas herramientas de gestión que usan los negocios grandes, simples y accesibles desde el celular.
+            </p>
+          </div>
+          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
+            <h3 className="text-sm font-semibold text-white">Nuestra visión</h3>
+            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
+              Ser la plataforma de gestión elegida por los emprendedores y pequeños negocios de Chile para vender, controlar su stock y hacer crecer su negocio.
+            </p>
+          </div>
+        </div>
+
         {/* Cierre — quien bajó hasta acá ya vio todo; se le repite la forma
             más directa de avanzar (WhatsApp) en vez de obligarlo a volver a
             subir, más la alternativa de dejar sus datos para que lo
@@ -144,6 +243,33 @@ export default function PresentacionPage() {
           <div className="mt-5">
             <FormularioDemo />
           </div>
+
+          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
+            <div className="flex items-center justify-center gap-4 mt-6">
+              {INSTAGRAM_URL && (
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+                  style={{ color: "#94A3B8" }}
+                >
+                  📷 Seguinos en Instagram
+                </a>
+              )}
+              {GOOGLE_REVIEW_URL && (
+                <a
+                  href={GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+                  style={{ color: "#94A3B8" }}
+                >
+                  ⭐ Dejanos tu opinión en Google
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </main>
 
