@@ -51,7 +51,7 @@ function TooltipChart({ active, payload, label }: any) {
   )
 }
 
-export function VistaPreviaResumen({ compact = false }: { compact?: boolean }) {
+export function VistaPreviaResumen({ compact = false, minimal = false }: { compact?: boolean; minimal?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
 
   return (
@@ -86,39 +86,43 @@ export function VistaPreviaResumen({ compact = false }: { compact?: boolean }) {
         ))}
       </div>
 
-      {/* Gráfico ingresos vs gastos */}
-      <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
-        <p className="text-xs mb-2" style={{ color: "var(--c-text3)" }}>Evolución de ventas y gastos</p>
-        <div style={{ width: "100%", height: 160 }}>
-          <ResponsiveContainer>
-            <ComposedChart data={GRAFICO_MENSUAL_DEMO} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
-              <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "var(--c-text4)" }} axisLine={false} tickLine={false} />
-              <Tooltip content={<TooltipChart />} />
-              <Bar dataKey="ventas" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
-              <Line type="monotone" dataKey="gastos" stroke="#f87171" strokeWidth={2} dot={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Resumen del día — chip de ícono + label + valor, mismo patrón que
-          /dashboard/resumen de verdad (no una lista de transacciones). */}
-      <div className={`p-4 ${compact ? "" : "border-b"}`} style={{ borderColor: "var(--c-border2)" }}>
-        <p className="text-sm font-semibold mb-2" style={{ color: "var(--c-text)" }}>Resumen del día</p>
-        <div className="space-y-0.5">
-          {filasResumenDia.map((f) => (
-            <div key={f.label} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor: "var(--c-border2)" }}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className={`w-8 h-8 rounded-xl ${f.bg} flex items-center justify-center text-sm shrink-0`}>{f.icon}</div>
-                <span className="text-xs truncate" style={{ color: "var(--c-text2)" }}>{f.label}</span>
-              </div>
-              <span className={`text-sm font-bold shrink-0 ml-2 ${f.color}`}>{f.valor}</span>
+      {!minimal && (
+        <>
+          {/* Gráfico ingresos vs gastos */}
+          <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
+            <p className="text-xs mb-2" style={{ color: "var(--c-text3)" }}>Evolución de ventas y gastos</p>
+            <div style={{ width: "100%", height: 160 }}>
+              <ResponsiveContainer>
+                <ComposedChart data={GRAFICO_MENSUAL_DEMO} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+                  <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "var(--c-text4)" }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<TooltipChart />} />
+                  <Bar dataKey="ventas" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                  <Line type="monotone" dataKey="gastos" stroke="#f87171" strokeWidth={2} dot={false} />
+                </ComposedChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {!compact && (
+          {/* Resumen del día — chip de ícono + label + valor, mismo patrón que
+              /dashboard/resumen de verdad (no una lista de transacciones). */}
+          <div className={`p-4 ${compact ? "" : "border-b"}`} style={{ borderColor: "var(--c-border2)" }}>
+            <p className="text-sm font-semibold mb-2" style={{ color: "var(--c-text)" }}>Resumen del día</p>
+            <div className="space-y-0.5">
+              {filasResumenDia.map((f) => (
+                <div key={f.label} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor: "var(--c-border2)" }}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`w-8 h-8 rounded-xl ${f.bg} flex items-center justify-center text-sm shrink-0`}>{f.icon}</div>
+                    <span className="text-xs truncate" style={{ color: "var(--c-text2)" }}>{f.label}</span>
+                  </div>
+                  <span className={`text-sm font-bold shrink-0 ml-2 ${f.color}`}>{f.valor}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {!compact && !minimal && (
         <>
           {/* Mayores gastos + Productos más vendidos */}
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>

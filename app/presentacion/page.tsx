@@ -92,22 +92,11 @@ export default function PresentacionPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
       />
       <FondoAnimado />
-      {/* Glow pulsante detrás de los CTA — además del box-shadow fijo que ya
-          tenían, para que se sientan "vivos" sin mover nada de su lugar. */}
+      {/* Sombra fija (no animada) detrás de los CTA — el pulso que tenía antes
+          se sentía "gimmick" para el look más limpio que se buscaba acá. */}
       <style>{`
-        @keyframes pulso-glow-verde {
-          0%,100% { box-shadow: 0 8px 24px rgba(37,211,102,0.25), 0 0 0px rgba(37,211,102,0); }
-          50%     { box-shadow: 0 8px 32px rgba(37,211,102,0.45), 0 0 28px 4px rgba(37,211,102,0.35); }
-        }
-        @keyframes pulso-glow-celeste {
-          0%,100% { box-shadow: 0 0 0px rgba(56,189,248,0); }
-          50%     { box-shadow: 0 0 22px 3px rgba(56,189,248,0.25); }
-        }
-        .cta-glow-verde { animation: pulso-glow-verde 2.6s ease-in-out infinite; }
-        .cta-glow-celeste { animation: pulso-glow-celeste 2.6s ease-in-out infinite; animation-delay: 0.4s; }
-        @media (prefers-reduced-motion: reduce) {
-          .cta-glow-verde, .cta-glow-celeste { animation: none !important; }
-        }
+        .cta-glow-verde { box-shadow: 0 8px 24px rgba(37,211,102,0.25); }
+        .cta-glow-celeste { box-shadow: 0 4px 16px rgba(56,189,248,0.12); }
       `}</style>
 
       <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
@@ -144,10 +133,10 @@ export default function PresentacionPage() {
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
             <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-md">
-              Registra ventas, controla tu caja y tu stock desde cualquier dispositivo
+              El sistema de ventas, caja y stock hecho para pymes chilenas
             </h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
-              Primer mes gratis. Tu cuenta lista en 15 minutos.
+              Nada de planillas ni programas sueltos: todo tu negocio, desde el celular. Primer mes gratis, tu cuenta lista en 15 minutos.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
@@ -181,11 +170,13 @@ export default function PresentacionPage() {
             </BotonCompartir>
           </div>
 
-          {/* Vista previa del Resumen real — da el efecto "vivo, tecnológico"
-              (gráfico, "En vivo" pulsando) y de paso muestra info real de
-              valor (gastos, productos, cuándo se vende más, calendario). */}
+          {/* Vista previa liviana (solo las 4 tarjetas de KPI, sin gráfico ni
+              lista) — da el efecto "vivo, tecnológico" sin competir con el
+              titular. La vista completa (gráfico + resumen del día) vive más
+              abajo, en "Cómo funciona → Resumen", para no repetir el mismo
+              panel dos veces en la misma página. */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <VistaPreviaResumen compact />
+            <VistaPreviaResumen minimal />
           </div>
         </div>
 
@@ -242,40 +233,48 @@ export default function PresentacionPage() {
       </main>
 
       <footer className="relative border-t mt-16" style={{ borderColor: "rgba(255,255,255,0.08)", zIndex: 1 }}>
-        <div className="max-w-5xl mx-auto px-5 py-10 grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
-          <div>
-            <p className="font-semibold text-white mb-3">Producto</p>
-            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-              <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
-              <li>
-                <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">
-                  Hablar por WhatsApp
-                </a>
-              </li>
-            </ul>
+        <div className="max-w-5xl mx-auto px-5 pt-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
+          <div className="max-w-xs">
+            <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 object-contain" />
+            <p className="text-xs mt-3" style={{ color: "#64748B" }}>
+              Sistema de ventas, caja y stock para pymes en Chile.
+            </p>
           </div>
-          <div>
-            <p className="font-semibold text-white mb-3">Legal</p>
-            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-              <li><Link href="/legal/privacidad" className="transition-opacity hover:opacity-80">Privacidad</Link></li>
-              <li><Link href="/legal/terminos" className="transition-opacity hover:opacity-80">Términos</Link></li>
-            </ul>
-          </div>
-          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
             <div>
-              <p className="font-semibold text-white mb-3">Síguenos</p>
+              <p className="font-semibold text-white mb-3">Producto</p>
               <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-                {INSTAGRAM_URL && (
-                  <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Instagram</a></li>
-                )}
-                {GOOGLE_REVIEW_URL && (
-                  <li><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Opinar en Google</a></li>
-                )}
+                <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
+                <li>
+                  <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">
+                    Hablar por WhatsApp
+                  </a>
+                </li>
               </ul>
             </div>
-          )}
+            <div>
+              <p className="font-semibold text-white mb-3">Legal</p>
+              <ul className="space-y-2" style={{ color: "#94A3B8" }}>
+                <li><Link href="/legal/privacidad" className="transition-opacity hover:opacity-80">Privacidad</Link></li>
+                <li><Link href="/legal/terminos" className="transition-opacity hover:opacity-80">Términos</Link></li>
+              </ul>
+            </div>
+            {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
+              <div>
+                <p className="font-semibold text-white mb-3">Síguenos</p>
+                <ul className="space-y-2" style={{ color: "#94A3B8" }}>
+                  {INSTAGRAM_URL && (
+                    <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Instagram</a></li>
+                  )}
+                  {GOOGLE_REVIEW_URL && (
+                    <li><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Opinar en Google</a></li>
+                  )}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="text-center text-xs pb-6" style={{ color: "#475569" }}>
+        <div className="text-center text-xs pb-6 mt-10" style={{ color: "#475569" }}>
           Nelyx © {new Date().getFullYear()}
         </div>
       </footer>

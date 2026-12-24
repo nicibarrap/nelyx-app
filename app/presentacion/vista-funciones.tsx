@@ -83,42 +83,54 @@ export function VistaFunciones() {
         ))}
       </div>
 
-      {/* lg:grid-cols-[1fr_2fr]: igual que el hero — la vista del Resumen
-          necesita más ancho para que sus tarjetas de KPI no corten sus montos. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-6 mt-8 items-center">
-        <div>
-          <h3 className="text-lg font-bold text-white">{funcion.titulo}</h3>
-          <p className="text-sm mt-2" style={{ color: "#94A3B8" }}>{funcion.texto}</p>
-          <ul className="mt-4 space-y-2">
-            {funcion.bullets.map((b) => (
-              <li key={b} className="flex items-center gap-2 text-sm" style={{ color: "#CBD5E1" }}>
-                <span style={{ color: "#38BDF8" }}>✓</span>{b}
-              </li>
-            ))}
-          </ul>
-          <Link
-            href={funcion.href}
-            className="inline-flex items-center gap-1.5 mt-5 text-sm font-semibold"
-            style={{ color: "#38BDF8" }}
-          >
-            Probar esta sección en la demo →
-          </Link>
-        </div>
-
-        <div>
-          {funcion.id === "resumen" ? (
+      {funcion.id === "resumen" ? (
+        /* lg:grid-cols-[1fr_2fr]: la vista del Resumen necesita más ancho
+           para que sus tarjetas de KPI no corten sus montos. */
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-6 mt-8 items-center">
+          <ContenidoFuncion funcion={funcion} />
+          <div>
             <VistaPreviaResumen compact />
-          ) : (
-            <div
-              className="rounded-2xl border p-6 flex flex-col items-center justify-center text-center gap-2 min-h-[220px]"
-              style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <span className="text-4xl">{funcion.icon}</span>
-              <p className="text-sm" style={{ color: "#94A3B8" }}>Pruébalo con datos reales en la demo pública</p>
-            </div>
-          )}
+          </div>
         </div>
-      </div>
+      ) : (
+        /* Las demás secciones no tienen (todavía) una maqueta propia —
+           en vez de una caja vacía con un ícono, una sola columna centrada
+           con el botón hacia la demo como acción principal. */
+        <div className="max-w-md mx-auto mt-8 text-center">
+          <ContenidoFuncion funcion={funcion} centrado />
+        </div>
+      )}
     </section>
+  )
+}
+
+function ContenidoFuncion({ funcion, centrado = false }: { funcion: (typeof FUNCIONES)[number]; centrado?: boolean }) {
+  return (
+    <div className={centrado ? "flex flex-col items-center" : undefined}>
+      <h3 className="text-lg font-bold text-white">{funcion.titulo}</h3>
+      <p className="text-sm mt-2" style={{ color: "#94A3B8" }}>{funcion.texto}</p>
+      <ul className={`mt-4 space-y-2 ${centrado ? "inline-block text-left" : ""}`}>
+        {funcion.bullets.map((b) => (
+          <li key={b} className="flex items-center gap-2 text-sm" style={{ color: "#CBD5E1" }}>
+            <span style={{ color: "#38BDF8" }}>✓</span>{b}
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={funcion.href}
+        className={
+          centrado
+            ? "inline-flex items-center justify-center gap-2 mt-6 px-5 py-3 rounded-xl text-sm font-semibold text-white border transition-transform active:scale-[0.98]"
+            : "inline-flex items-center gap-1.5 mt-5 text-sm font-semibold"
+        }
+        style={
+          centrado
+            ? { borderColor: "rgba(56,189,248,0.4)", background: "rgba(56,189,248,0.1)", color: "#38BDF8" }
+            : { color: "#38BDF8" }
+        }
+      >
+        Probar esta sección en la demo →
+      </Link>
+    </div>
   )
 }
