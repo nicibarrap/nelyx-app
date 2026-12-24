@@ -1,10 +1,17 @@
 "use client"
-import { ComposedChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts"
+import dynamic from "next/dynamic"
 import { formatCLP } from "@/lib/utils"
 import {
-  RESUMEN_DEMO, GRAFICO_MENSUAL_DEMO, GASTOS_MAYORES_DEMO,
+  RESUMEN_DEMO, GASTOS_MAYORES_DEMO,
   PRODUCTOS_MAS_VENDIDOS_DEMO, VENTAS_POR_DIA_DEMO, CUANDO_VENDES_MAS_DEMO, EVENTOS_CALENDARIO_DEMO,
 } from "./demo/datos-demo"
+
+// Cargado solo del lado del cliente y en su propio chunk, aparte del bundle
+// inicial — ver el comentario en grafico-ventas-gastos.tsx.
+const GraficoVentasGastos = dynamic(() => import("./grafico-ventas-gastos"), {
+  ssr: false,
+  loading: () => <div style={{ width: "100%", height: 160 }} />,
+})
 
 // Vista previa del Resumen real — se usa tanto en la landing (/presentacion,
 // modo `compact`) como en la demo navegable (/presentacion/demo/resumen,
@@ -37,19 +44,6 @@ const FILAS_RESUMEN_DIA = [
   { icon: "📋", label: "Cuentas por cobrar creadas", valor: String(RESUMEN_DEMO.cxcCreadasHoy), color: "text-[var(--c-warning)]", bg: "bg-amber-500/10" },
   { icon: "🔔", label: "Alertas pendientes", valor: String(RESUMEN_DEMO.alertasPendientes), color: RESUMEN_DEMO.alertasPendientes > 0 ? "text-red-400" : "text-emerald-400", bg: "bg-red-500/10" },
 ]
-
-function TooltipChart({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null
-  const d = payload[0]?.payload
-  if (!d) return null
-  return (
-    <div className="rounded-xl border px-3 py-2 text-xs" style={{ background: "var(--c-card2)", borderColor: "var(--c-border)" }}>
-      <p className="font-semibold mb-1" style={{ color: "var(--c-text)" }}>Día {label}</p>
-      <p style={{ color: "#4ade80" }}>Ventas: {formatCLP(d.ventas)}</p>
-      <p style={{ color: "#f87171" }}>Gastos: {formatCLP(d.gastos)}</p>
-    </div>
-  )
-}
 
 export function VistaPreviaResumen({ compact = false, minimal = false }: { compact?: boolean; minimal?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
@@ -91,16 +85,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false }: { compa
           {/* Gráfico ingresos vs gastos */}
           <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
             <p className="text-xs mb-2" style={{ color: "var(--c-text3)" }}>Evolución de ventas y gastos</p>
-            <div style={{ width: "100%", height: 160 }}>
-              <ResponsiveContainer>
-                <ComposedChart data={GRAFICO_MENSUAL_DEMO} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
-                  <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "var(--c-text4)" }} axisLine={false} tickLine={false} />
-                  <Tooltip content={<TooltipChart />} />
-                  <Bar dataKey="ventas" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                  <Line type="monotone" dataKey="gastos" stroke="#f87171" strokeWidth={2} dot={false} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
+            <GraficoVentasGastos />
           </div>
 
           {/* Resumen del día — chip de ícono + label + valor, mismo patrón que

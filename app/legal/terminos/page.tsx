@@ -1,7 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { MARKETING_URL } from "../../presentacion/constantes"
 
-export const metadata: Metadata = { title: "Términos y Condiciones — Nelyx" }
+export const metadata: Metadata = {
+  title: "Términos y Condiciones — Nelyx",
+  description: "Condiciones de uso del servicio de Nelyx para negocios en Chile.",
+  alternates: { canonical: `${MARKETING_URL}/legal/terminos` },
+}
 
 // Página pública (ver middleware.ts — excluida del chequeo de sesión), mismo
 // criterio que /legal/privacidad: la tiene que poder leer cualquiera antes de

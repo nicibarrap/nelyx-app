@@ -1,3 +1,9 @@
+// Dominio público de marketing — las páginas de /presentacion y /legal son
+// las mismas tanto si se sirven desde nelyx.cl como desde app.nelyx.cl (no
+// hay rewrite de por medio, a diferencia de "/"), así que su `canonical`
+// siempre debe apuntar acá explícitamente para evitar contenido duplicado.
+export const MARKETING_URL = "https://nelyx.cl"
+
 // Datos de contacto para la página pública de presentación (QR, link de
 // WhatsApp). Centralizados acá para cambiarlos en un solo lugar.
 export const NUMERO_WHATSAPP = "56947779910"
