@@ -1,7 +1,5 @@
 import type { MetadataRoute } from "next"
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
-
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -12,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       // confiar en que el rastreador respete el redirect a /auth/login.
       disallow: ["/dashboard/", "/admin/", "/api/", "/auth/"],
     },
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    // nelyx.cl es el dominio de marketing (ver middleware.ts) — mismo
+    // criterio que el sitemap y el `canonical` de /presentacion.
+    sitemap: "https://nelyx.cl/sitemap.xml",
   }
 }

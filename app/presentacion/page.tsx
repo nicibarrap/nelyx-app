@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
-import { linkWhatsApp } from "./constantes"
+import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
 import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
@@ -27,11 +27,11 @@ export const metadata: Metadata = {
     "programa de cobranza para pyme",
     "Nelyx",
   ],
-  alternates: { canonical: "/presentacion" },
+  alternates: { canonical: "https://nelyx.cl/" },
   openGraph: {
     title: TITULO_SOCIAL,
     description: DESCRIPCION,
-    url: "/presentacion",
+    url: "https://nelyx.cl/",
     siteName: "Nelyx",
     locale: "es_CL",
     type: "website",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   },
 }
 
-const URL_PRESENTACION = "https://app.nelyx.cl/presentacion"
+const URL_PRESENTACION = "https://nelyx.cl/"
 const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const JSON_LD_SOFTWARE_APPLICATION = {
@@ -67,6 +67,24 @@ const MODULOS = [
   { icon: "◉", label: "Clientes" },
   { icon: "◎", label: "Deudas" },
   { icon: "▦", label: "Reportes" },
+]
+
+const BENEFICIOS = [
+  {
+    icon: "📱",
+    titulo: "Todo desde el celular",
+    texto: "Nada de instalar programas ni comprar un equipo especial: funciona en el navegador, desde tu celular o el computador del local.",
+  },
+  {
+    icon: "🔒",
+    titulo: "Tu información, segura y separada",
+    texto: "Cada negocio ve solo sus propios datos. Vos decidís qué puede ver y hacer cada empleado con su propio acceso.",
+  },
+  {
+    icon: "⚡",
+    titulo: "Pensado para pymes chilenas",
+    texto: "Ventas, caja, stock, cobranza y reportes en un solo lugar, con precios y flujos de trabajo pensados para un negocio chico, no para una corporación.",
+  },
 ]
 
 export default function PresentacionPage() {
@@ -178,6 +196,35 @@ export default function PresentacionPage() {
           <VistaPreviaResumen compact />
         </div>
 
+        <div className="w-full max-w-2xl mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {BENEFICIOS.map((b) => (
+            <div
+              key={b.titulo}
+              className="rounded-2xl p-5 border"
+              style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
+            >
+              <div className="text-2xl">{b.icon}</div>
+              <h3 className="mt-2 text-sm font-semibold text-white">{b.titulo}</h3>
+              <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>{b.texto}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="w-full max-w-2xl mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
+            <h3 className="text-sm font-semibold text-white">Nuestra misión</h3>
+            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
+              Darle a cada pyme y emprendedor chileno las mismas herramientas de gestión que usan los negocios grandes, simples y accesibles desde el celular.
+            </p>
+          </div>
+          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
+            <h3 className="text-sm font-semibold text-white">Nuestra visión</h3>
+            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
+              Ser la plataforma de gestión elegida por los emprendedores y pequeños negocios de Chile para vender, controlar su stock y hacer crecer su negocio.
+            </p>
+          </div>
+        </div>
+
         {/* Cierre — quien bajó hasta acá ya vio todo; se le repite la forma
             más directa de avanzar (WhatsApp) en vez de obligarlo a volver a
             subir, más la alternativa de dejar sus datos para que lo
@@ -196,6 +243,33 @@ export default function PresentacionPage() {
           <div className="mt-5">
             <FormularioDemo />
           </div>
+
+          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
+            <div className="flex items-center justify-center gap-4 mt-6">
+              {INSTAGRAM_URL && (
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+                  style={{ color: "#94A3B8" }}
+                >
+                  📷 Seguinos en Instagram
+                </a>
+              )}
+              {GOOGLE_REVIEW_URL && (
+                <a
+                  href={GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+                  style={{ color: "#94A3B8" }}
+                >
+                  ⭐ Dejanos tu opinión en Google
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </main>
 

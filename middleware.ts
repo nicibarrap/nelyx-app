@@ -73,9 +73,24 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (pathname === "/") {
+    // nelyx.cl (el dominio raíz, sin "app.") es el dominio de marketing: la
+    // misma landing de /presentacion se sirve ahí directo en "/" (rewrite,
+    // no redirect) para que la URL que la gente comparte y la que indexa
+    // Google sea "nelyx.cl" y no "nelyx.cl/presentacion". Quien ya tiene
+    // sesión y entra por ese dominio se manda al dashboard en app.nelyx.cl
+    // — nelyx.cl queda reservado para quien todavía no es cliente.
+    const host = req.headers.get("host") ?? ""
+    if (host === "nelyx.cl" || host === "www.nelyx.cl") {
+      if (session) {
+        const baseApp = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
+        return NextResponse.redirect(new URL("/dashboard/resumen", baseApp))
+      }
+      return NextResponse.rewrite(new URL("/presentacion", req.url))
+    }
+
     // Antes mandaba a quien no tenía sesión directo a /auth/login: Google
-    // (y cualquiera que comparta el dominio pelado) nunca veía la página de
-    // venta, solo un formulario de login — invisible para SEO y sin nada
+    // (y cualquiera que comparta el dominio de la app) nunca veía la página
+    // de venta, solo un formulario de login — invisible para SEO y sin nada
     // que convierta. /presentacion ya es pública (ver el caso de arriba).
     return NextResponse.redirect(new URL(session ? "/dashboard/resumen" : "/presentacion", req.url))
   }
