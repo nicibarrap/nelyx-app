@@ -66,7 +66,7 @@ const JSON_LD_SOFTWARE_APPLICATION = {
 // de app/auth/login/page.tsx — franja de confianza rápida, bajo el hero.
 const IconoNube = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
 const IconoSoporte = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-const IconoDispositivos = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3H4a1 1 0 00-1 1v12a1 1 0 001 1h5m0 4h6m-6-4h9a1 1 0 001-1V7a1 1 0 00-1-1h-4m-5 15v-4m0 0H7m2 0h2" /></svg>
+const IconoDispositivos = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
 const IconoCandado = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
 
 // Ícono de WhatsApp (no el emoji 💬 que ya usa el resto del sitio): acá sí
@@ -118,10 +118,11 @@ export default function PresentacionPage() {
         {/* Hero — en dos columnas desde escritorio (texto + vista previa real
             del producto, lado a lado como en los sitios de referencia);
             apiladas en celular, texto primero. */}
-        {/* lg:grid-cols-[1fr_2fr]: la columna de la vista previa necesita bastante
-            más ancho que la del texto para que las tarjetas de KPI (4 por fila)
-            no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
+        {/* lg:grid-cols-[4fr_5fr]: la columna de texto necesita ancho suficiente
+            para que los dos botones CTA entren en una sola fila (como en el
+            mockup) — con mitad y mitad las tarjetas de KPI (4 por fila) cortaban
+            sus montos, así que la vista previa sigue siendo la columna más ancha. */}
+        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[4fr_5fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
             {/* Insignia en pastilla (antes era solo texto suelto) — con un
                 emoji de mundo en vez de la bandera chilena de la referencia:
@@ -220,8 +221,8 @@ export default function PresentacionPage() {
                 {c.icon}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white truncate">{c.titulo}</p>
-                <p className="text-xs truncate" style={{ color: "#64748B" }}>{c.texto}</p>
+                <p className="text-sm font-semibold text-white">{c.titulo}</p>
+                <p className="text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
               </div>
             </div>
           ))}

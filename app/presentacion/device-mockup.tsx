@@ -145,7 +145,7 @@ export function DispositivosMockup() {
 
         <div className="flex" style={{ background: "#0B1220" }}>
           {/* Sidebar — mismos módulos reales del dashboard, versión en miniatura */}
-          <div className="hidden sm:flex flex-col w-[120px] md:w-[140px] shrink-0 border-r p-3 gap-0.5" style={{ borderColor: "#1E2A44" }}>
+          <div className="hidden sm:flex flex-col w-[96px] md:w-[120px] shrink-0 border-r p-2 md:p-3 gap-0.5" style={{ borderColor: "#1E2A44" }}>
             <div className="flex items-center gap-1.5 px-1 pb-3 mb-1 border-b" style={{ borderColor: "#1E2A44" }}>
               <span className="text-[11px] font-bold tracking-wide" style={{ color: "#38BDF8" }}>NELYX</span>
             </div>

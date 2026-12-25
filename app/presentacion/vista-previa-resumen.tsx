@@ -26,13 +26,20 @@ const GraficoVentasGastos = dynamic(() => import("./grafico-ventas-gastos"), {
 // con una captura real de celular) — mismo patrón "grid-cols-2 lg:grid-cols-4"
 // que ya usa /dashboard/resumen de verdad.
 const VENTAS_DEL_MES_BASE = 1250000
+const GASTOS_DEL_MES_BASE = 870000
+const DISPONIBLE_BASE = 380000
 
-function tarjetas(ventasDelMes: number) {
+// Utilidad neta siempre se deriva de ventas y gastos (no es un cuarto valor
+// independiente) — si se le diera su propio incremento al azar podía
+// desincronizarse de los otros dos y mostrar una utilidad que no cuadra con
+// "ventas - gastos" a simple vista.
+function tarjetas(ventasDelMes: number, gastosDelMes: number, disponible: number) {
+  const utilidadNeta = ventasDelMes - gastosDelMes
   return [
     { label: "Ventas del mes", valor: formatCLP(ventasDelMes), pct: "+18%", up: true, color: "#4ade80" },
-    { label: "Gastos del mes", valor: formatCLP(870000), pct: "-8%", up: false, color: "#f87171" },
-    { label: "Utilidad neta", valor: formatCLP(380000), pct: "+12%", up: true, color: "#60a5fa" },
-    { label: "Disponible", valor: formatCLP(380000), pct: "Efectivo disponible", up: null, color: "#3b82f6" },
+    { label: "Gastos del mes", valor: formatCLP(gastosDelMes), pct: "-8%", up: false, color: "#f87171" },
+    { label: "Utilidad neta", valor: formatCLP(utilidadNeta), pct: "+12%", up: true, color: "#60a5fa" },
+    { label: "Disponible", valor: formatCLP(disponible), pct: "Efectivo disponible", up: null, color: "#3b82f6" },
   ]
 }
 
@@ -53,27 +60,39 @@ const FILAS_RESUMEN_DIA = [
 export function VistaPreviaResumen({ compact = false, minimal = false, sinResumenDia = false }: { compact?: boolean; minimal?: boolean; sinResumenDia?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
 
-  // "Ventas del mes" sube de a poco cada cierto tiempo, con un "+$X" que
+  // Las 4 tarjetas suben de a poco cada cierto tiempo, con un "+$X" que
   // aparece y se apaga — para que el badge "En vivo" de arriba se sienta
-  // real en vez de decorativo. Tope de incrementos: en una sesión larga
-  // abierta en una pestaña de fondo no queda creciendo para siempre.
+  // real en vez de decorativo. Utilidad neta no tiene su propio incremento:
+  // siempre se deriva de ventas y gastos. Tope de incrementos: en una sesión
+  // larga abierta en una pestaña de fondo no queda creciendo para siempre.
   const [ventasDelMes, setVentasDelMes] = useState(VENTAS_DEL_MES_BASE)
-  const [incremento, setIncremento] = useState<number | null>(null)
+  const [gastosDelMes, setGastosDelMes] = useState(GASTOS_DEL_MES_BASE)
+  const [disponible, setDisponible] = useState(DISPONIBLE_BASE)
+  const [incrementos, setIncrementos] = useState<Record<string, number>>({})
 
   useEffect(() => {
     let tics = 0
     const intervalo = setInterval(() => {
       if (tics >= 6) return
       tics++
-      const monto = 1000 + Math.round(Math.random() * 4000 / 100) * 100
-      setVentasDelMes((v) => v + monto)
-      setIncremento(monto)
-      setTimeout(() => setIncremento(null), 1800)
+      const montoVentas = 1000 + Math.round(Math.random() * 4000 / 100) * 100
+      const montoGastos = 300 + Math.round(Math.random() * 1200 / 100) * 100
+      const montoDisponible = 500 + Math.round(Math.random() * 2000 / 100) * 100
+      setVentasDelMes((v) => v + montoVentas)
+      setGastosDelMes((g) => g + montoGastos)
+      setDisponible((d) => d + montoDisponible)
+      setIncrementos({
+        "Ventas del mes": montoVentas,
+        "Gastos del mes": montoGastos,
+        "Utilidad neta": montoVentas - montoGastos,
+        "Disponible": montoDisponible,
+      })
+      setTimeout(() => setIncrementos({}), 1800)
     }, 5000)
     return () => clearInterval(intervalo)
   }, [])
 
-  const CARDS = tarjetas(ventasDelMes)
+  const CARDS = tarjetas(ventasDelMes, gastosDelMes, disponible)
 
   return (
     <div className="rounded-2xl border overflow-hidden" style={{ background: "rgba(5,12,35,0.9)", borderColor: "var(--c-border)" }}>
@@ -92,17 +111,22 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
         <span className="text-[11px] border rounded-lg px-3 py-1" style={{ color: "var(--c-text4)", borderColor: "var(--c-border)" }}>Este mes</span>
       </div>
 
-      {/* KPIs — 2 columnas en celular, 4 desde sm */}
+      {/* KPIs — 2 columnas en celular, 4 desde sm. En modo compact (mockup del
+          hero, columna más angosta) la tipografía es un escalón más chica
+          para que los 4 montos quepan sin cortarse. */}
       <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
         {CARDS.map((c) => (
-          <div key={c.label} className="p-3 relative">
-            <p className="text-[11px] truncate" style={{ color: "var(--c-text4)" }}>{c.label}</p>
-            <p className="text-base sm:text-lg font-bold mt-0.5 truncate" style={{ color: "var(--c-text)" }}>{c.valor}</p>
-            {c.label === "Ventas del mes" && incremento !== null && (
-              <span className="animate-fade-up absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-md text-emerald-400" style={{ background: "rgba(74,222,128,0.12)" }}>
-                +{formatCLP(incremento)}
-              </span>
-            )}
+          <div key={c.label} className={compact ? "p-2.5" : "p-3"}>
+            <div className="flex items-start justify-between gap-1">
+              <p className="text-[11px] truncate" style={{ color: "var(--c-text4)" }}>{c.label}</p>
+              {incrementos[c.label] != null && (
+                <span className="animate-fade-up shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: "rgba(255,255,255,0.08)", color: c.color }}>
+                  {incrementos[c.label] >= 0 ? "+" : ""}
+                  {formatCLP(incrementos[c.label])}
+                </span>
+              )}
+            </div>
+            <p className={`${compact ? "text-sm sm:text-base" : "text-base sm:text-lg"} font-bold mt-0.5 truncate`} style={{ color: "var(--c-text)" }}>{c.valor}</p>
             {c.up !== null ? (
               <p className="text-[11px] font-semibold mt-0.5" style={{ color: c.color }}>{c.up ? "↑" : "↓"} {c.pct}</p>
             ) : (
@@ -117,7 +141,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
           {/* Gráfico ingresos vs gastos */}
           <div className="p-4 border-b" style={{ borderColor: "var(--c-border2)" }}>
             <p className="text-xs mb-2" style={{ color: "var(--c-text3)" }}>Evolución de ventas y gastos</p>
-            <GraficoVentasGastos />
+            <GraficoVentasGastos ventasActual={ventasDelMes} gastosActual={gastosDelMes} />
           </div>
 
           {!sinResumenDia && (
