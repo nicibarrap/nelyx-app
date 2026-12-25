@@ -69,10 +69,11 @@ const IconoDispositivos = () => <svg className="w-6 h-6" fill="none" viewBox="0 
 const IconoCandado = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
 
 // Ícono de WhatsApp (no el emoji 💬 que ya usa el resto del sitio): acá sí
-// hace falta el logo real, pedido explícito para el botón secundario del
-// hero ("ícono de WhatsApp en verde").
-const IconoWhatsApp = () => (
-  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
+// hace falta el logo real. Color configurable porque ahora es el único CTA
+// del hero: blanco sobre el botón sólido verde, en vez del verde de marca
+// que tenía cuando era el botón secundario (outline).
+const IconoWhatsApp = ({ color = "#25D366" }: { color?: string }) => (
+  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill={color} aria-hidden="true">
     <path d="M17.472 14.382c-.297-.149-1.758-.868-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.002-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884M20.463 3.488A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413" />
   </svg>
 )
@@ -123,16 +124,14 @@ export default function PresentacionPage() {
             sus montos, así que la vista previa sigue siendo la columna más ancha. */}
         <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[4fr_5fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            {/* Insignia en pastilla (antes era solo texto suelto) — con un
-                emoji de mundo en vez de la bandera chilena de la referencia:
-                "CHILENAS" en el texto ya limitaba a un solo país, así que
-                sacarlo y usar un ícono neutro es más consistente que
-                reemplazar un símbolo de un país por el de otro. */}
+            {/* Insignia en pastilla (antes era solo texto suelto), sin emoji
+                (pedido explícito) — "CHILENAS" en el texto ya limitaba a un
+                solo país, así que se sacó también en una ronda anterior. */}
             <p
               className="flex items-center gap-2 text-xs font-semibold tracking-wider px-4 py-1.5 rounded-full border"
               style={{ color: "#38BDF8", background: "rgba(56,189,248,0.08)", borderColor: "rgba(56,189,248,0.25)" }}
             >
-              🌎 SISTEMA DE GESTIÓN PARA PYMES
+              SISTEMA DE GESTIÓN PARA PYMES
             </p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
               El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
@@ -141,42 +140,24 @@ export default function PresentacionPage() {
               Nada de planillas ni programas sueltos: controla todo tu negocio desde tu computador o celular. Primer mes gratis.
             </p>
 
-            {/* En fila cuando entran sin partir el texto, apilados si no —
-                flex-wrap en vez de flex-1 a la mitad: la columna de texto es
-                angosta a propósito (ver comentario del grid más arriba, para
-                que los montos de las tarjetas KPI no se corten), así que
-                partir cada botón a la mitad de ese ancho cortaba su frase a
-                la mitad en vez de mandar el segundo botón a su propia línea.
-                Sin max-w-md (lo tenía el párrafo de arriba, acá se había
-                copiado sin querer): con los dos botones completos y la
-                fuente real (Inter, no la de reemplazo del sandbox) ese tope
-                de 448px alcanzaba a hacerlos chocar y los volvía a apilar en
-                producción aunque en la verificación local entraban justos.
-                Primario "Comenzar prueba gratis" y secundario "Hablar por
-                WhatsApp" van al mismo contacto real (acá no hay alta de
-                cuenta self-service, ver CLAUDE.md de este módulo), solo con
-                mensajes prellenados distintos para que el primario se sienta
-                específico. */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-8 w-full">
-              <a
-                href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cta-glow-verde flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98]"
-                style={{ background: "#25D366" }}
-              >
-                Comenzar prueba gratis →
-              </a>
-              <a
-                href={linkWhatsApp()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-semibold text-center whitespace-nowrap border transition-colors hover:bg-white/5"
-                style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.14)", color: "#E2E8F0" }}
-              >
-                <IconoWhatsApp /> Hablar por WhatsApp
-              </a>
-            </div>
+            {/* Un solo CTA (antes había 3 repetidos en el encabezado: este,
+                "Comenzar prueba gratis" acá mismo y "Prueba gratis" del
+                navbar — los 3 iban al mismo WhatsApp real, acá no hay alta
+                de cuenta self-service, ver CLAUDE.md de este módulo, así que
+                eran el mismo botón repetido 3 veces). Pedido explícito:
+                dejar solo este, como CTA primario — el navbar ya no tiene
+                uno propio (ver nav-footer-landing.tsx) y el cierre de la
+                página ("¿Listo para empezar?") sigue teniendo el suyo para
+                quien llegue scrolleando hasta el final. */}
+            <a
+              href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-glow-verde flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98] mt-8"
+              style={{ background: "#25D366" }}
+            >
+              <IconoWhatsApp color="#fff" /> Hablar por WhatsApp
+            </a>
 
             <Link
               href="/presentacion/demo"

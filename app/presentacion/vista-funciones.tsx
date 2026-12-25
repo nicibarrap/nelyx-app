@@ -70,38 +70,47 @@ const TARJETAS: Record<string, React.ReactNode> = {
   clientes: <TarjetaClientes />,
 }
 
-const UMBRAL_SWIPE_PX = 50
-
 export function VistaFunciones() {
   const [activaIdx, setActivaIdx] = useState(0)
   const funcion = FUNCIONES[activaIdx]
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const touchStartX = useRef<number | null>(null)
-  const touchStartY = useRef<number | null>(null)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  // true mientras el carrusel de celular se mueve por un scrollTo nuestro
+  // (click en pestaña o punto), no por el dedo del usuario — evita que
+  // onScroll lo tome como un gesto propio y le compita el destino.
+  const scrolleandoProgramaticamente = useRef(false)
 
-  // Centra la pestaña activa en el scroll horizontal del selector en celular
-  // (con 5 pestañas no todas caben a la vez en una pantalla angosta).
+  // Centra la pestaña activa en el scroll horizontal del selector (con 5
+  // pestañas no todas caben a la vez en una pantalla angosta) y mueve el
+  // carrusel de celular al slide correspondiente cuando activaIdx cambia
+  // por click en una pestaña o un punto de progreso (el gesto táctil del
+  // usuario ya mueve el carrusel solo, ver onScroll más abajo).
   useEffect(() => {
     tabRefs.current[activaIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
+
+    const el = scrollerRef.current
+    if (!el || el.clientWidth === 0) return
+    const left = activaIdx * el.clientWidth
+    if (Math.abs(el.scrollLeft - left) < 2) return
+    scrolleandoProgramaticamente.current = true
+    el.scrollTo({ left, behavior: "smooth" })
+    const timeout = setTimeout(() => { scrolleandoProgramaticamente.current = false }, 500)
+    return () => clearTimeout(timeout)
   }, [activaIdx])
 
-  function onTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX
-    touchStartY.current = e.touches[0].clientY
-  }
-
-  // Umbral de 50px y solo cuando el gesto es más horizontal que vertical —
-  // así un scroll vertical normal de la página (el caso común) no se
-  // interpreta nunca como un swipe de pestaña.
-  function onTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current == null || touchStartY.current == null) return
-    const deltaX = e.changedTouches[0].clientX - touchStartX.current
-    const deltaY = e.changedTouches[0].clientY - touchStartY.current
-    touchStartX.current = null
-    touchStartY.current = null
-    if (Math.abs(deltaX) < UMBRAL_SWIPE_PX || Math.abs(deltaX) < Math.abs(deltaY)) return
-    if (deltaX < 0) setActivaIdx((i) => Math.min(i + 1, FUNCIONES.length - 1))
-    else setActivaIdx((i) => Math.max(i - 1, 0))
+  // Scroll horizontal nativo con snap (ver carrusel más abajo) en vez de un
+  // swipe calculado a mano por umbral: el navegador maneja el arrastre, la
+  // inercia y el ajuste al slide más cercano, así el contenido sigue el
+  // dedo en tiempo real en vez de recién saltar al soltar sin feedback
+  // visual durante el gesto. Acá solo se sincroniza activaIdx (y con él, la
+  // pestaña activa y los puntos) con la posición real de scroll.
+  function onScroll() {
+    if (scrolleandoProgramaticamente.current) return
+    const el = scrollerRef.current
+    if (!el || el.clientWidth === 0) return
+    const idx = Math.round(el.scrollLeft / el.clientWidth)
+    const clamped = Math.min(Math.max(idx, 0), FUNCIONES.length - 1)
+    setActivaIdx((prev) => (prev === clamped ? prev : clamped))
   }
 
   return (
@@ -145,25 +154,43 @@ export function VistaFunciones() {
           </div>
         </div>
 
-        {/* Layout de 2 columnas en desktop (40% texto / 60% tarjeta),
-            centradas verticalmente. En celular, el gesto horizontal avanza
-            o retrocede entre pestañas sin bloquear el scroll vertical
-            normal de la página (ver onTouchEnd). */}
-        <div
-          className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-8 lg:gap-10 mt-10 items-center"
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-        >
+        {/* Desktop (lg+): grid de 2 columnas (40% texto / 60% tarjeta), el
+            contenido cambia por click sin scroll real. */}
+        <div className="hidden lg:grid lg:grid-cols-[2fr_3fr] gap-10 mt-10 items-center">
           <ContenidoFuncion funcion={funcion} />
           <div>{TARJETAS[funcion.id]}</div>
         </div>
 
-        {/* Puntos de progreso — solo en celular, para que se note que se
-            puede deslizar (el selector de arriba ya cumple esa función en
-            desktop con el mouse). */}
-        <div className="flex sm:hidden justify-center gap-1.5 mt-5">
+        {/* Celular/tablet (debajo de lg): carrusel con scroll-snap nativo —
+            cada pestaña es un slide de ancho completo; arrastrar, la
+            inercia y el ajuste al slide más cercano los maneja el
+            navegador (como un carrusel nativo), no un cálculo de umbral a
+            mano. */}
+        <div
+          ref={scrollerRef}
+          onScroll={onScroll}
+          className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
+        >
+          {FUNCIONES.map((f) => (
+            <div key={f.id} className="shrink-0 w-full snap-center">
+              <ContenidoFuncion funcion={f} />
+              <div className="mt-6">{TARJETAS[f.id]}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Puntos de progreso — solo debajo de lg (donde está el
+            carrusel), clicables para saltar directo a un slide igual que
+            tocando su pestaña. */}
+        <div className="flex lg:hidden justify-center gap-1.5 mt-5">
           {FUNCIONES.map((f, idx) => (
-            <span key={f.id} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === activaIdx ? "bg-blue-600" : "bg-[#CBD5E1]"}`} />
+            <button
+              key={f.id}
+              type="button"
+              aria-label={`Ir a ${f.label}`}
+              onClick={() => setActivaIdx(idx)}
+              className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === activaIdx ? "bg-blue-600" : "bg-[#CBD5E1]"}`}
+            />
           ))}
         </div>
 
