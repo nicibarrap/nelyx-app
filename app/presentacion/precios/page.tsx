@@ -40,7 +40,7 @@ const INCLUIDO = [
   "Cobranza con recordatorios automáticos",
   "Reportes y resumen del negocio al día",
   "Empleados con acceso por PIN y permisos por módulo",
-  "Soporte en Chile por WhatsApp",
+  "Soporte por WhatsApp o desde la app",
 ]
 
 export default function PaginaPrecios() {

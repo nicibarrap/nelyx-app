@@ -1,5 +1,6 @@
 "use client"
 import dynamic from "next/dynamic"
+import { useEffect, useState } from "react"
 import { formatCLP } from "@/lib/utils"
 import {
   RESUMEN_DEMO, GASTOS_MAYORES_DEMO,
@@ -24,12 +25,16 @@ const GraficoVentasGastos = dynamic(() => import("./grafico-ventas-gastos"), {
 // texto se salía de su casilla en pantallas angostas reales (confirmado
 // con una captura real de celular) — mismo patrón "grid-cols-2 lg:grid-cols-4"
 // que ya usa /dashboard/resumen de verdad.
-const CARDS = [
-  { label: "Ventas del mes", valor: formatCLP(1250000), pct: "+18%", up: true, color: "#4ade80" },
-  { label: "Gastos del mes", valor: formatCLP(870000), pct: "-8%", up: false, color: "#f87171" },
-  { label: "Utilidad neta", valor: formatCLP(380000), pct: "+12%", up: true, color: "#60a5fa" },
-  { label: "Disponible", valor: formatCLP(380000), pct: "Efectivo disponible", up: null, color: "#3b82f6" },
-]
+const VENTAS_DEL_MES_BASE = 1250000
+
+function tarjetas(ventasDelMes: number) {
+  return [
+    { label: "Ventas del mes", valor: formatCLP(ventasDelMes), pct: "+18%", up: true, color: "#4ade80" },
+    { label: "Gastos del mes", valor: formatCLP(870000), pct: "-8%", up: false, color: "#f87171" },
+    { label: "Utilidad neta", valor: formatCLP(380000), pct: "+12%", up: true, color: "#60a5fa" },
+    { label: "Disponible", valor: formatCLP(380000), pct: "Efectivo disponible", up: null, color: "#3b82f6" },
+  ]
+}
 
 // Mismo patrón que la lista "Resumen del día" de /dashboard/resumen de
 // verdad: chip de ícono + label + valor, no una lista de transacciones.
@@ -47,6 +52,28 @@ const FILAS_RESUMEN_DIA = [
 
 export function VistaPreviaResumen({ compact = false, minimal = false, sinResumenDia = false }: { compact?: boolean; minimal?: boolean; sinResumenDia?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
+
+  // "Ventas del mes" sube de a poco cada cierto tiempo, con un "+$X" que
+  // aparece y se apaga — para que el badge "En vivo" de arriba se sienta
+  // real en vez de decorativo. Tope de incrementos: en una sesión larga
+  // abierta en una pestaña de fondo no queda creciendo para siempre.
+  const [ventasDelMes, setVentasDelMes] = useState(VENTAS_DEL_MES_BASE)
+  const [incremento, setIncremento] = useState<number | null>(null)
+
+  useEffect(() => {
+    let tics = 0
+    const intervalo = setInterval(() => {
+      if (tics >= 6) return
+      tics++
+      const monto = 1000 + Math.round(Math.random() * 4000 / 100) * 100
+      setVentasDelMes((v) => v + monto)
+      setIncremento(monto)
+      setTimeout(() => setIncremento(null), 1800)
+    }, 5000)
+    return () => clearInterval(intervalo)
+  }, [])
+
+  const CARDS = tarjetas(ventasDelMes)
 
   return (
     <div className="rounded-2xl border overflow-hidden" style={{ background: "rgba(5,12,35,0.9)", borderColor: "var(--c-border)" }}>
@@ -68,9 +95,14 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
       {/* KPIs — 2 columnas en celular, 4 desde sm */}
       <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: "var(--c-border2)" }}>
         {CARDS.map((c) => (
-          <div key={c.label} className="p-3">
+          <div key={c.label} className="p-3 relative">
             <p className="text-[11px] truncate" style={{ color: "var(--c-text4)" }}>{c.label}</p>
             <p className="text-base sm:text-lg font-bold mt-0.5 truncate" style={{ color: "var(--c-text)" }}>{c.valor}</p>
+            {c.label === "Ventas del mes" && incremento !== null && (
+              <span className="animate-fade-up absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-md text-emerald-400" style={{ background: "rgba(74,222,128,0.12)" }}>
+                +{formatCLP(incremento)}
+              </span>
+            )}
             {c.up !== null ? (
               <p className="text-[11px] font-semibold mt-0.5" style={{ color: c.color }}>{c.up ? "↑" : "↓"} {c.pct}</p>
             ) : (

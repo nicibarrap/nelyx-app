@@ -166,6 +166,13 @@ body {
   from { transform: translateX(100%); }
   to   { transform: translateX(0); }
 }
+/* Hero del landing — bobbing muy sutil y lento en la maqueta del producto
+   para que el encabezado se sienta "vivo" en vez de una captura estática,
+   sin que compita con el contenido (amplitud chica, 6s). */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
 
 .animate-fade-up     { animation: fadeInUp 0.28s ease forwards; }
 .animate-escaner-linea { animation: escanerLinea 1.6s ease-in-out infinite; }
@@ -176,6 +183,7 @@ body {
 .animate-scale-in    { animation: scaleIn 0.18s ease forwards; }
 .animate-zoom-in     { animation: zoomFadeIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
 .animate-panel-in    { animation: panelSlideIn 0.22s cubic-bezier(0.16,1,0.3,1) forwards; }
+.animate-float-slow  { animation: floatSlow 6s ease-in-out infinite; }
 
 /* ══════════════════════════════════════════
    CARD HOVER

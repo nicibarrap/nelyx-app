@@ -73,7 +73,7 @@ const CONFIANZA_RAPIDA = [
   { icon: <IconoEscudo />, titulo: "Seguro y confiable", texto: "Tus datos protegidos" },
   { icon: <IconoRayo />, titulo: "Fácil de usar", texto: "En minutos, sin complicaciones" },
   { icon: <IconoNube />, titulo: "Acceso desde cualquier lugar", texto: "PC, tablet y celular" },
-  { icon: <IconoSoporte />, titulo: "Soporte en Chile", texto: "Siempre a tu lado" },
+  { icon: <IconoSoporte />, titulo: "Soporte", texto: "Por WhatsApp o desde la app" },
 ]
 
 const BENEFICIOS = [
@@ -148,14 +148,20 @@ export default function PresentacionPage() {
             <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
-              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte en Chile por WhatsApp</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte por WhatsApp o desde la app</li>
             </ul>
           </div>
 
           {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
-              replica el menú del dashboard, más la marca X de fondo. */}
+              replica el menú del dashboard, más la marca X de fondo.
+              animate-float-slow: bobbing continuo y sutil para que el
+              encabezado no se sienta como una captura fija (la regla
+              prefers-reduced-motion global en globals.css ya anula esta
+              animación para quien pidió menos movimiento). */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <DispositivosMockup />
+            <div className="animate-float-slow">
+              <DispositivosMockup />
+            </div>
           </div>
         </div>
 

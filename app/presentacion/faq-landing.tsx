@@ -38,8 +38,13 @@ const PREGUNTAS = [
 
 export function FaqLanding() {
   return (
-    <section className="w-full max-w-4xl mt-16">
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-12">
+    // Mismo truco de franja de ancho completo que "Cómo funciona" (ver
+    // vista-funciones.tsx) para mantener el ritmo de "capítulos" al bajar.
+    <section
+      className="w-full mt-16 py-16 px-5"
+      style={{ width: "100vw", marginInline: "calc(50% - 50vw)", background: "rgba(255,255,255,0.025)", borderTop: "1px solid rgba(255,255,255,0.07)", borderBottom: "1px solid rgba(255,255,255,0.07)" }}
+    >
+      <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-12">
         <div className="text-center lg:text-left">
           <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>PREGUNTAS FRECUENTES</p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
