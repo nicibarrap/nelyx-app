@@ -112,7 +112,7 @@ export default function PresentacionPage() {
         {/* lg:grid-cols-[1fr_2fr]: la columna de la vista previa necesita bastante
             más ancho que la del texto para que las tarjetas de KPI (4 por fila)
             no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
-        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
+        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
             {/* Insignia en pastilla (antes era solo texto suelto) — con un
                 emoji de mundo en vez de la bandera chilena de la referencia:

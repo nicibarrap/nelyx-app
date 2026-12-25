@@ -60,13 +60,16 @@ export function NavLanding() {
         />
       )}
 
-      <nav className="relative w-full max-w-6xl flex items-center justify-between py-3" style={{ zIndex: 50 }}>
+      <nav className="relative w-full max-w-7xl flex items-center py-3" style={{ zIndex: 50 }}>
         <Link href="/presentacion" className="shrink-0">
           <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-12 sm:h-16 object-contain" />
         </Link>
 
-        {/* Nav de escritorio */}
-        <div className="hidden lg:flex items-center gap-1 text-sm font-medium" style={{ color: "#CBD5E1" }}>
+        {/* Nav de escritorio — agrupado junto al logo (en vez de distribuido
+            con justify-between en todo el ancho del nav), para que se vea
+            como un solo bloque prolijo en vez de quedar esparcido en
+            pantallas anchas. */}
+        <div className="hidden lg:flex items-center gap-1 ml-8 text-sm font-medium" style={{ color: "#CBD5E1" }}>
           <Link href="/presentacion" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Inicio</Link>
           <Link href="/presentacion#beneficios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Beneficios</Link>
 
@@ -109,7 +112,7 @@ export function NavLanding() {
           <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-5">
+        <div className="flex items-center gap-2 sm:gap-5 ml-auto">
           <a
             href={`${URL_APP}/auth/login`}
             className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
@@ -145,7 +148,7 @@ export function NavLanding() {
       {/* Panel de celular/tablet — con <details> para los submenús, sin
           estado propio por ítem (mismo patrón que el acordeón de FAQ). */}
       {menuCelular && (
-        <div className="lg:hidden w-full max-w-6xl -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
+        <div className="lg:hidden w-full max-w-7xl -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
           {NAV_LINKS.map((l) => (
             <Link
               key={l.href}
