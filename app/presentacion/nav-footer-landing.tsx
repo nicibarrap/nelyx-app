@@ -60,7 +60,21 @@ export function NavLanding() {
         />
       )}
 
-      <nav className="relative w-full max-w-7xl flex items-center py-3" style={{ zIndex: 50 }}>
+      {/* Franja superior con fondo propio (sin la cuadrícula de FondoAnimado
+          detrás): referencia pedida para que el encabezado se note separado
+          del resto del fondo. Full-bleed (igual que las franjas de "Cómo
+          funciona"/FAQ) y con su propio padding horizontal porque, al salir
+          del <main>, pierde el px-5 que tenía éste. */}
+      <div
+        className="relative w-full px-5"
+        style={{
+          width: "100vw",
+          marginInline: "calc(50% - 50vw)",
+          background: "linear-gradient(180deg, #030b1f 0%, #030b1f 80%, rgba(3,11,31,0) 100%)",
+          zIndex: 10,
+        }}
+      >
+      <nav className="relative w-full max-w-7xl mx-auto flex items-center py-3" style={{ zIndex: 50 }}>
         <Link href="/presentacion" className="shrink-0">
           <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-12 sm:h-16 object-contain" />
         </Link>
@@ -148,7 +162,7 @@ export function NavLanding() {
       {/* Panel de celular/tablet — con <details> para los submenús, sin
           estado propio por ítem (mismo patrón que el acordeón de FAQ). */}
       {menuCelular && (
-        <div className="lg:hidden w-full max-w-7xl -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
+        <div className="lg:hidden w-full max-w-7xl mx-auto -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
           {NAV_LINKS.map((l) => (
             <Link
               key={l.href}
@@ -182,6 +196,7 @@ export function NavLanding() {
           </details>
         </div>
       )}
+      </div>
     </>
   )
 }
