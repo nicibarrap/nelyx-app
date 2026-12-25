@@ -11,7 +11,7 @@ import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { StatsLanding } from "./stats-landing"
 import { FaqLanding } from "./faq-landing"
 import { RUBROS } from "./para/datos-rubros"
-import { LaptopMockup } from "./device-mockup"
+import { DispositivosMockup } from "./device-mockup"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -171,17 +171,19 @@ export default function PresentacionPage() {
             </BotonCompartir>
           </div>
 
-          {/* Vista previa liviana (solo las 4 tarjetas de KPI, sin gráfico ni
-              lista) dentro de un marco de laptop en CSS — da el efecto
-              "device mockup" pulido sin inventar una captura de pantalla
-              falsa: es el mismo panel real que se ve en toda la página. La
-              vista completa (gráfico + resumen del día) vive más abajo, en
-              "Cómo funciona → Resumen", para no repetir el mismo panel dos
-              veces en la misma página. */}
+          {/* Marco de laptop + celular en CSS, con una barra de navegador
+              mostrando "app.nelyx.cl" para que quede explícito que es un
+              sitio real. Adentro va la vista previa liviana (solo las 4
+              tarjetas de KPI, sin gráfico ni lista) — es el mismo panel real
+              que se ve en toda la página. La vista completa (gráfico +
+              resumen del día) vive más abajo, en "Cómo funciona → Resumen",
+              para no repetir el mismo panel dos veces en la misma página. El
+              celular flotante muestra un recorte propio (ventas de hoy +
+              caja), distinto al del laptop. */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <LaptopMockup>
+            <DispositivosMockup>
               <VistaPreviaResumen minimal />
-            </LaptopMockup>
+            </DispositivosMockup>
           </div>
         </div>
 
