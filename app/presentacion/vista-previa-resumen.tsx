@@ -45,7 +45,7 @@ const FILAS_RESUMEN_DIA = [
   { icon: "🔔", label: "Alertas pendientes", valor: String(RESUMEN_DEMO.alertasPendientes), color: RESUMEN_DEMO.alertasPendientes > 0 ? "text-red-400" : "text-emerald-400", bg: "bg-red-500/10" },
 ]
 
-export function VistaPreviaResumen({ compact = false, minimal = false }: { compact?: boolean; minimal?: boolean }) {
+export function VistaPreviaResumen({ compact = false, minimal = false, sinResumenDia = false }: { compact?: boolean; minimal?: boolean; sinResumenDia?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
 
   return (
@@ -88,22 +88,22 @@ export function VistaPreviaResumen({ compact = false, minimal = false }: { compa
             <GraficoVentasGastos />
           </div>
 
-          {/* Resumen del día — chip de ícono + label + valor, mismo patrón que
-              /dashboard/resumen de verdad (no una lista de transacciones). */}
-          <div className={`p-4 ${compact ? "" : "border-b"}`} style={{ borderColor: "var(--c-border2)" }}>
-            <p className="text-sm font-semibold mb-2" style={{ color: "var(--c-text)" }}>Resumen del día</p>
-            <div className="space-y-0.5">
-              {filasResumenDia.map((f) => (
-                <div key={f.label} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor: "var(--c-border2)" }}>
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-8 h-8 rounded-xl ${f.bg} flex items-center justify-center text-sm shrink-0`}>{f.icon}</div>
-                    <span className="text-xs truncate" style={{ color: "var(--c-text2)" }}>{f.label}</span>
+          {!sinResumenDia && (
+            <div className={`p-4 ${compact ? "" : "border-b"}`} style={{ borderColor: "var(--c-border2)" }}>
+              <p className="text-sm font-semibold mb-2" style={{ color: "var(--c-text)" }}>Resumen del día</p>
+              <div className="space-y-0.5">
+                {filasResumenDia.map((f) => (
+                  <div key={f.label} className="flex items-center justify-between py-2 border-b last:border-0" style={{ borderColor: "var(--c-border2)" }}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-8 h-8 rounded-xl ${f.bg} flex items-center justify-center text-sm shrink-0`}>{f.icon}</div>
+                      <span className="text-xs truncate" style={{ color: "var(--c-text2)" }}>{f.label}</span>
+                    </div>
+                    <span className={`text-sm font-bold shrink-0 ml-2 ${f.color}`}>{f.valor}</span>
                   </div>
-                  <span className={`text-sm font-bold shrink-0 ml-2 ${f.color}`}>{f.valor}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
 

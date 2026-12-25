@@ -62,7 +62,7 @@ export function NavLanding() {
 
       <nav className="relative w-full max-w-6xl flex items-center justify-between py-2" style={{ zIndex: 50 }}>
         <Link href="/presentacion" className="shrink-0">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-9 sm:h-11 object-contain" />
+          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-11 sm:h-14 object-contain" />
         </Link>
 
         {/* Nav de escritorio */}

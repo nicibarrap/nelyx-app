@@ -2,8 +2,6 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
-import { BotonCompartir } from "@/components/shared/boton-compartir"
-import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
@@ -52,7 +50,6 @@ export const metadata: Metadata = {
 }
 
 const URL_PRESENTACION = "https://nelyx.cl/"
-const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const JSON_LD_SOFTWARE_APPLICATION = {
   "@context": "https://schema.org",
@@ -65,6 +62,20 @@ const JSON_LD_SOFTWARE_APPLICATION = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "CLP", description: "Primer mes gratis" },
   areaServed: { "@type": "Country", name: "Chile" },
 }
+
+// Mismo estilo de ícono (stroke, 24x24) que ya usa la franja de confianza
+// de app/auth/login/page.tsx — franja de confianza rápida, bajo el hero.
+const IconoEscudo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+const IconoRayo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+const IconoNube = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+const IconoSoporte = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+
+const CONFIANZA_RAPIDA = [
+  { icon: <IconoEscudo />, titulo: "Seguro y confiable", texto: "Tus datos protegidos" },
+  { icon: <IconoRayo />, titulo: "Fácil de usar", texto: "En minutos, sin complicaciones" },
+  { icon: <IconoNube />, titulo: "Acceso desde cualquier lugar", texto: "PC, tablet y celular" },
+  { icon: <IconoSoporte />, titulo: "Soporte en Chile", texto: "Siempre a tu lado" },
+]
 
 const BENEFICIOS = [
   {
@@ -159,32 +170,27 @@ export default function PresentacionPage() {
               .
             </p>
 
-            {/* Para cuando quien escaneó el QR no es el dueño del local (un
-                ayudante, un vendedor) — le queda fácil reenviarle este mismo
-                link, en vez de perderlo como un flyer. */}
-            <BotonCompartir
-              url={URL_PRESENTACION}
-              texto={TEXTO_COMPARTIR}
-              className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
-            >
-              <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
-            </BotonCompartir>
           </div>
 
-          {/* Marco de laptop + celular en CSS, con una barra de navegador
-              mostrando "app.nelyx.cl" para que quede explícito que es un
-              sitio real. Adentro va la vista previa liviana (solo las 4
-              tarjetas de KPI, sin gráfico ni lista) — es el mismo panel real
-              que se ve en toda la página. La vista completa (gráfico +
-              resumen del día) vive más abajo, en "Cómo funciona → Resumen",
-              para no repetir el mismo panel dos veces en la misma página. El
-              celular flotante muestra un recorte propio (ventas de hoy +
-              caja), distinto al del laptop. */}
+          {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
+              replica el menú del dashboard, más la marca X de fondo. */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <DispositivosMockup>
-              <VistaPreviaResumen minimal />
-            </DispositivosMockup>
+            <DispositivosMockup />
           </div>
+        </div>
+
+        {/* Franja de confianza — misma idea que las 3 tarjetas de "Beneficios"
+            de más abajo, pero como señales rápidas de un vistazo, justo bajo
+            el hero (afirmaciones genéricas ya respaldadas en el resto del
+            sitio, no datos nuevos). */}
+        <div className="w-full max-w-5xl mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6">
+          {CONFIANZA_RAPIDA.map((c) => (
+            <div key={c.titulo} className="flex flex-col items-center text-center gap-1.5">
+              <span style={{ color: "#38BDF8" }}>{c.icon}</span>
+              <p className="text-xs sm:text-sm font-semibold text-white">{c.titulo}</p>
+              <p className="text-[11px] sm:text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+            </div>
+          ))}
         </div>
 
         <VistaFunciones />
