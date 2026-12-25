@@ -103,7 +103,7 @@ export default function PresentacionPage() {
       />
       <FondoAnimado />
 
-      <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
+      <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
         <NavLanding />
 
         {/* Hero — en dos columnas desde escritorio (texto + vista previa real

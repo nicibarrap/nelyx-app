@@ -48,7 +48,7 @@ export default function PaginaPrecios() {
     <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
       <FondoAnimado />
 
-      <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
+      <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
         <NavLanding />
 
         <div className="w-full max-w-lg mt-10 text-center">
