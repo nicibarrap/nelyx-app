@@ -6,7 +6,7 @@ import { VistaPreviaResumen } from "./vista-previa-resumen"
 // Mismos módulos y rutas que la demo navegable (ver app/presentacion/demo/layout.tsx)
 // — cada pestaña lleva a la sección real de la demo, no a una maqueta estática,
 // así quien la mira puede tocarla de verdad en vez de confiar en una captura.
-const FUNCIONES = [
+export const FUNCIONES = [
   {
     id: "resumen",
     icon: "◈",
@@ -59,7 +59,7 @@ export function VistaFunciones() {
   const funcion = FUNCIONES.find((f) => f.id === activa) ?? FUNCIONES[0]
 
   return (
-    <section className="w-full max-w-5xl mt-16">
+    <section id="funciones" className="w-full max-w-5xl mt-16 scroll-mt-24">
       <p className="text-xs font-semibold tracking-wider text-center" style={{ color: "#38BDF8" }}>CÓMO FUNCIONA</p>
       <h2 className="font-display text-2xl sm:text-3xl font-bold text-white text-center mt-2">Un módulo para cada parte de tu negocio</h2>
       <p className="text-sm text-center mt-2 max-w-md mx-auto" style={{ color: "#94A3B8" }}>

@@ -11,6 +11,7 @@ import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { StatsLanding } from "./stats-landing"
 import { FaqLanding } from "./faq-landing"
 import { RUBROS } from "./para/datos-rubros"
+import { LaptopMockup } from "./device-mockup"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -132,6 +133,14 @@ export default function PresentacionPage() {
               </Link>
             </div>
 
+            {/* Checkmarks de confianza — mismas afirmaciones que ya hacemos
+                en el resto del sitio (FAQ, hero actual), no datos nuevos. */}
+            <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte en Chile por WhatsApp</li>
+            </ul>
+
             {/* Reemplaza la franja de logos de clientes que tienen los
                 sitios de referencia de este rediseño — Nelyx todavía no
                 tiene clientes públicos que mostrar, así que en vez de
@@ -163,12 +172,16 @@ export default function PresentacionPage() {
           </div>
 
           {/* Vista previa liviana (solo las 4 tarjetas de KPI, sin gráfico ni
-              lista) — da el efecto "vivo, tecnológico" sin competir con el
-              titular. La vista completa (gráfico + resumen del día) vive más
-              abajo, en "Cómo funciona → Resumen", para no repetir el mismo
-              panel dos veces en la misma página. */}
+              lista) dentro de un marco de laptop en CSS — da el efecto
+              "device mockup" pulido sin inventar una captura de pantalla
+              falsa: es el mismo panel real que se ve en toda la página. La
+              vista completa (gráfico + resumen del día) vive más abajo, en
+              "Cómo funciona → Resumen", para no repetir el mismo panel dos
+              veces en la misma página. */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <VistaPreviaResumen minimal />
+            <LaptopMockup>
+              <VistaPreviaResumen minimal />
+            </LaptopMockup>
           </div>
         </div>
 
@@ -176,7 +189,7 @@ export default function PresentacionPage() {
 
         <StatsLanding />
 
-        <div className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div id="beneficios" className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-24">
           {BENEFICIOS.map((b) => (
             <div
               key={b.titulo}
