@@ -20,10 +20,10 @@ const RUBROS_FOOTER = [
   { href: "/presentacion/para/ferreterias", label: "Para ferreterías" },
 ]
 
-// Links simples (sin submenú) del nav principal.
+// Links simples (sin submenú) del nav principal. "Inicio" y "Beneficios" ya
+// no van acá (pedido explícito): el logo ya lleva a /presentacion y la
+// sección de beneficios no necesita su propio enlace de nav.
 const NAV_LINKS = [
-  { href: "/presentacion", label: "Inicio" },
-  { href: "/presentacion#beneficios", label: "Beneficios" },
   { href: "/presentacion/precios", label: "Precios" },
 ]
 
@@ -76,7 +76,7 @@ export function NavLanding() {
           zIndex: 10,
         }}
       >
-      <nav className="relative w-full max-w-7xl mx-auto flex items-center py-3" style={{ zIndex: 50 }}>
+      <nav className="relative w-full max-w-7xl mx-auto flex items-center justify-between py-3" style={{ zIndex: 50 }}>
         <Link href="/presentacion" className="shrink-0">
           {/* Logo más chico que antes (h-12/h-16 quedaba enorme al lado de
               los links del nav) — referencia pedida: su alto debe rondar
@@ -84,54 +84,56 @@ export function NavLanding() {
           <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
         </Link>
 
-        {/* Nav de escritorio — agrupado junto al logo (en vez de distribuido
-            con justify-between en todo el ancho del nav), para que se vea
-            como un solo bloque prolijo en vez de quedar esparcido en
-            pantallas anchas. */}
-        <div className="hidden lg:flex items-center gap-1 ml-8 text-sm font-medium" style={{ color: "#CBD5E1" }}>
-          <Link href="/presentacion" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Inicio</Link>
-          <Link href="/presentacion#beneficios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Beneficios</Link>
+        {/* Todo lo demás agrupado a la derecha (pedido explícito): antes el
+            logo+links iban juntos a la izquierda y las acciones solas a la
+            derecha, dejando el logo como único elemento aislado en el otro
+            extremo del nav — acá el <nav> vuelve a justify-between pero con
+            solo 2 hijos (logo y este bloque), no 3 esparcidos. */}
+        <div className="flex items-center gap-2 sm:gap-5">
+          <div className="hidden lg:flex items-center gap-1 text-sm font-medium" style={{ color: "#CBD5E1" }}>
+            <MenuDesplegable
+              label="Funciones"
+              abierto={abierto === "funciones"}
+              onToggle={() => setAbierto(abierto === "funciones" ? null : "funciones")}
+            >
+              {FUNCIONES.map((f) => (
+                <Link
+                  key={f.id}
+                  href={f.href}
+                  onClick={() => setAbierto(null)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
+                  style={{ color: "#CBD5E1" }}
+                >
+                  <span>{f.icon}</span>{f.label}
+                </Link>
+              ))}
+            </MenuDesplegable>
 
-          <MenuDesplegable
-            label="Funciones"
-            abierto={abierto === "funciones"}
-            onToggle={() => setAbierto(abierto === "funciones" ? null : "funciones")}
-          >
-            {FUNCIONES.map((f) => (
-              <Link
-                key={f.id}
-                href={f.href}
-                onClick={() => setAbierto(null)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
-                style={{ color: "#CBD5E1" }}
-              >
-                <span>{f.icon}</span>{f.label}
-              </Link>
-            ))}
-          </MenuDesplegable>
+            <MenuDesplegable
+              label="Rubros"
+              abierto={abierto === "rubros"}
+              onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
+            >
+              {RUBROS_FOOTER.map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  onClick={() => setAbierto(null)}
+                  className="block px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
+                  style={{ color: "#CBD5E1" }}
+                >
+                  {r.label}
+                </Link>
+              ))}
+            </MenuDesplegable>
 
-          <MenuDesplegable
-            label="Rubros"
-            abierto={abierto === "rubros"}
-            onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
-          >
-            {RUBROS_FOOTER.map((r) => (
-              <Link
-                key={r.href}
-                href={r.href}
-                onClick={() => setAbierto(null)}
-                className="block px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
-                style={{ color: "#CBD5E1" }}
-              >
-                {r.label}
-              </Link>
-            ))}
-          </MenuDesplegable>
+            <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
+          </div>
 
-          <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
-        </div>
+          {/* Línea divisoria entre la navegación y las acciones — solo
+              visible junto con los links de escritorio (lg). */}
+          <div className="hidden lg:block w-px h-5" style={{ background: "rgba(255,255,255,0.14)" }} />
 
-        <div className="flex items-center gap-2 sm:gap-5 ml-auto">
           <a
             href={`${URL_APP}/auth/login`}
             className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
@@ -199,6 +201,17 @@ export function NavLanding() {
               ))}
             </div>
           </details>
+
+          {/* "Iniciar sesión" queda oculto en el nav de escritorio bajo sm
+              (hidden sm:inline); sin esto, en celular angosto no había forma
+              de llegar a login salvo adivinando la URL. */}
+          <a
+            href={`${URL_APP}/auth/login`}
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium border-t mt-1 pt-3"
+            style={{ color: "#CBD5E1", borderColor: "rgba(255,255,255,0.08)" }}
+          >
+            Iniciar sesión
+          </a>
         </div>
       )}
       </div>

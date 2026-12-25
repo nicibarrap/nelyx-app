@@ -64,16 +64,25 @@ const JSON_LD_SOFTWARE_APPLICATION = {
 
 // Mismo estilo de ícono (stroke, 24x24) que ya usa la franja de confianza
 // de app/auth/login/page.tsx — franja de confianza rápida, bajo el hero.
-const IconoEscudo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-const IconoRayo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
 const IconoNube = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
 const IconoSoporte = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+const IconoDispositivos = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3H4a1 1 0 00-1 1v12a1 1 0 001 1h5m0 4h6m-6-4h9a1 1 0 001-1V7a1 1 0 00-1-1h-4m-5 15v-4m0 0H7m2 0h2" /></svg>
+const IconoCandado = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+
+// Ícono de WhatsApp (no el emoji 💬 que ya usa el resto del sitio): acá sí
+// hace falta el logo real, pedido explícito para el botón secundario del
+// hero ("ícono de WhatsApp en verde").
+const IconoWhatsApp = () => (
+  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
+    <path d="M17.472 14.382c-.297-.149-1.758-.868-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.002-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884M20.463 3.488A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413" />
+  </svg>
+)
 
 const CONFIANZA_RAPIDA = [
-  { icon: <IconoEscudo />, titulo: "Seguro y confiable", texto: "Tus datos protegidos" },
-  { icon: <IconoRayo />, titulo: "Fácil de usar", texto: "En minutos, sin complicaciones" },
-  { icon: <IconoNube />, titulo: "Acceso desde cualquier lugar", texto: "PC, tablet y celular" },
-  { icon: <IconoSoporte />, titulo: "Soporte", texto: "Por WhatsApp o desde la app" },
+  { icon: <IconoNube />, titulo: "Sin instalación", texto: "100% en la nube, entra desde tu navegador" },
+  { icon: <IconoDispositivos />, titulo: "PC y celular", texto: "Todo sincronizado en tiempo real" },
+  { icon: <IconoCandado />, titulo: "Respaldo automático", texto: "Tus datos siempre seguros y protegidos" },
+  { icon: <IconoSoporte />, titulo: "Soporte humano", texto: "Atención directa por WhatsApp o la app" },
 ]
 
 const BENEFICIOS = [
@@ -129,34 +138,55 @@ export default function PresentacionPage() {
               El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
             </h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
-              Nada de planillas ni programas sueltos: todo tu negocio, desde el celular. Primer mes gratis, tu cuenta lista en 15 minutos.
+              Nada de planillas ni programas sueltos: controla todo tu negocio desde tu computador o celular. Primer mes gratis.
             </p>
 
-            <div className="flex flex-col items-center lg:items-start gap-4 mt-8 w-full max-w-md">
+            {/* En fila cuando entran sin partir el texto, apilados si no —
+                flex-wrap en vez de flex-1 a la mitad: la columna de texto es
+                angosta a propósito (ver comentario del grid más arriba, para
+                que los montos de las tarjetas KPI no se corten), así que
+                partir cada botón a la mitad de ese ancho cortaba su frase a
+                la mitad en vez de mandar el segundo botón a su propia línea.
+                Primario "Comenzar prueba gratis" y secundario "Hablar por
+                WhatsApp" van al mismo contacto real (acá no hay alta de
+                cuenta self-service, ver CLAUDE.md de este módulo), solo con
+                mensajes prellenados distintos para que el primario se sienta
+                específico. */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-8 w-full max-w-md">
+              <a
+                href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cta-glow-verde flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98]"
+                style={{ background: "#25D366" }}
+              >
+                Comenzar prueba gratis →
+              </a>
               <a
                 href={linkWhatsApp()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="cta-glow-verde w-full flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-                style={{ background: "#25D366" }}
+                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-semibold text-center whitespace-nowrap border transition-colors hover:bg-white/5"
+                style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.14)", color: "#E2E8F0" }}
               >
-                💬 Hablar por WhatsApp
+                <IconoWhatsApp /> Hablar por WhatsApp
               </a>
-              <Link
-                href="/presentacion/demo"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold transition-opacity hover:opacity-80"
-                style={{ color: "#38BDF8" }}
-              >
-                ▶ Ver cómo funciona →
-              </Link>
             </div>
+
+            <Link
+              href="/presentacion/demo"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold mt-4 transition-opacity hover:opacity-80"
+              style={{ color: "#38BDF8" }}
+            >
+              ▶ Ver cómo funciona
+            </Link>
 
             {/* Checkmarks de confianza — mismas afirmaciones que ya hacemos
                 en el resto del sitio (FAQ, hero actual), no datos nuevos. */}
             <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
-              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte por WhatsApp o desde la app</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Cancela cuando quieras</li>
             </ul>
           </div>
 
@@ -176,13 +206,23 @@ export default function PresentacionPage() {
         {/* Franja de confianza — misma idea que las 3 tarjetas de "Beneficios"
             de más abajo, pero como señales rápidas de un vistazo, justo bajo
             el hero (afirmaciones genéricas ya respaldadas en el resto del
-            sitio, no datos nuevos). */}
-        <div className="w-full max-w-5xl mt-4 grid grid-cols-2 sm:grid-cols-4 gap-6">
+            sitio, no datos nuevos). Tarjetas horizontales (ícono en caja a la
+            izquierda, texto a la derecha) en vez del layout centrado anterior
+            — pedido explícito del mockup de referencia. */}
+        <div className="w-full max-w-7xl mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {CONFIANZA_RAPIDA.map((c) => (
-            <div key={c.titulo} className="flex flex-col items-center text-center gap-1.5">
-              <span style={{ color: "#38BDF8" }}>{c.icon}</span>
-              <p className="text-xs sm:text-sm font-semibold text-white">{c.titulo}</p>
-              <p className="text-[11px] sm:text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+            <div
+              key={c.titulo}
+              className="flex items-center gap-3 rounded-2xl p-4 border"
+              style={{ background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.1)" }}
+            >
+              <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(56,189,248,0.1)", color: "#38BDF8" }}>
+                {c.icon}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white truncate">{c.titulo}</p>
+                <p className="text-xs truncate" style={{ color: "#64748B" }}>{c.texto}</p>
+              </div>
             </div>
           ))}
         </div>
