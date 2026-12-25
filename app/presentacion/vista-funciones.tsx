@@ -74,6 +74,7 @@ export function VistaFunciones() {
   const [activaIdx, setActivaIdx] = useState(0)
   const funcion = FUNCIONES[activaIdx]
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const selectorRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   // true mientras el carrusel de celular se mueve por un scrollTo nuestro
   // (click en pestaña o punto), no por el dedo del usuario — evita que
@@ -86,7 +87,23 @@ export function VistaFunciones() {
   // por click en una pestaña o un punto de progreso (el gesto táctil del
   // usuario ya mueve el carrusel solo, ver onScroll más abajo).
   useEffect(() => {
-    tabRefs.current[activaIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
+    // Antes: tabRefs.current[activaIdx]?.scrollIntoView({ inline: "center" }).
+    // scrollIntoView puede escalar a ancestros fuera del selector si lo
+    // considera necesario para centrar el botón — en esta página eso movía
+    // de rebote el contenedor raíz (que arrastra un overflow horizontal
+    // latente de ~50px, normalmente invisible porque nada más lo scrollea),
+    // dejando un hueco visible a la derecha al llegar a "Clientes" (la
+    // pestaña más a la derecha). Acá se calcula a mano y se mueve solo el
+    // scroll del selector de pestañas, nunca nada fuera de él.
+    const tab = tabRefs.current[activaIdx]
+    const selector = selectorRef.current
+    if (tab && selector) {
+      const tabRect = tab.getBoundingClientRect()
+      const selectorRect = selector.getBoundingClientRect()
+      const centroTab = tabRect.left - selectorRect.left + selector.scrollLeft + tabRect.width / 2
+      const left = centroTab - selector.clientWidth / 2
+      selector.scrollTo({ left, behavior: "smooth" })
+    }
 
     const el = scrollerRef.current
     if (!el || el.clientWidth === 0) return
@@ -120,7 +137,11 @@ export function VistaFunciones() {
     // deliberado contra el Hero oscuro.
     <section
       id="funciones"
-      className="scroll-mt-24 py-20 md:py-24 px-5"
+      // pt más grande que pb a propósito (antes eran iguales, py-20/py-24):
+      // con solo 80px la franja oscura de "confianza rápida" de arriba y el
+      // encabezado de acá se sentían pegados en celular — se ve el final de
+      // esas tarjetas y el inicio de esta sección casi en el mismo pantallazo.
+      className="scroll-mt-24 pt-28 pb-20 md:pt-32 md:pb-24 px-5"
       style={{ width: "100vw", marginInline: "calc(50% - 50vw)", background: "#F8FAFC" }}
     >
       <div className="max-w-5xl mx-auto">
@@ -132,7 +153,7 @@ export function VistaFunciones() {
             en celular (no flex-wrap: con 5 pestañas envolver deja alguna
             huérfana en su propia línea en pantallas angostas). */}
         <div className="mt-8 flex justify-center">
-          <div className="flex items-center gap-1 bg-[#E2E8F0]/70 p-1.5 rounded-full overflow-x-auto no-scrollbar max-w-full">
+          <div ref={selectorRef} className="flex items-center gap-1 bg-[#E2E8F0]/70 p-1.5 rounded-full overflow-x-auto no-scrollbar max-w-full">
             {FUNCIONES.map((f, idx) => {
               const Icon = f.icon
               const activa = idx === activaIdx
@@ -165,11 +186,16 @@ export function VistaFunciones() {
             cada pestaña es un slide de ancho completo; arrastrar, la
             inercia y el ajuste al slide más cercano los maneja el
             navegador (como un carrusel nativo), no un cálculo de umbral a
-            mano. */}
+            mano. overscroll-x-contain: sin esto, al llegar al último slide
+            (Clientes) y seguir arrastrando, el navegador encadena ese
+            "rebote" al padre (toda la franja full-bleed de 100vw, con
+            fondo oscuro del Hero detrás vía el truco de margin negativo) y
+            se asoma un hueco oscuro por el borde — contain lo frena acá, en
+            el borde del carrusel, en vez de dejarlo seguir de largo. */}
         <div
           ref={scrollerRef}
           onScroll={onScroll}
-          className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
+          className="flex items-start lg:hidden overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
         >
           {FUNCIONES.map((f) => (
             <div key={f.id} className="shrink-0 w-full snap-center">
@@ -220,7 +246,12 @@ function ContenidoFuncion({ funcion }: { funcion: (typeof FUNCIONES)[number] }) 
     <div>
       <h3 className="font-display text-xl font-bold text-[#0F172A]">{funcion.titulo}</h3>
       <p className="text-sm mt-3 text-[#475569]">{funcion.texto}</p>
-      <ul className="mt-4 space-y-2.5">
+      {/* Oculto debajo de lg (pedido explícito): en celular, el carrusel ya
+          necesita scroll vertical para ver la tarjeta completa de cada
+          pestaña — estos bullets repiten en otras palabras lo que el texto
+          de arriba ya dice, así que solo suman en la versión de escritorio,
+          donde el contenido no se desplaza y sobra el espacio. */}
+      <ul className="hidden lg:block mt-4 space-y-2.5">
         {funcion.bullets.map((b) => (
           <li key={b} className="flex items-center gap-2 text-sm text-[#334155]">
             <Check className="w-4 h-4 text-blue-600 shrink-0" />

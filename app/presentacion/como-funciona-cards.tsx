@@ -13,8 +13,15 @@ import { PRODUCTOS_DEMO, CLIENTES_DEMO, CAJA_DEMO } from "./demo/datos-demo"
 // mismo patrón que ya usa VistaPreviaVenta al mostrar solo 3 de 8 productos.
 
 function CardShell({ children }: { children: React.ReactNode }) {
+  // min-h solo desde lg: en escritorio evita que la tarjeta salte de alto al
+  // cambiar de pestaña con un click (el contenido se reemplaza en el mismo
+  // lugar, sin scroll). En celular cada pestaña es su propio slide del
+  // carrusel (ver vista-funciones.tsx) — ahí un piso parejo de 380px solo
+  // infla con espacio vacío a las pestañas con menos contenido (Caja,
+  // Clientes) sin ahorrarle nada a la más larga (Resumen, la que de verdad
+  // define cuánto hay que scrollear).
   return (
-    <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 min-h-[380px] flex flex-col justify-between">
+    <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 lg:min-h-[380px] flex flex-col justify-between">
       {children}
     </div>
   )
