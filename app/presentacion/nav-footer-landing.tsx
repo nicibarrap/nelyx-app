@@ -62,21 +62,26 @@ export function NavLanding() {
 
       {/* Franja superior con fondo propio (sin la cuadrícula de FondoAnimado
           detrás): referencia pedida para que el encabezado se note separado
-          del resto del fondo. Full-bleed (igual que las franjas de "Cómo
-          funciona"/FAQ) y con su propio padding horizontal porque, al salir
-          del <main>, pierde el px-5 que tenía éste. */}
+          del resto del fondo, con una línea divisoria nítida (no un
+          degradé) como en la referencia. Full-bleed (igual que las franjas
+          de "Cómo funciona"/FAQ) y con su propio padding horizontal porque,
+          al salir del <main>, pierde el px-5 que tenía éste. */}
       <div
         className="relative w-full px-5"
         style={{
           width: "100vw",
           marginInline: "calc(50% - 50vw)",
-          background: "linear-gradient(180deg, #030b1f 0%, #030b1f 80%, rgba(3,11,31,0) 100%)",
+          background: "#0A1530",
+          borderBottom: "1px solid rgba(255,255,255,0.1)",
           zIndex: 10,
         }}
       >
       <nav className="relative w-full max-w-7xl mx-auto flex items-center py-3" style={{ zIndex: 50 }}>
         <Link href="/presentacion" className="shrink-0">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-12 sm:h-16 object-contain" />
+          {/* Logo más chico que antes (h-12/h-16 quedaba enorme al lado de
+              los links del nav) — referencia pedida: su alto debe rondar
+              1.5-2x el alto de la línea de texto de los links, no 3x. */}
+          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
         </Link>
 
         {/* Nav de escritorio — agrupado junto al logo (en vez de distribuido
