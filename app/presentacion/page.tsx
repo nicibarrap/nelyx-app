@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
-import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
+import { linkWhatsApp } from "./constantes"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
 import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
+import { NavLanding, FooterLanding } from "./nav-footer-landing"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -48,11 +49,6 @@ export const metadata: Metadata = {
 
 const URL_PRESENTACION = "https://nelyx.cl/"
 const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
-// Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
-// se guarda como cookie del host exacto que la crea, así que iniciar sesión
-// acá dejaría al usuario "logueado" en nelyx.cl pero sin esa cookie en
-// app.nelyx.cl, donde el middleware lo manda después (ver middleware.ts).
-const URL_APP = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 
 const JSON_LD_SOFTWARE_APPLICATION = {
   "@context": "https://schema.org",
@@ -92,37 +88,9 @@ export default function PresentacionPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
       />
       <FondoAnimado />
-      {/* Sombra fija (no animada) detrás de los CTA — el pulso que tenía antes
-          se sentía "gimmick" para el look más limpio que se buscaba acá. */}
-      <style>{`
-        .cta-glow-verde { box-shadow: 0 8px 24px rgba(37,211,102,0.25); }
-        .cta-glow-celeste { box-shadow: 0 4px 16px rgba(56,189,248,0.12); }
-      `}</style>
 
       <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
-        {/* Nav — logo + acceso para quien ya es cliente. El login va siempre
-            a app.nelyx.cl (ver URL_APP más arriba), nunca relativo acá. */}
-        <nav className="w-full max-w-6xl flex items-center justify-between py-2">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-8 sm:h-9 object-contain" />
-          <div className="flex items-center gap-3 sm:gap-5">
-            <a
-              href={`${URL_APP}/auth/login`}
-              className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
-              style={{ color: "#CBD5E1" }}
-            >
-              Iniciar sesión
-            </a>
-            <a
-              href={linkWhatsApp()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-glow-verde px-4 py-2 rounded-xl text-sm font-semibold text-white transition-transform active:scale-[0.98]"
-              style={{ background: "#25D366" }}
-            >
-              Prueba gratis
-            </a>
-          </div>
-        </nav>
+        <NavLanding />
 
         {/* Hero — en dos columnas desde escritorio (texto + vista previa real
             del producto, lado a lado como en los sitios de referencia);
@@ -232,52 +200,7 @@ export default function PresentacionPage() {
         </div>
       </main>
 
-      <footer className="relative border-t mt-16" style={{ borderColor: "rgba(255,255,255,0.08)", zIndex: 1 }}>
-        <div className="max-w-5xl mx-auto px-5 pt-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-          <div className="max-w-xs">
-            <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 object-contain" />
-            <p className="text-xs mt-3" style={{ color: "#64748B" }}>
-              Sistema de ventas, caja y stock para pymes en Chile.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
-            <div>
-              <p className="font-semibold text-white mb-3">Producto</p>
-              <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-                <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
-                <li>
-                  <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">
-                    Hablar por WhatsApp
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold text-white mb-3">Legal</p>
-              <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-                <li><Link href="/legal/privacidad" className="transition-opacity hover:opacity-80">Privacidad</Link></li>
-                <li><Link href="/legal/terminos" className="transition-opacity hover:opacity-80">Términos</Link></li>
-              </ul>
-            </div>
-            {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
-              <div>
-                <p className="font-semibold text-white mb-3">Síguenos</p>
-                <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-                  {INSTAGRAM_URL && (
-                    <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Instagram</a></li>
-                  )}
-                  {GOOGLE_REVIEW_URL && (
-                    <li><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Opinar en Google</a></li>
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="text-center text-xs pb-6 mt-10" style={{ color: "#475569" }}>
-          Nelyx © {new Date().getFullYear()}
-        </div>
-      </footer>
+      <FooterLanding />
     </div>
   )
 }
