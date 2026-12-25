@@ -8,6 +8,9 @@ import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
+import { StatsLanding } from "./stats-landing"
+import { FaqLanding } from "./faq-landing"
+import { RUBROS } from "./para/datos-rubros"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -100,31 +103,52 @@ export default function PresentacionPage() {
             no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-md">
-              El sistema de ventas, caja y stock hecho para pymes chilenas
+            <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>
+              SISTEMA DE GESTIÓN PARA PYMES CHILENAS
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
+              El sistema de <span style={{ color: "#38BDF8" }}>ventas, caja y stock</span> hecho para tu negocio
             </h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
               Nada de planillas ni programas sueltos: todo tu negocio, desde el celular. Primer mes gratis, tu cuenta lista en 15 minutos.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
+            <div className="flex flex-col items-center lg:items-start gap-4 mt-8 w-full max-w-md">
               <a
                 href={linkWhatsApp()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="cta-glow-verde flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
+                className="cta-glow-verde w-full flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
                 style={{ background: "#25D366" }}
               >
                 💬 Hablar por WhatsApp
               </a>
               <Link
                 href="/presentacion/demo"
-                className="cta-glow-celeste flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center border transition-transform active:scale-[0.98]"
-                style={{ borderColor: "rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)" }}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold transition-opacity hover:opacity-80"
+                style={{ color: "#38BDF8" }}
               >
-                ▶ Ver cómo funciona
+                ▶ Ver cómo funciona →
               </Link>
             </div>
+
+            {/* Reemplaza la franja de logos de clientes que tienen los
+                sitios de referencia de este rediseño — Nelyx todavía no
+                tiene clientes públicos que mostrar, así que en vez de
+                inventar prueba social se usa este enlace honesto a las
+                páginas por rubro (ver app/presentacion/para/). */}
+            <p className="text-xs mt-6" style={{ color: "#64748B" }}>
+              Hecho para pymes chilenas de todo tipo —{" "}
+              {RUBROS.map((r, i) => (
+                <span key={r.slug}>
+                  <Link href={`/presentacion/para/${r.slug}`} className="underline underline-offset-2 hover:opacity-80">
+                    {r.nombreSingular}
+                  </Link>
+                  {i < RUBROS.length - 1 ? ", " : " y más"}
+                </span>
+              ))}
+              .
+            </p>
 
             {/* Para cuando quien escaneó el QR no es el dueño del local (un
                 ayudante, un vendedor) — le queda fácil reenviarle este mismo
@@ -149,6 +173,8 @@ export default function PresentacionPage() {
         </div>
 
         <VistaFunciones />
+
+        <StatsLanding />
 
         <div className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {BENEFICIOS.map((b) => (
@@ -179,12 +205,14 @@ export default function PresentacionPage() {
           </div>
         </div>
 
+        <FaqLanding />
+
         {/* Cierre — quien bajó hasta acá ya vio todo; se le repite la forma
             más directa de avanzar (WhatsApp) en vez de obligarlo a volver a
             subir, más la alternativa de dejar sus datos para que lo
             contactemos nosotros, sin depender de que tenga WhatsApp a mano. */}
-        <div className="w-full max-w-md mt-12 text-center">
-          <h2 className="text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
+        <div className="w-full max-w-md mt-16 text-center">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
           <a
             href={linkWhatsApp()}
             target="_blank"

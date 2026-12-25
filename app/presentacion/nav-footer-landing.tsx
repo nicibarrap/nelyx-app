@@ -13,16 +13,19 @@ const URL_APP = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 export function NavLanding() {
   return (
     <>
-      {/* Sombra fija (no animada) detrás de los CTA — selectores globales,
-          por eso basta con declararlos una vez acá aunque el nav se monte
-          en varias páginas. */}
+      {/* Sombra fija (no animada) detrás de los CTA, y la fuente de los
+          títulos (más "técnica" que el Inter del resto de la app) — ambos
+          selectores globales, por eso basta con declararlos una vez acá
+          aunque el nav se monte en varias páginas. */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap');
+        .font-display { font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
         .cta-glow-verde { box-shadow: 0 8px 24px rgba(37,211,102,0.25); }
         .cta-glow-celeste { box-shadow: 0 4px 16px rgba(56,189,248,0.12); }
       `}</style>
       <nav className="w-full max-w-6xl flex items-center justify-between py-2">
         <Link href="/presentacion">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-8 sm:h-9 object-contain" />
+          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-9 sm:h-11 object-contain" />
         </Link>
         <div className="flex items-center gap-3 sm:gap-5">
           <a

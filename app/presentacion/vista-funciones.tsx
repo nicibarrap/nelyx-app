@@ -60,27 +60,34 @@ export function VistaFunciones() {
 
   return (
     <section className="w-full max-w-5xl mt-16">
-      <h2 className="text-xl sm:text-2xl font-bold text-white text-center">Cómo funciona Nelyx</h2>
+      <p className="text-xs font-semibold tracking-wider text-center" style={{ color: "#38BDF8" }}>CÓMO FUNCIONA</p>
+      <h2 className="font-display text-2xl sm:text-3xl font-bold text-white text-center mt-2">Un módulo para cada parte de tu negocio</h2>
       <p className="text-sm text-center mt-2 max-w-md mx-auto" style={{ color: "#94A3B8" }}>
-        Un módulo para cada parte del negocio. Elige uno y pruébalo en la demo.
+        Elige uno y pruébalo en la demo.
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
-        {FUNCIONES.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setActiva(f.id)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition-colors"
-            style={
-              f.id === activa
-                ? { background: "rgba(56,189,248,0.15)", borderColor: "rgba(56,189,248,0.5)", color: "#38BDF8" }
-                : { background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)", color: "#94A3B8" }
-            }
-          >
-            <span>{f.icon}</span>{f.label}
-          </button>
-        ))}
+      {/* overflow-x-auto en vez de flex-wrap: con 5 pestañas, envolver dejaba
+          "Clientes" huérfana en su propia línea en celular angosto — scroll
+          horizontal es el patrón más robusto para una barra de pestañas que
+          no entra, sin depender de cuántas haya ni cuán largo sea cada label. */}
+      <div className="mt-8 border-b overflow-x-auto" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+        <div className="flex items-center gap-5 sm:gap-8 w-max mx-auto px-1">
+          {FUNCIONES.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setActiva(f.id)}
+              className="flex items-center gap-1.5 pb-3 text-xs sm:text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap"
+              style={
+                f.id === activa
+                  ? { borderColor: "#38BDF8", color: "#38BDF8" }
+                  : { borderColor: "transparent", color: "#94A3B8" }
+              }
+            >
+              <span>{f.icon}</span>{f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {funcion.id === "resumen" ? (
@@ -107,7 +114,7 @@ export function VistaFunciones() {
 function ContenidoFuncion({ funcion, centrado = false }: { funcion: (typeof FUNCIONES)[number]; centrado?: boolean }) {
   return (
     <div className={centrado ? "flex flex-col items-center" : undefined}>
-      <h3 className="text-lg font-bold text-white">{funcion.titulo}</h3>
+      <h3 className="font-display text-lg font-bold text-white">{funcion.titulo}</h3>
       <p className="text-sm mt-2" style={{ color: "#94A3B8" }}>{funcion.texto}</p>
       <ul className={`mt-4 space-y-2 ${centrado ? "inline-block text-left" : ""}`}>
         {funcion.bullets.map((b) => (
