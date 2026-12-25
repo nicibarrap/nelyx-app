@@ -1,5 +1,8 @@
+"use client"
+import { useState } from "react"
 import Link from "next/link"
 import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
+import { FUNCIONES } from "./vista-funciones"
 
 // Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
 // se guarda como cookie del host exacto que la crea, así que iniciar sesión
@@ -7,10 +10,32 @@ import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 // app.nelyx.cl, donde el middleware lo manda después (ver middleware.ts).
 const URL_APP = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 
+// Enlaces a las páginas por rubro — reutilizados acá (menú "Rubros") y en el
+// footer, para que Google los descubra por enlace interno además de por el
+// sitemap, y para que quien llega a una página le quede fácil ver que Nelyx
+// sirve a los otros rubros también.
+const RUBROS_FOOTER = [
+  { href: "/presentacion/para/almacenes", label: "Para almacenes" },
+  { href: "/presentacion/para/botillerias", label: "Para botillerías" },
+  { href: "/presentacion/para/ferreterias", label: "Para ferreterías" },
+]
+
+// Links simples (sin submenú) del nav principal.
+const NAV_LINKS = [
+  { href: "/presentacion", label: "Inicio" },
+  { href: "/presentacion#beneficios", label: "Beneficios" },
+  { href: "/presentacion/precios", label: "Precios" },
+]
+
 // Nav y footer compartidos entre la landing principal (app/presentacion/page.tsx)
 // y las páginas por rubro (app/presentacion/para/*) — antes vivían duplicados
 // inline en cada página; se extrajeron acá al pasar a usarse en más de un lugar.
+// Client component porque los menús "Funciones"/"Rubros" y el menú de celular
+// necesitan estado — antes el nav no tenía nada interactivo.
 export function NavLanding() {
+  const [abierto, setAbierto] = useState<"funciones" | "rubros" | null>(null)
+  const [menuCelular, setMenuCelular] = useState(false)
+
   return (
     <>
       {/* Sombra fija (no animada) detrás de los CTA, y la fuente de los
@@ -23,11 +48,90 @@ export function NavLanding() {
         .cta-glow-verde { box-shadow: 0 8px 24px rgba(37,211,102,0.25); }
         .cta-glow-celeste { box-shadow: 0 4px 16px rgba(56,189,248,0.12); }
       `}</style>
-      <nav className="w-full max-w-6xl flex items-center justify-between py-2">
-        <Link href="/presentacion">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-9 sm:h-11 object-contain" />
+
+      {/* Overlay transparente para cerrar un menú desplegable al tocar afuera,
+          sin necesitar un listener global de click. */}
+      {abierto && (
+        <button
+          aria-hidden
+          tabIndex={-1}
+          className="fixed inset-0 z-40 cursor-default"
+          onClick={() => setAbierto(null)}
+        />
+      )}
+
+      {/* Franja superior con fondo propio (sin la cuadrícula de FondoAnimado
+          detrás): referencia pedida para que el encabezado se note separado
+          del resto del fondo, con una línea divisoria nítida (no un
+          degradé) como en la referencia. Full-bleed (igual que las franjas
+          de "Cómo funciona"/FAQ) y con su propio padding horizontal porque,
+          al salir del <main>, pierde el px-5 que tenía éste. */}
+      <div
+        className="relative w-full px-5"
+        style={{
+          width: "100vw",
+          marginInline: "calc(50% - 50vw)",
+          background: "#0A1530",
+          borderBottom: "1px solid rgba(255,255,255,0.1)",
+          zIndex: 10,
+        }}
+      >
+      <nav className="relative w-full max-w-7xl mx-auto flex items-center py-3" style={{ zIndex: 50 }}>
+        <Link href="/presentacion" className="shrink-0">
+          {/* Logo más chico que antes (h-12/h-16 quedaba enorme al lado de
+              los links del nav) — referencia pedida: su alto debe rondar
+              1.5-2x el alto de la línea de texto de los links, no 3x. */}
+          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
         </Link>
-        <div className="flex items-center gap-3 sm:gap-5">
+
+        {/* Nav de escritorio — agrupado junto al logo (en vez de distribuido
+            con justify-between en todo el ancho del nav), para que se vea
+            como un solo bloque prolijo en vez de quedar esparcido en
+            pantallas anchas. */}
+        <div className="hidden lg:flex items-center gap-1 ml-8 text-sm font-medium" style={{ color: "#CBD5E1" }}>
+          <Link href="/presentacion" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Inicio</Link>
+          <Link href="/presentacion#beneficios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Beneficios</Link>
+
+          <MenuDesplegable
+            label="Funciones"
+            abierto={abierto === "funciones"}
+            onToggle={() => setAbierto(abierto === "funciones" ? null : "funciones")}
+          >
+            {FUNCIONES.map((f) => (
+              <Link
+                key={f.id}
+                href={f.href}
+                onClick={() => setAbierto(null)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
+                style={{ color: "#CBD5E1" }}
+              >
+                <span>{f.icon}</span>{f.label}
+              </Link>
+            ))}
+          </MenuDesplegable>
+
+          <MenuDesplegable
+            label="Rubros"
+            abierto={abierto === "rubros"}
+            onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
+          >
+            {RUBROS_FOOTER.map((r) => (
+              <Link
+                key={r.href}
+                href={r.href}
+                onClick={() => setAbierto(null)}
+                className="block px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
+                style={{ color: "#CBD5E1" }}
+              >
+                {r.label}
+              </Link>
+            ))}
+          </MenuDesplegable>
+
+          <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-5 ml-auto">
           <a
             href={`${URL_APP}/auth/login`}
             className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
@@ -44,21 +148,97 @@ export function NavLanding() {
           >
             Prueba gratis
           </a>
+
+          {/* Botón de menú de celular/tablet — el nav completo de escritorio
+              recién se muestra desde lg (1024px); abajo de eso se colapsa acá. */}
+          <button
+            type="button"
+            aria-label={menuCelular ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menuCelular}
+            onClick={() => setMenuCelular((v) => !v)}
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border"
+            style={{ borderColor: "rgba(255,255,255,0.15)", color: "#CBD5E1" }}
+          >
+            {menuCelular ? "✕" : "☰"}
+          </button>
         </div>
       </nav>
+
+      {/* Panel de celular/tablet — con <details> para los submenús, sin
+          estado propio por ítem (mismo patrón que el acordeón de FAQ). */}
+      {menuCelular && (
+        <div className="lg:hidden w-full max-w-7xl mx-auto -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
+          {NAV_LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setMenuCelular(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm font-medium"
+              style={{ color: "#CBD5E1" }}
+            >
+              {l.label}
+            </Link>
+          ))}
+          <details className="px-3 py-2.5">
+            <summary className="text-sm font-medium cursor-pointer" style={{ color: "#CBD5E1" }}>Funciones</summary>
+            <div className="mt-2 ml-2 flex flex-col gap-1">
+              {FUNCIONES.map((f) => (
+                <Link key={f.id} href={f.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm" style={{ color: "#94A3B8" }}>
+                  <span>{f.icon}</span> {f.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <details className="px-3 py-2.5">
+            <summary className="text-sm font-medium cursor-pointer" style={{ color: "#CBD5E1" }}>Rubros</summary>
+            <div className="mt-2 ml-2 flex flex-col gap-1">
+              {RUBROS_FOOTER.map((r) => (
+                <Link key={r.href} href={r.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm" style={{ color: "#94A3B8" }}>
+                  {r.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+        </div>
+      )}
+      </div>
     </>
   )
 }
 
-// Enlaces a las páginas por rubro — en el footer de toda la landing (acá) para
-// que Google las descubra por enlace interno, además de por el sitemap, y
-// para que quien llega a una le quede fácil ver que Nelyx sirve a los otros
-// rubros también.
-const RUBROS_FOOTER = [
-  { href: "/presentacion/para/almacenes", label: "Para almacenes" },
-  { href: "/presentacion/para/botillerias", label: "Para botillerías" },
-  { href: "/presentacion/para/ferreterias", label: "Para ferreterías" },
-]
+function MenuDesplegable({
+  label,
+  abierto,
+  onToggle,
+  children,
+}: {
+  label: string
+  abierto: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={abierto}
+        className="flex items-center gap-1 px-3 py-2 rounded-lg transition-colors hover:text-white"
+      >
+        {label}
+        <span className="text-[10px] transition-transform" style={{ transform: abierto ? "rotate(180deg)" : undefined }}>▾</span>
+      </button>
+      {abierto && (
+        <div
+          className="absolute top-full left-0 mt-1 min-w-[12rem] rounded-xl border p-2 shadow-xl"
+          style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function FooterLanding() {
   return (
@@ -75,6 +255,7 @@ export function FooterLanding() {
             <p className="font-semibold text-white mb-3">Producto</p>
             <ul className="space-y-2" style={{ color: "#94A3B8" }}>
               <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
+              <li><Link href="/presentacion/precios" className="transition-opacity hover:opacity-80">Precios</Link></li>
               {RUBROS_FOOTER.map((r) => (
                 <li key={r.href}><Link href={r.href} className="transition-opacity hover:opacity-80">{r.label}</Link></li>
               ))}

@@ -39,6 +39,18 @@ export function FondoAnimado() {
           .orbe, .mancha { animation: none !important; }
         }
       `}</style>
+      {/* Grilla de cuadrados muy tenue, pedida como referencia para el
+          encabezado — un repeating-linear-gradient, no una imagen, para
+          que no pese nada. Va fija al viewport igual que las esferas, así
+          que se nota en cualquier sección sin una franja opaca encima
+          (como "Cómo funciona" o "Preguntas frecuentes") tapándola. */}
+      <div className="absolute inset-0" style={{
+        backgroundImage:
+          "linear-gradient(rgba(148,197,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(148,197,255,0.07) 1px, transparent 1px)",
+        backgroundSize: "42px 42px",
+        maskImage: "radial-gradient(ellipse 70% 60% at 30% 20%, black 40%, transparent 85%)",
+        WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 30% 20%, black 40%, transparent 85%)",
+      }} />
       <div className="orbe absolute rounded-full" style={{
         width: 420, height: 420, top: "-8%", left: "-6%",
         background: "radial-gradient(circle, rgba(56,189,248,0.55), transparent 70%)",

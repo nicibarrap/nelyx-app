@@ -2,15 +2,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
-import { BotonCompartir } from "@/components/shared/boton-compartir"
-import { VistaPreviaResumen } from "./vista-previa-resumen"
 import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { StatsLanding } from "./stats-landing"
 import { FaqLanding } from "./faq-landing"
-import { RUBROS } from "./para/datos-rubros"
+import { DispositivosMockup } from "./device-mockup"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -51,7 +49,6 @@ export const metadata: Metadata = {
 }
 
 const URL_PRESENTACION = "https://nelyx.cl/"
-const TEXTO_COMPARTIR = "Mira Nelyx: registra ventas, controla tu caja y tu stock desde cualquier dispositivo. Primer mes gratis 👇"
 
 const JSON_LD_SOFTWARE_APPLICATION = {
   "@context": "https://schema.org",
@@ -64,6 +61,20 @@ const JSON_LD_SOFTWARE_APPLICATION = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "CLP", description: "Primer mes gratis" },
   areaServed: { "@type": "Country", name: "Chile" },
 }
+
+// Mismo estilo de ícono (stroke, 24x24) que ya usa la franja de confianza
+// de app/auth/login/page.tsx — franja de confianza rápida, bajo el hero.
+const IconoEscudo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+const IconoRayo = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+const IconoNube = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+const IconoSoporte = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+
+const CONFIANZA_RAPIDA = [
+  { icon: <IconoEscudo />, titulo: "Seguro y confiable", texto: "Tus datos protegidos" },
+  { icon: <IconoRayo />, titulo: "Fácil de usar", texto: "En minutos, sin complicaciones" },
+  { icon: <IconoNube />, titulo: "Acceso desde cualquier lugar", texto: "PC, tablet y celular" },
+  { icon: <IconoSoporte />, titulo: "Soporte", texto: "Por WhatsApp o desde la app" },
+]
 
 const BENEFICIOS = [
   {
@@ -92,7 +103,7 @@ export default function PresentacionPage() {
       />
       <FondoAnimado />
 
-      <main className="relative flex-1 flex flex-col items-center px-5 py-6" style={{ zIndex: 1 }}>
+      <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
         <NavLanding />
 
         {/* Hero — en dos columnas desde escritorio (texto + vista previa real
@@ -101,13 +112,21 @@ export default function PresentacionPage() {
         {/* lg:grid-cols-[1fr_2fr]: la columna de la vista previa necesita bastante
             más ancho que la del texto para que las tarjetas de KPI (4 por fila)
             no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
-        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
+        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>
-              SISTEMA DE GESTIÓN PARA PYMES CHILENAS
+            {/* Insignia en pastilla (antes era solo texto suelto) — con un
+                emoji de mundo en vez de la bandera chilena de la referencia:
+                "CHILENAS" en el texto ya limitaba a un solo país, así que
+                sacarlo y usar un ícono neutro es más consistente que
+                reemplazar un símbolo de un país por el de otro. */}
+            <p
+              className="flex items-center gap-2 text-xs font-semibold tracking-wider px-4 py-1.5 rounded-full border"
+              style={{ color: "#38BDF8", background: "rgba(56,189,248,0.08)", borderColor: "rgba(56,189,248,0.25)" }}
+            >
+              🌎 SISTEMA DE GESTIÓN PARA PYMES
             </p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
-              El sistema de <span style={{ color: "#38BDF8" }}>ventas, caja y stock</span> hecho para tu negocio
+              El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
             </h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
               Nada de planillas ni programas sueltos: todo tu negocio, desde el celular. Primer mes gratis, tu cuenta lista en 15 minutos.
@@ -132,51 +151,47 @@ export default function PresentacionPage() {
               </Link>
             </div>
 
-            {/* Reemplaza la franja de logos de clientes que tienen los
-                sitios de referencia de este rediseño — Nelyx todavía no
-                tiene clientes públicos que mostrar, así que en vez de
-                inventar prueba social se usa este enlace honesto a las
-                páginas por rubro (ver app/presentacion/para/). */}
-            <p className="text-xs mt-6" style={{ color: "#64748B" }}>
-              Hecho para pymes chilenas de todo tipo —{" "}
-              {RUBROS.map((r, i) => (
-                <span key={r.slug}>
-                  <Link href={`/presentacion/para/${r.slug}`} className="underline underline-offset-2 hover:opacity-80">
-                    {r.nombreSingular}
-                  </Link>
-                  {i < RUBROS.length - 1 ? ", " : " y más"}
-                </span>
-              ))}
-              .
-            </p>
-
-            {/* Para cuando quien escaneó el QR no es el dueño del local (un
-                ayudante, un vendedor) — le queda fácil reenviarle este mismo
-                link, en vez de perderlo como un flyer. */}
-            <BotonCompartir
-              url={URL_PRESENTACION}
-              texto={TEXTO_COMPARTIR}
-              className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
-            >
-              <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
-            </BotonCompartir>
+            {/* Checkmarks de confianza — mismas afirmaciones que ya hacemos
+                en el resto del sitio (FAQ, hero actual), no datos nuevos. */}
+            <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
+              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte por WhatsApp o desde la app</li>
+            </ul>
           </div>
 
-          {/* Vista previa liviana (solo las 4 tarjetas de KPI, sin gráfico ni
-              lista) — da el efecto "vivo, tecnológico" sin competir con el
-              titular. La vista completa (gráfico + resumen del día) vive más
-              abajo, en "Cómo funciona → Resumen", para no repetir el mismo
-              panel dos veces en la misma página. */}
+          {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
+              replica el menú del dashboard, más la marca X de fondo.
+              animate-float-slow: bobbing continuo y sutil para que el
+              encabezado no se sienta como una captura fija (la regla
+              prefers-reduced-motion global en globals.css ya anula esta
+              animación para quien pidió menos movimiento). */}
           <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <VistaPreviaResumen minimal />
+            <div className="animate-float-slow">
+              <DispositivosMockup />
+            </div>
           </div>
+        </div>
+
+        {/* Franja de confianza — misma idea que las 3 tarjetas de "Beneficios"
+            de más abajo, pero como señales rápidas de un vistazo, justo bajo
+            el hero (afirmaciones genéricas ya respaldadas en el resto del
+            sitio, no datos nuevos). */}
+        <div className="w-full max-w-5xl mt-4 grid grid-cols-2 sm:grid-cols-4 gap-6">
+          {CONFIANZA_RAPIDA.map((c) => (
+            <div key={c.titulo} className="flex flex-col items-center text-center gap-1.5">
+              <span style={{ color: "#38BDF8" }}>{c.icon}</span>
+              <p className="text-xs sm:text-sm font-semibold text-white">{c.titulo}</p>
+              <p className="text-[11px] sm:text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+            </div>
+          ))}
         </div>
 
         <VistaFunciones />
 
         <StatsLanding />
 
-        <div className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div id="beneficios" className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-24">
           {BENEFICIOS.map((b) => (
             <div
               key={b.titulo}

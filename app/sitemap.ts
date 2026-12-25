@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${MARKETING_URL}/presentacion/para/almacenes`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
     { url: `${MARKETING_URL}/presentacion/para/botillerias`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
     { url: `${MARKETING_URL}/presentacion/para/ferreterias`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${MARKETING_URL}/presentacion/precios`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
     { url: `${MARKETING_URL}/legal/privacidad`, lastModified: ahora, changeFrequency: "yearly", priority: 0.2 },
     { url: `${MARKETING_URL}/legal/terminos`, lastModified: ahora, changeFrequency: "yearly", priority: 0.2 },
   ]
