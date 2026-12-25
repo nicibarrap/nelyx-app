@@ -114,11 +114,19 @@ export default function PresentacionPage() {
             no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>
-              SISTEMA DE GESTIÓN PARA PYMES CHILENAS
+            {/* Insignia en pastilla (antes era solo texto suelto) — con un
+                emoji de mundo en vez de la bandera chilena de la referencia:
+                "CHILENAS" en el texto ya limitaba a un solo país, así que
+                sacarlo y usar un ícono neutro es más consistente que
+                reemplazar un símbolo de un país por el de otro. */}
+            <p
+              className="flex items-center gap-2 text-xs font-semibold tracking-wider px-4 py-1.5 rounded-full border"
+              style={{ color: "#38BDF8", background: "rgba(56,189,248,0.08)", borderColor: "rgba(56,189,248,0.25)" }}
+            >
+              🌎 SISTEMA DE GESTIÓN PARA PYMES
             </p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
-              El sistema de <span style={{ color: "#38BDF8" }}>ventas, caja y stock</span> hecho para tu negocio
+              El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
             </h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
               Nada de planillas ni programas sueltos: todo tu negocio, desde el celular. Primer mes gratis, tu cuenta lista en 15 minutos.
