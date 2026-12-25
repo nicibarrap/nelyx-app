@@ -6,7 +6,6 @@ import { VistaFunciones } from "./vista-funciones"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
-import { StatsLanding } from "./stats-landing"
 import { FaqLanding } from "./faq-landing"
 import { DispositivosMockup } from "./device-mockup"
 
@@ -148,12 +147,17 @@ export default function PresentacionPage() {
                 que los montos de las tarjetas KPI no se corten), así que
                 partir cada botón a la mitad de ese ancho cortaba su frase a
                 la mitad en vez de mandar el segundo botón a su propia línea.
+                Sin max-w-md (lo tenía el párrafo de arriba, acá se había
+                copiado sin querer): con los dos botones completos y la
+                fuente real (Inter, no la de reemplazo del sandbox) ese tope
+                de 448px alcanzaba a hacerlos chocar y los volvía a apilar en
+                producción aunque en la verificación local entraban justos.
                 Primario "Comenzar prueba gratis" y secundario "Hablar por
                 WhatsApp" van al mismo contacto real (acá no hay alta de
                 cuenta self-service, ver CLAUDE.md de este módulo), solo con
                 mensajes prellenados distintos para que el primario se sienta
                 específico. */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-8 w-full max-w-md">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-8 w-full">
               <a
                 href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
                 target="_blank"
@@ -229,8 +233,6 @@ export default function PresentacionPage() {
         </div>
 
         <VistaFunciones />
-
-        <StatsLanding />
 
         <div id="beneficios" className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-24">
           {BENEFICIOS.map((b) => (

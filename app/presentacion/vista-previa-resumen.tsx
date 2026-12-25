@@ -1,6 +1,6 @@
 "use client"
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { formatCLP } from "@/lib/utils"
 import {
   RESUMEN_DEMO, GASTOS_MAYORES_DEMO,
@@ -60,42 +60,86 @@ const FILAS_RESUMEN_DIA = [
 export function VistaPreviaResumen({ compact = false, minimal = false, sinResumenDia = false }: { compact?: boolean; minimal?: boolean; sinResumenDia?: boolean }) {
   const filasResumenDia = compact ? FILAS_RESUMEN_DIA.slice(0, 4) : FILAS_RESUMEN_DIA
 
-  // Las 4 tarjetas suben de a poco cada cierto tiempo, con un "+$X" que
-  // aparece y se apaga — para que el badge "En vivo" de arriba se sienta
-  // real en vez de decorativo. Utilidad neta no tiene su propio incremento:
-  // siempre se deriva de ventas y gastos. Tope de incrementos: en una sesión
-  // larga abierta en una pestaña de fondo no queda creciendo para siempre.
+  // Las tarjetas suben de a poco, de a una por vez (no las 4 juntas) — se
+  // elige al azar cuál se mueve en cada tick, con un "+$X" que aparece y se
+  // apaga, para que el badge "En vivo" de arriba se sienta real en vez de
+  // decorativo. Utilidad neta no tiene su propio tick: siempre se deriva de
+  // ventas y gastos, así que su chip acompaña al de cualquiera de esos dos
+  // (con el signo que corresponda) pero no al de Disponible, que no la afecta.
+  // Tope de ticks: en una sesión larga abierta no queda creciendo para
+  // siempre. El tick solo corre mientras el panel está en pantalla — el
+  // IntersectionObserver de abajo lo pausa del todo al salir de vista (no
+  // solo le borra los valores) para que no siga sumando de fondo mientras
+  // no se ve, y lo reinicia desde cero la próxima vez que vuelve a verse.
   const [ventasDelMes, setVentasDelMes] = useState(VENTAS_DEL_MES_BASE)
   const [gastosDelMes, setGastosDelMes] = useState(GASTOS_DEL_MES_BASE)
   const [disponible, setDisponible] = useState(DISPONIBLE_BASE)
   const [incrementos, setIncrementos] = useState<Record<string, number>>({})
+  const rootRef = useRef<HTMLDivElement>(null)
+  const ticksRef = useRef(0)
 
   useEffect(() => {
-    let tics = 0
-    const intervalo = setInterval(() => {
-      if (tics >= 6) return
-      tics++
-      const montoVentas = 1000 + Math.round(Math.random() * 4000 / 100) * 100
-      const montoGastos = 300 + Math.round(Math.random() * 1200 / 100) * 100
-      const montoDisponible = 500 + Math.round(Math.random() * 2000 / 100) * 100
-      setVentasDelMes((v) => v + montoVentas)
-      setGastosDelMes((g) => g + montoGastos)
-      setDisponible((d) => d + montoDisponible)
-      setIncrementos({
-        "Ventas del mes": montoVentas,
-        "Gastos del mes": montoGastos,
-        "Utilidad neta": montoVentas - montoGastos,
-        "Disponible": montoDisponible,
-      })
+    const el = rootRef.current
+    if (!el) return
+    let intervalo: ReturnType<typeof setInterval> | null = null
+
+    function tick() {
+      if (ticksRef.current >= 12) return
+      ticksRef.current++
+      const metricas = ["ventas", "gastos", "disponible"] as const
+      const metrica = metricas[Math.floor(Math.random() * metricas.length)]
+      if (metrica === "ventas") {
+        const monto = 1000 + Math.round((Math.random() * 4000) / 100) * 100
+        setVentasDelMes((v) => v + monto)
+        setIncrementos({ "Ventas del mes": monto, "Utilidad neta": monto })
+      } else if (metrica === "gastos") {
+        const monto = 300 + Math.round((Math.random() * 1200) / 100) * 100
+        setGastosDelMes((g) => g + monto)
+        setIncrementos({ "Gastos del mes": monto, "Utilidad neta": -monto })
+      } else {
+        const monto = 500 + Math.round((Math.random() * 2000) / 100) * 100
+        setDisponible((d) => d + monto)
+        setIncrementos({ "Disponible": monto })
+      }
       setTimeout(() => setIncrementos({}), 1800)
-    }, 5000)
-    return () => clearInterval(intervalo)
+    }
+
+    function iniciar() {
+      if (intervalo) return
+      intervalo = setInterval(tick, 2500)
+    }
+    function pausarYReiniciar() {
+      if (intervalo) {
+        clearInterval(intervalo)
+        intervalo = null
+      }
+      ticksRef.current = 0
+      setVentasDelMes(VENTAS_DEL_MES_BASE)
+      setGastosDelMes(GASTOS_DEL_MES_BASE)
+      setDisponible(DISPONIBLE_BASE)
+      setIncrementos({})
+    }
+
+    if (typeof IntersectionObserver === "undefined") {
+      iniciar()
+      return () => { if (intervalo) clearInterval(intervalo) }
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => { entry.isIntersecting ? iniciar() : pausarYReiniciar() },
+      { threshold: 0 }
+    )
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      if (intervalo) clearInterval(intervalo)
+    }
   }, [])
 
   const CARDS = tarjetas(ventasDelMes, gastosDelMes, disponible)
 
   return (
-    <div className="rounded-2xl border overflow-hidden" style={{ background: "rgba(5,12,35,0.9)", borderColor: "var(--c-border)" }}>
+    <div ref={rootRef} className="rounded-2xl border overflow-hidden" style={{ background: "rgba(5,12,35,0.9)", borderColor: "var(--c-border)" }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ borderColor: "var(--c-border2)" }}>
         <div className="flex items-center gap-2">

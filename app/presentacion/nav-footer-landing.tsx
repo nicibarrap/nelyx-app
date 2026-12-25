@@ -104,7 +104,7 @@ export function NavLanding() {
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
                   style={{ color: "#CBD5E1" }}
                 >
-                  <span>{f.icon}</span>{f.label}
+                  <f.icon className="w-4 h-4 shrink-0" />{f.label}
                 </Link>
               ))}
             </MenuDesplegable>
@@ -185,8 +185,8 @@ export function NavLanding() {
             <summary className="text-sm font-medium cursor-pointer" style={{ color: "#CBD5E1" }}>Funciones</summary>
             <div className="mt-2 ml-2 flex flex-col gap-1">
               {FUNCIONES.map((f) => (
-                <Link key={f.id} href={f.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm" style={{ color: "#94A3B8" }}>
-                  <span>{f.icon}</span> {f.label}
+                <Link key={f.id} href={f.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm flex items-center gap-2" style={{ color: "#94A3B8" }}>
+                  <f.icon className="w-4 h-4 shrink-0" /> {f.label}
                 </Link>
               ))}
             </div>

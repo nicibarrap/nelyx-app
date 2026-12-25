@@ -119,6 +119,12 @@ body {
 ::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-accent); }
 
+/* Oculta la barra de scroll pero mantiene el scroll funcional — para el
+   selector de pestañas de "Cómo funciona" en celular (scroll horizontal
+   que no debe verse como una barra de scroll de navegador). */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* ══════════════════════════════════════════
    ANIMATIONS
 ══════════════════════════════════════════ */
