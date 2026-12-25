@@ -1,4 +1,5 @@
 "use client"
+import { useMemo } from "react"
 import { ComposedChart, Bar, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts"
 import { formatCLP } from "@/lib/utils"
 import { GRAFICO_MENSUAL_DEMO } from "./demo/datos-demo"
@@ -21,11 +22,23 @@ function TooltipChart({ active, payload, label }: any) {
   )
 }
 
-export default function GraficoVentasGastos() {
+// El último punto ("29", el día más reciente) se puede pisar con los montos
+// que están ticando en vivo arriba, para que el gráfico se mueva junto con
+// las tarjetas de KPI en vez de quedar desincronizado y estático.
+export default function GraficoVentasGastos({ ventasActual, gastosActual }: { ventasActual?: number; gastosActual?: number } = {}) {
+  const data = useMemo(() => {
+    if (ventasActual == null && gastosActual == null) return GRAFICO_MENSUAL_DEMO
+    const ultimo = GRAFICO_MENSUAL_DEMO[GRAFICO_MENSUAL_DEMO.length - 1]
+    return [
+      ...GRAFICO_MENSUAL_DEMO.slice(0, -1),
+      { ...ultimo, ventas: ventasActual ?? ultimo.ventas, gastos: gastosActual ?? ultimo.gastos },
+    ]
+  }, [ventasActual, gastosActual])
+
   return (
     <div style={{ width: "100%", height: 160 }}>
       <ResponsiveContainer>
-        <ComposedChart data={GRAFICO_MENSUAL_DEMO} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
           <XAxis dataKey="dia" tick={{ fontSize: 10, fill: "var(--c-text4)" }} axisLine={false} tickLine={false} />
           <Tooltip content={<TooltipChart />} />
           <Bar dataKey="ventas" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />

@@ -1,4 +1,6 @@
+import { formatCLP } from "@/lib/utils"
 import { VistaPreviaResumen } from "./vista-previa-resumen"
+import { VENTAS_POR_DIA_DEMO } from "./demo/datos-demo"
 
 // Un solo laptop (no laptop + celular aparte) con un sidebar lateral que
 // replica el menú real del dashboard (mismos labels e íconos que
@@ -16,6 +18,99 @@ const SIDEBAR_NELYX = [
   { icon: "▦", label: "Reportes" },
   { icon: "⚙️", label: "Configuración" },
 ]
+
+// KPIs del celular — mismos montos que usa VistaPreviaResumen (1.250.000 /
+// 870.000, +18%/-8%), no cifras nuevas: es una segunda vista del mismo panel
+// demo, tiene que coincidir con lo que muestra el laptop al lado.
+const KPIS_CELULAR = [
+  { label: "Ventas del mes", valor: formatCLP(1250000), pct: "+18%", color: "#4ADE80" },
+  { label: "Gastos del mes", valor: formatCLP(870000), pct: "-8%", color: "#F87171" },
+]
+
+// Mockup de celular superpuesto en la esquina inferior izquierda del laptop
+// (pedido explícito, replicando el mockup de referencia) — vista estática
+// (sin el ticker "en vivo" del laptop) para no tener que sincronizar dos
+// temporizadores independientes mostrando montos distintos a la vez.
+// Oculto bajo lg: superpuesto sobre un laptop ya angosto en tablet/celular
+// se ve amontonado, no da espacio para que respire.
+function MockupCelular() {
+  return (
+    <div className="hidden lg:block absolute z-20 pointer-events-none" style={{ left: "-9%", bottom: "-9%", width: "32%", maxWidth: 190 }}>
+      <div className="rounded-[1.5rem] border-[6px] shadow-2xl overflow-hidden" style={{ borderColor: "#1E2A44", background: "#0B1220" }}>
+        {/* Barra de estado */}
+        <div className="flex items-center justify-between px-3 pt-2 pb-1">
+          <span className="text-[9px] font-semibold text-white">9:41</span>
+          <div className="flex items-center gap-1">
+            <div className="flex items-end gap-[1.5px] h-[7px]">
+              <span className="w-[2px] rounded-sm bg-white" style={{ height: "40%" }} />
+              <span className="w-[2px] rounded-sm bg-white" style={{ height: "65%" }} />
+              <span className="w-[2px] rounded-sm bg-white" style={{ height: "85%" }} />
+              <span className="w-[2px] rounded-sm bg-white" style={{ height: "100%" }} />
+            </div>
+            <div className="w-3 h-[7px] rounded-[2px] border border-white relative shrink-0">
+              <span className="absolute inset-[1px] bg-white rounded-[1px]" style={{ right: "25%" }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-3 pt-1 pb-2">
+          <span className="text-[10px] font-semibold text-white">Resumen general</span>
+          <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px]" style={{ background: "rgba(255,255,255,0.08)", color: "#94A3B8" }}>+</span>
+        </div>
+
+        {/* KPIs */}
+        <div className="grid grid-cols-2 gap-1.5 px-3">
+          {KPIS_CELULAR.map((k) => (
+            <div key={k.label} className="rounded-lg p-1.5" style={{ background: "rgba(255,255,255,0.04)" }}>
+              <p className="text-[7px] truncate" style={{ color: "#64748B" }}>{k.label}</p>
+              <p className="text-[10px] font-bold text-white truncate">{k.valor}</p>
+              <p className="text-[7px] font-semibold" style={{ color: k.color }}>{k.pct}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Pestañas rápidas */}
+        <div className="flex gap-1 px-3 mt-1.5">
+          {["Resumen", "Detalles", "Productos"].map((t, i) => (
+            <span
+              key={t}
+              className="flex-1 text-center text-[6px] font-medium py-1 rounded-md truncate"
+              style={i === 0 ? { background: "rgba(56,189,248,0.15)", color: "#38BDF8" } : { color: "#64748B" }}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+
+        {/* Mini gráfico — mismo dato real (VENTAS_POR_DIA_DEMO) que usa la
+            sección "Cuándo vendes más" del panel completo, no barras inventadas. */}
+        <div className="px-3 pt-2.5">
+          <p className="text-[7px] mb-1" style={{ color: "#94A3B8" }}>Evolución de ventas y gastos</p>
+          <div className="flex items-end gap-[3px] h-9">
+            {VENTAS_POR_DIA_DEMO.map((d) => (
+              <div key={d.dia} className="flex-1 h-full flex items-end">
+                <div className="w-full rounded-[1px]" style={{ height: `${d.pct}%`, background: "#38BDF8" }} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Franja cortada por el borde del teléfono — a propósito, replica
+            el recorte del mockup de referencia en vez de agregar contenido
+            nuevo que nunca se termina de ver. */}
+        <div className="px-3 pt-2.5 pb-6 overflow-hidden" style={{ maxHeight: 22 }}>
+          <p className="text-[7px]" style={{ color: "#64748B" }}>Gastos del mes</p>
+        </div>
+
+        {/* Home indicator */}
+        <div className="flex justify-center pb-1.5">
+          <div className="w-8 h-[3px] rounded-full" style={{ background: "rgba(255,255,255,0.3)" }} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function DispositivosMockup() {
   return (
@@ -50,7 +145,7 @@ export function DispositivosMockup() {
 
         <div className="flex" style={{ background: "#0B1220" }}>
           {/* Sidebar — mismos módulos reales del dashboard, versión en miniatura */}
-          <div className="hidden sm:flex flex-col w-[120px] md:w-[140px] shrink-0 border-r p-3 gap-0.5" style={{ borderColor: "#1E2A44" }}>
+          <div className="hidden sm:flex flex-col w-[96px] md:w-[120px] shrink-0 border-r p-2 md:p-3 gap-0.5" style={{ borderColor: "#1E2A44" }}>
             <div className="flex items-center gap-1.5 px-1 pb-3 mb-1 border-b" style={{ borderColor: "#1E2A44" }}>
               <span className="text-[11px] font-bold tracking-wide" style={{ color: "#38BDF8" }}>NELYX</span>
             </div>
@@ -78,6 +173,8 @@ export function DispositivosMockup() {
       {/* Base del laptop */}
       <div className="h-3 sm:h-4 mx-auto rounded-b-2xl" style={{ width: "92%", background: "linear-gradient(180deg, #1E2A44, #0B1220)" }} />
       <div className="h-1.5 mx-auto rounded-full mt-1" style={{ width: "28%", background: "#334155" }} />
+
+      <MockupCelular />
     </div>
   )
 }
