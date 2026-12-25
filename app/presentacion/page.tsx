@@ -8,7 +8,6 @@ import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { StatsLanding } from "./stats-landing"
 import { FaqLanding } from "./faq-landing"
-import { RUBROS } from "./para/datos-rubros"
 import { DispositivosMockup } from "./device-mockup"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
@@ -113,7 +112,7 @@ export default function PresentacionPage() {
         {/* lg:grid-cols-[1fr_2fr]: la columna de la vista previa necesita bastante
             más ancho que la del texto para que las tarjetas de KPI (4 por fila)
             no corten sus montos — con mitad y mitad truncaban "$1.250.000". */}
-        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
+        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
             <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>
               SISTEMA DE GESTIÓN PARA PYMES CHILENAS
@@ -151,25 +150,6 @@ export default function PresentacionPage() {
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
               <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Soporte en Chile por WhatsApp</li>
             </ul>
-
-            {/* Reemplaza la franja de logos de clientes que tienen los
-                sitios de referencia de este rediseño — Nelyx todavía no
-                tiene clientes públicos que mostrar, así que en vez de
-                inventar prueba social se usa este enlace honesto a las
-                páginas por rubro (ver app/presentacion/para/). */}
-            <p className="text-xs mt-6" style={{ color: "#64748B" }}>
-              Hecho para pymes chilenas de todo tipo —{" "}
-              {RUBROS.map((r, i) => (
-                <span key={r.slug}>
-                  <Link href={`/presentacion/para/${r.slug}`} className="underline underline-offset-2 hover:opacity-80">
-                    {r.nombreSingular}
-                  </Link>
-                  {i < RUBROS.length - 1 ? ", " : " y más"}
-                </span>
-              ))}
-              .
-            </p>
-
           </div>
 
           {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
@@ -183,7 +163,7 @@ export default function PresentacionPage() {
             de más abajo, pero como señales rápidas de un vistazo, justo bajo
             el hero (afirmaciones genéricas ya respaldadas en el resto del
             sitio, no datos nuevos). */}
-        <div className="w-full max-w-5xl mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6">
+        <div className="w-full max-w-5xl mt-4 grid grid-cols-2 sm:grid-cols-4 gap-6">
           {CONFIANZA_RAPIDA.map((c) => (
             <div key={c.titulo} className="flex flex-col items-center text-center gap-1.5">
               <span style={{ color: "#38BDF8" }}>{c.icon}</span>
