@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { hoyEnChile } from "@/lib/timezone"
 import { calcularVariacionPct } from "@/lib/utils"
+import { calcularMargenPorcentual } from "@/lib/financial-engine"
 import { ReportesClient } from "@/components/reportes/reportes-client"
 
 export const metadata: Metadata = { title: "Reportes" }
@@ -177,10 +178,16 @@ export default async function ReportesPage() {
     if (m.utilidad != null) {
       utilidadVenta = Number(m.utilidad)
     } else {
+      // Venta histórica sin snapshot de utilidad: se estima con el precio/costo
+      // ACTUAL del producto (vía financial-engine, no un cálculo propio) como
+      // aproximación. Si el producto ya no tiene un precio válido no hay forma
+      // confiable de estimarla — antes se asumía un margen fijo de 25%, lo que
+      // podía mostrar una ganancia inventada; preferimos no contarla como
+      // utilidad en vez de adivinar un número.
       const precio = Number(m.producto.precio ?? 0)
       const costo = Number(m.producto.costo ?? 0)
-      const margenUnitario = precio > 0 ? precio - costo : 0
-      utilidadVenta = precio > 0 ? (margenUnitario / precio) * monto : monto * 0.25
+      const margenCalc = calcularMargenPorcentual(precio, costo)
+      utilidadVenta = margenCalc ? (margenCalc.margen / 100) * monto : 0
     }
     ventasPorProducto[key].ingresos += monto
     ventasPorProducto[key].unidades += 1

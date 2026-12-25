@@ -1,8 +1,13 @@
 import type { Metadata } from "next"
 import { NEGOCIO_DEMO } from "../datos-demo"
 import { VistaPreviaResumen } from "../../vista-previa-resumen"
+import { MARKETING_URL } from "../../constantes"
 
-export const metadata: Metadata = { title: "Resumen — Demo Nelyx" }
+export const metadata: Metadata = {
+  title: "Resumen — Demo Nelyx",
+  description: "Prueba gratis el resumen financiero de Nelyx: ventas, gastos y utilidad del mes, con datos de ejemplo.",
+  alternates: { canonical: `${MARKETING_URL}/presentacion/demo/resumen` },
+}
 
 export default function ResumenDemoPage() {
   return (
