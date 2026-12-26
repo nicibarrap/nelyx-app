@@ -40,7 +40,7 @@ export function PaginaRubro({ rubro }: { rubro: Rubro }) {
 
         <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white max-w-md">{rubro.h1}</h1>
+            <h1 className="font-heading text-3xl sm:text-4xl font-bold text-white max-w-md">{rubro.h1}</h1>
             <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>{rubro.subcopy}</p>
 
             <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
@@ -77,7 +77,7 @@ export function PaginaRubro({ rubro }: { rubro: Rubro }) {
         </div>
 
         <div className="w-full max-w-2xl mt-16">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white text-center">
+          <h2 className="font-heading text-lg sm:text-xl font-bold text-white text-center">
             Hecho para tu {rubro.nombreSingular}
           </h2>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -111,7 +111,7 @@ export function PaginaRubro({ rubro }: { rubro: Rubro }) {
         </p>
 
         <div className="w-full max-w-md mt-12 text-center">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
+          <h2 className="font-heading text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
           <a
             href={linkWhatsApp()}
             target="_blank"

@@ -53,7 +53,7 @@ export default function PaginaPrecios() {
 
         <div className="w-full max-w-lg mt-10 text-center">
           <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>PRECIOS</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white mt-3">
+          <h1 className="font-heading text-3xl sm:text-4xl font-bold text-white mt-3">
             Un plan simple, sin letra chica
           </h1>
           <p className="text-sm sm:text-base mt-3" style={{ color: "#94A3B8" }}>
@@ -63,7 +63,7 @@ export default function PaginaPrecios() {
 
         <div className="w-full max-w-md mt-10 rounded-3xl border p-6 sm:p-8" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(56,189,248,0.3)" }}>
           <p className="text-sm font-semibold" style={{ color: "#38BDF8" }}>Plan mensual</p>
-          <p className="font-display text-2xl font-bold text-white mt-1">Primer mes gratis</p>
+          <p className="font-heading text-2xl font-bold text-white mt-1">Primer mes gratis</p>
           <p className="text-xs mt-1" style={{ color: "#64748B" }}>Sin tarjeta de crédito. Después, un valor mensual simple.</p>
 
           <ul className="mt-6 space-y-3">

@@ -3,11 +3,13 @@ import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
 import { VistaFunciones } from "./vista-funciones"
+import { PorQueNelyx } from "./por-que-nelyx"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { FaqLanding } from "./faq-landing"
 import { DispositivosMockup } from "./device-mockup"
+import { IconoWhatsApp } from "./iconos"
 
 // Sin el prefijo "Nelyx —" acá: el layout raíz ya le agrega "— Nelyx" al
 // final vía su template (ver app/layout.tsx), así que ponerlo acá también
@@ -68,15 +70,6 @@ const IconoSoporte = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 
 const IconoDispositivos = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
 const IconoCandado = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
 
-// Ícono de WhatsApp (no el emoji 💬 que ya usa el resto del sitio): acá sí
-// hace falta el logo real. Color configurable porque ahora es el único CTA
-// del hero: blanco sobre el botón sólido verde, en vez del verde de marca
-// que tenía cuando era el botón secundario (outline).
-const IconoWhatsApp = ({ color = "#25D366" }: { color?: string }) => (
-  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill={color} aria-hidden="true">
-    <path d="M17.472 14.382c-.297-.149-1.758-.868-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.002-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884M20.463 3.488A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413" />
-  </svg>
-)
 
 const CONFIANZA_RAPIDA = [
   { icon: <IconoNube />, titulo: "Sin instalación", texto: "100% en la nube, entra desde tu navegador" },
@@ -85,27 +78,9 @@ const CONFIANZA_RAPIDA = [
   { icon: <IconoSoporte />, titulo: "Soporte humano", texto: "Atención directa por WhatsApp o la app" },
 ]
 
-const BENEFICIOS = [
-  {
-    icon: "📱",
-    titulo: "Todo desde el celular",
-    texto: "Nada de instalar programas ni comprar un equipo especial: funciona en el navegador, desde tu celular o el computador del local.",
-  },
-  {
-    icon: "🔒",
-    titulo: "Tu información, segura y separada",
-    texto: "Cada negocio ve solo sus propios datos. Vos decidís qué puede ver y hacer cada empleado con su propio acceso.",
-  },
-  {
-    icon: "⚡",
-    titulo: "Pensado para pymes chilenas",
-    texto: "Ventas, caja, stock, cobranza y reportes en un solo lugar, con precios y flujos de trabajo pensados para un negocio chico, no para una corporación.",
-  },
-]
-
 export default function PresentacionPage() {
   return (
-    <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
+    <div className="min-h-dvh flex flex-col relative overflow-x-clip" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f" }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
@@ -143,7 +118,7 @@ export default function PresentacionPage() {
                 >
                   SISTEMA DE GESTIÓN PARA PYMES
                 </p>
-                <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
+                <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
                   El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
                 </h1>
                 <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
@@ -234,34 +209,7 @@ export default function PresentacionPage() {
 
         <VistaFunciones />
 
-        <div id="beneficios" className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-24">
-          {BENEFICIOS.map((b) => (
-            <div
-              key={b.titulo}
-              className="rounded-2xl p-5 border"
-              style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <div className="text-2xl">{b.icon}</div>
-              <h3 className="mt-2 text-sm font-semibold text-white">{b.titulo}</h3>
-              <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>{b.texto}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="w-full max-w-2xl mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
-            <h3 className="text-sm font-semibold text-white">Nuestra misión</h3>
-            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
-              Darle a cada pyme y emprendedor chileno las mismas herramientas de gestión que usan los negocios grandes, simples y accesibles desde el celular.
-            </p>
-          </div>
-          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
-            <h3 className="text-sm font-semibold text-white">Nuestra visión</h3>
-            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
-              Ser la plataforma de gestión elegida por los emprendedores y pequeños negocios de Chile para vender, controlar su stock y hacer crecer su negocio.
-            </p>
-          </div>
-        </div>
+        <PorQueNelyx />
 
         <FaqLanding />
 
@@ -270,7 +218,7 @@ export default function PresentacionPage() {
             subir, más la alternativa de dejar sus datos para que lo
             contactemos nosotros, sin depender de que tenga WhatsApp a mano. */}
         <div className="w-full max-w-md mt-16 text-center">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
+          <h2 className="font-heading text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
           <a
             href={linkWhatsApp()}
             target="_blank"

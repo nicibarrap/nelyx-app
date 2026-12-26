@@ -48,12 +48,12 @@ export function VistaPreviaVenta() {
               <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: "var(--c-card2)" }}>{p.emoji}</span>
               <span className="truncate">{p.nombre}</span>
             </span>
-            <span className="font-semibold shrink-0 ml-2" style={{ color: "var(--c-text)" }}>{formatCLP(p.precio)}</span>
+            <span className="font-semibold shrink-0 ml-2 tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(p.precio)}</span>
           </div>
         ))}
         <div className="flex items-center justify-between pt-2 mt-1 border-t" style={{ borderColor: "var(--c-border2)" }}>
           <span className="text-sm font-semibold" style={{ color: "var(--c-text)" }}>Total</span>
-          <span className="text-lg font-bold text-sky-400">{formatCLP(TOTAL_VENTA_DEMO)}</span>
+          <span className="text-lg font-bold text-sky-400 tabular-nums">{formatCLP(TOTAL_VENTA_DEMO)}</span>
         </div>
         <div className="flex gap-2 pt-1">
           {["Efectivo", "Tarjeta", "Transferencia"].map((m) => (
@@ -80,22 +80,22 @@ export function VistaPreviaCaja() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Efectivo inicial</p>
-            <p className="text-base font-bold mt-0.5" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.montoApertura)}</p>
+            <p className="text-base font-bold mt-0.5 tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.montoApertura)}</p>
           </div>
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Debería haber ahora</p>
-            <p className="text-base font-bold mt-0.5 text-emerald-400">{formatCLP(deberiaHaber)}</p>
+            <p className="text-base font-bold mt-0.5 text-emerald-400 tabular-nums">{formatCLP(deberiaHaber)}</p>
           </div>
         </div>
         <div className="space-y-2 pt-1 border-t" style={{ borderColor: "var(--c-border2)" }}>
           <p className="text-xs font-semibold pt-2" style={{ color: "var(--c-text)" }}>Ventas de este turno</p>
           <div className="flex items-center justify-between text-xs">
             <span style={{ color: "var(--c-text3)" }}>Efectivo</span>
-            <span className="font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.ventasEfectivo)}</span>
+            <span className="font-semibold tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.ventasEfectivo)}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <span style={{ color: "var(--c-text3)" }}>Tarjeta</span>
-            <span className="font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.ventasTarjeta)}</span>
+            <span className="font-semibold tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(CAJA_DEMO.ventasTarjeta)}</span>
           </div>
         </div>
       </div>
@@ -113,11 +113,11 @@ export function VistaPreviaProductos() {
         <div className="grid grid-cols-2 gap-3 pb-3 mb-3 border-b" style={{ borderColor: "var(--c-border2)" }}>
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Stock bajo</p>
-            <p className="text-base font-bold mt-0.5 text-amber-400">{STOCK_BAJO_DEMO}</p>
+            <p className="text-base font-bold mt-0.5 text-amber-400 tabular-nums">{STOCK_BAJO_DEMO}</p>
           </div>
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Total productos</p>
-            <p className="text-base font-bold mt-0.5" style={{ color: "var(--c-text)" }}>{PRODUCTOS_DEMO.length}</p>
+            <p className="text-base font-bold mt-0.5 tabular-nums" style={{ color: "var(--c-text)" }}>{PRODUCTOS_DEMO.length}</p>
           </div>
         </div>
         <div className="space-y-2.5">
@@ -128,8 +128,8 @@ export function VistaPreviaProductos() {
                 <span className="truncate">{p.nombre}</span>
               </span>
               <span className="text-right shrink-0">
-                <span className="block font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(p.precio)}</span>
-                <span className={`block text-[10px] ${p.stock <= 5 ? "text-amber-400" : ""}`} style={p.stock > 5 ? { color: "var(--c-text4)" } : undefined}>{p.stock} en stock</span>
+                <span className="block font-semibold tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(p.precio)}</span>
+                <span className={`block text-[10px] tabular-nums ${p.stock <= 5 ? "text-amber-400" : ""}`} style={p.stock > 5 ? { color: "var(--c-text4)" } : undefined}>{p.stock} en stock</span>
               </span>
             </div>
           ))}
@@ -148,11 +148,11 @@ export function VistaPreviaClientes() {
         <div className="grid grid-cols-2 gap-3 pb-3 mb-3 border-b" style={{ borderColor: "var(--c-border2)" }}>
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Total clientes</p>
-            <p className="text-base font-bold mt-0.5" style={{ color: "var(--c-text)" }}>{CLIENTES_DEMO.length}</p>
+            <p className="text-base font-bold mt-0.5 tabular-nums" style={{ color: "var(--c-text)" }}>{CLIENTES_DEMO.length}</p>
           </div>
           <div>
             <p className="text-[11px]" style={{ color: "var(--c-text4)" }}>Con deuda</p>
-            <p className="text-base font-bold mt-0.5 text-red-400">{conDeuda}</p>
+            <p className="text-base font-bold mt-0.5 text-red-400 tabular-nums">{conDeuda}</p>
           </div>
         </div>
         <div className="space-y-2.5">
@@ -165,8 +165,8 @@ export function VistaPreviaClientes() {
                 <span className="truncate">{c.nombre}</span>
               </span>
               <span className="text-right shrink-0">
-                <span className="block font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(c.totalComprado)}</span>
-                <span className={`block text-[10px] ${c.deuda > 0 ? "text-red-400" : ""}`} style={c.deuda === 0 ? { color: "var(--c-text4)" } : undefined}>
+                <span className="block font-semibold tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(c.totalComprado)}</span>
+                <span className={`block text-[10px] tabular-nums ${c.deuda > 0 ? "text-red-400" : ""}`} style={c.deuda === 0 ? { color: "var(--c-text4)" } : undefined}>
                   {c.deuda > 0 ? `Debe ${formatCLP(c.deuda)}` : "Al día"}
                 </span>
               </span>

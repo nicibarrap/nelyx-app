@@ -164,15 +164,15 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
             <div className="flex items-start justify-between gap-1">
               <p className="text-[11px] truncate" style={{ color: "var(--c-text4)" }}>{c.label}</p>
               {incrementos[c.label] != null && (
-                <span className="animate-fade-up shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: "rgba(255,255,255,0.08)", color: c.color }}>
+                <span className="animate-fade-up shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums" style={{ background: "rgba(255,255,255,0.08)", color: c.color }}>
                   {incrementos[c.label] >= 0 ? "+" : ""}
                   {formatCLP(incrementos[c.label])}
                 </span>
               )}
             </div>
-            <p className={`${compact ? "text-sm sm:text-base" : "text-base sm:text-lg"} font-bold mt-0.5 truncate`} style={{ color: "var(--c-text)" }}>{c.valor}</p>
+            <p className={`${compact ? "text-sm sm:text-base" : "text-base sm:text-lg"} font-bold mt-0.5 truncate tabular-nums`} style={{ color: "var(--c-text)" }}>{c.valor}</p>
             {c.up !== null ? (
-              <p className="text-[11px] font-semibold mt-0.5" style={{ color: c.color }}>{c.up ? "↑" : "↓"} {c.pct}</p>
+              <p className="text-[11px] font-semibold mt-0.5 tabular-nums" style={{ color: c.color }}>{c.up ? "↑" : "↓"} {c.pct}</p>
             ) : (
               <p className="text-[10px] mt-0.5" style={{ color: "var(--c-text4)" }}>{c.pct}</p>
             )}
@@ -198,7 +198,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
                       <div className={`w-8 h-8 rounded-xl ${f.bg} flex items-center justify-center text-sm shrink-0`}>{f.icon}</div>
                       <span className="text-xs truncate" style={{ color: "var(--c-text2)" }}>{f.label}</span>
                     </div>
-                    <span className={`text-sm font-bold shrink-0 ml-2 ${f.color}`}>{f.valor}</span>
+                    <span className={`text-sm font-bold shrink-0 ml-2 tabular-nums ${f.color}`}>{f.valor}</span>
                   </div>
                 ))}
               </div>
@@ -221,7 +221,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
                     <div key={g.categoria}>
                       <div className="flex items-center justify-between mb-1 text-xs">
                         <span style={{ color: "var(--c-text3)" }}>{g.categoria}</span>
-                        <span className="font-semibold" style={{ color: "var(--c-text)" }}>{formatCLP(g.monto)}</span>
+                        <span className="font-semibold tabular-nums" style={{ color: "var(--c-text)" }}>{formatCLP(g.monto)}</span>
                       </div>
                       <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--c-card2)" }}>
                         <div className="h-full rounded-full bg-red-400" style={{ width: `${pct}%` }} />
@@ -238,7 +238,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
                   <div key={p.nombre}>
                     <div className="flex items-center justify-between mb-1 text-xs gap-2">
                       <span className="truncate" style={{ color: "var(--c-text3)" }}>{p.emoji} {p.nombre}</span>
-                      <span className="font-semibold shrink-0" style={{ color: "var(--c-text)" }}>{p.pct}%</span>
+                      <span className="font-semibold shrink-0 tabular-nums" style={{ color: "var(--c-text)" }}>{p.pct}%</span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--c-card2)" }}>
                       <div className="h-full rounded-full bg-sky-400" style={{ width: `${p.pct}%` }} />
@@ -285,7 +285,7 @@ export function VistaPreviaResumen({ compact = false, minimal = false, sinResume
                       <p className="truncate" style={{ color: "var(--c-text2)" }}>{e.titulo}</p>
                       <p className="text-[10px]" style={{ color: "var(--c-text4)" }}>{e.tipo} · {e.fecha}</p>
                     </div>
-                    {e.monto && <span className="font-semibold text-red-400 shrink-0">{formatCLP(e.monto)}</span>}
+                    {e.monto && <span className="font-semibold text-red-400 shrink-0 tabular-nums">{formatCLP(e.monto)}</span>}
                   </div>
                 ))}
               </div>

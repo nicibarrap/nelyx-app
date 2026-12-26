@@ -146,7 +146,7 @@ export function VistaFunciones() {
     >
       <div className="max-w-5xl mx-auto">
         <p className="text-xs font-semibold tracking-wider text-center uppercase text-blue-600">Cómo funciona</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-center mt-2 text-[#0F172A]">Un módulo para cada parte de tu negocio</h2>
+        <h2 className="font-heading text-2xl sm:text-3xl font-bold text-center mt-2 text-[#0F172A]">Un módulo para cada parte de tu negocio</h2>
         <p className="text-sm text-center mt-2 text-[#475569]">Elige uno y pruébalo en la demo.</p>
 
         {/* Selector de módulos — píldora centrada, scroll horizontal suave
@@ -257,7 +257,7 @@ function ContenidoFuncion({ funcion }: { funcion: (typeof FUNCIONES)[number] }) 
           Playwright, con un margen chico de sobra. En escritorio no hace
           falta: cada pestaña reemplaza el contenido sin scroll ni carrusel. */}
       <div className="min-h-[112px] lg:min-h-0">
-        <h3 className="font-display text-xl font-bold text-[#0F172A]">{funcion.titulo}</h3>
+        <h3 className="font-heading text-xl font-bold text-[#0F172A]">{funcion.titulo}</h3>
         <p className="text-sm mt-3 text-[#475569]">{funcion.texto}</p>
       </div>
       {/* Oculto debajo de lg (pedido explícito): en celular, el carrusel ya

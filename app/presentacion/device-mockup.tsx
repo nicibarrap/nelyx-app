@@ -64,8 +64,8 @@ function MockupCelular() {
           {KPIS_CELULAR.map((k) => (
             <div key={k.label} className="rounded-lg p-1.5" style={{ background: "rgba(255,255,255,0.04)" }}>
               <p className="text-[7px] truncate" style={{ color: "#64748B" }}>{k.label}</p>
-              <p className="text-[10px] font-bold text-white truncate">{k.valor}</p>
-              <p className="text-[7px] font-semibold" style={{ color: k.color }}>{k.pct}</p>
+              <p className="text-[10px] font-bold text-white truncate tabular-nums">{k.valor}</p>
+              <p className="text-[7px] font-semibold tabular-nums" style={{ color: k.color }}>{k.pct}</p>
             </div>
           ))}
         </div>
