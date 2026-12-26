@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 import { FUNCIONES } from "./vista-funciones"
@@ -35,6 +35,17 @@ const NAV_LINKS = [
 export function NavLanding() {
   const [abierto, setAbierto] = useState<"funciones" | "rubros" | null>(null)
   const [menuCelular, setMenuCelular] = useState(false)
+
+  // Bloquea el scroll de la página mientras el menú de celular está abierto
+  // — ahora que es un overlay a pantalla completa (pedido explícito, ver
+  // referencia nss.cl), sin esto el fondo detrás se movía junto al dedo al
+  // intentar scrollear la lista de opciones.
+  useEffect(() => {
+    if (!menuCelular) return
+    const original = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => { document.body.style.overflow = original }
+  }, [menuCelular])
 
   return (
     <>
@@ -167,21 +178,46 @@ export function NavLanding() {
         </div>
       </nav>
 
-      {/* Panel de celular/tablet — siempre montado (no solo cuando está
-          abierto) para poder animar su alto con grid-template-rows en vez
-          de aparecer/desaparecer de golpe; "0fr"/"1fr" + overflow-hidden
-          anima un alto que no se conoce de antemano (el contenido cambia
-          según qué acordeón esté abierto) sin medir nada en JS. Los
-          acordeones "Funciones"/"Rubros" reutilizan el mismo componente
-          AcordeonMovil (mismo ícono que rota que el MenuDesplegable de
-          escritorio) en vez de <details> nativo, que no se podía animar ni
-          tenía el mismo lenguaje visual. */}
+      </div>
+
+      {/* Overlay de celular/tablet — a pantalla completa (pedido explícito,
+          referencia nss.cl: antes era una caja chica y redondeada debajo
+          del nav que dejaba ver el fondo oscuro del Hero asomando detrás).
+          Siempre montado (no solo cuando está abierto) para animar su alto
+          con grid-template-rows en vez de aparecer de golpe — mismo truco
+          que antes (0fr/1fr + overflow-hidden en el hijo), pero ahora sobre
+          un contenedor fixed inset-0: con el row en 0fr el hijo (que lleva
+          el fondo) no tiene alto visible y pointer-events-none desvincula
+          los clicks, y en 1fr toma el alto completo del viewport fijo,
+          revelándose de arriba hacia abajo como pidió el usuario. Los
+          acordeones "Funciones"/"Rubros" (AcordeonMovil) solo tocan su
+          propio estado `abierto` — nunca `menuCelular` — así que
+          expandirlos no cierra el panel. */}
       <div
-        className="lg:hidden grid transition-[grid-template-rows] duration-300 ease-out"
+        className={`fixed inset-0 z-[60] lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${menuCelular ? "pointer-events-auto" : "pointer-events-none"}`}
         style={{ gridTemplateRows: menuCelular ? "1fr" : "0fr" }}
+        aria-hidden={!menuCelular}
       >
-        <div className="overflow-hidden">
-          <div className="w-full max-w-7xl mx-auto -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
+        <div className="overflow-hidden flex flex-col" style={{ background: "#0A1530" }}>
+          <div className="flex items-center justify-between px-5 py-3 border-b shrink-0" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            <Link href="/presentacion" onClick={() => setMenuCelular(false)} className="shrink-0">
+              <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
+            </Link>
+            <button
+              type="button"
+              aria-label="Cerrar menú"
+              onClick={() => setMenuCelular(false)}
+              className="w-9 h-9 flex items-center justify-center rounded-lg border"
+              style={{ borderColor: "rgba(255,255,255,0.15)", color: "#CBD5E1" }}
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Scroll propio: con el panel ocupando toda la pantalla, si los
+              acordeones abiertos no caben, scrollea acá adentro en vez de
+              desbordar la pantalla (mismo patrón que nss.cl). */}
+          <div className="flex-1 overflow-y-auto px-3 py-3">
             {NAV_LINKS.map((l) => (
               <Link
                 key={l.href}
@@ -228,7 +264,6 @@ export function NavLanding() {
             </a>
           </div>
         </div>
-      </div>
       </div>
     </>
   )

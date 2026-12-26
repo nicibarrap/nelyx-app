@@ -198,7 +198,11 @@ export function VistaFunciones() {
           className="flex lg:hidden overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
         >
           {FUNCIONES.map((f) => (
-            <div key={f.id} className="shrink-0 w-full snap-center">
+            // scroll-snap-stop:always — un flick rápido siempre frena en el
+            // slide siguiente, nunca salta dos de una vez; se siente más
+            // predecible al deslizar (pedido explícito de "mejorar la
+            // fluidez" del carrusel).
+            <div key={f.id} className="shrink-0 w-full snap-center [scroll-snap-stop:always]">
               <ContenidoFuncion funcion={f} />
               <div className="mt-6">{TARJETAS[f.id]}</div>
             </div>
@@ -244,8 +248,18 @@ export function VistaFunciones() {
 function ContenidoFuncion({ funcion }: { funcion: (typeof FUNCIONES)[number] }) {
   return (
     <div>
-      <h3 className="font-display text-xl font-bold text-[#0F172A]">{funcion.titulo}</h3>
-      <p className="text-sm mt-3 text-[#475569]">{funcion.texto}</p>
+      {/* min-h fijo solo en celular (reseteado a 0 en lg): el título ocupa 1
+          o 2 líneas y el texto 2 o 3 según la pestaña, así que sin esto el
+          link "Probar esta sección" y la tarjeta de abajo arrancaban hasta
+          8px más abajo en Venta/Caja que en el resto — pedido explícito del
+          usuario, que lo notó al deslizar entre pestañas. 112px cubre el
+          combo más alto (título 2 líneas + texto 2 líneas) medido con
+          Playwright, con un margen chico de sobra. En escritorio no hace
+          falta: cada pestaña reemplaza el contenido sin scroll ni carrusel. */}
+      <div className="min-h-[112px] lg:min-h-0">
+        <h3 className="font-display text-xl font-bold text-[#0F172A]">{funcion.titulo}</h3>
+        <p className="text-sm mt-3 text-[#475569]">{funcion.texto}</p>
+      </div>
       {/* Oculto debajo de lg (pedido explícito): en celular, el carrusel ya
           necesita scroll vertical para ver la tarjeta completa de cada
           pestaña — estos bullets repiten en otras palabras lo que el texto

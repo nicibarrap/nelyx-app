@@ -205,10 +205,14 @@ export default function PresentacionPage() {
                 sitio, no datos nuevos). Tarjetas horizontales (ícono en caja a la
                 izquierda, texto a la derecha) en vez del layout centrado anterior
                 — pedido explícito del mockup de referencia. mt-4→lg:mt-16 y
-                mb-0→lg:mb-16: más separación del hero de arriba y del contenido
-                claro de abajo, solo en escritorio (pedido explícito; en celular
-                ya estaba bien). */}
-            <div className="w-full max-w-7xl mt-4 lg:mt-16 mb-0 lg:mb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                mt-4→lg:mt-16: más separación del hero de arriba en escritorio.
+                mb-8→lg:mb-16: antes era mb-0 en celular (pedido explícito en
+                esa ronda, que era solo para escritorio) — el usuario después
+                notó que en celular la última tarjeta quedaba pegada al fondo
+                claro de "Cómo funciona" (sin aire entre la tarjeta "Soporte
+                humano" y el inicio de esa sección) y pidió el mismo
+                tratamiento acá también. */}
+            <div className="w-full max-w-7xl mt-4 lg:mt-16 mb-8 lg:mb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {CONFIANZA_RAPIDA.map((c) => (
                 <div
                   key={c.titulo}
