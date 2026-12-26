@@ -1,5 +1,6 @@
-import { CreditCard, ShieldCheck, CalendarClock, Bell, MessageCircle, Send, CheckCircle2, TrendingUp } from "lucide-react"
+import { CreditCard, ShieldCheck, CalendarClock, Bell, Send, CheckCircle2, TrendingUp, User } from "lucide-react"
 import { formatCLP } from "@/lib/utils"
+import { IconoWhatsApp } from "./iconos"
 
 // Reemplaza las antiguas tarjetas de "Beneficios" + "Nuestra misión"/"Nuestra
 // visión" (ninguna de las dos decía algo que esta sección no diga ya, mejor
@@ -43,7 +44,7 @@ const TARJETAS = [
   },
   {
     id: "cobranza",
-    icon: MessageCircle,
+    icon: IconoWhatsApp,
     color: "emerald" as const,
     titulo: "Cobranza por WhatsApp",
     texto: "Envía recordatorios con un clic y recupera tus cuentas por cobrar.",
@@ -67,7 +68,9 @@ const STICKY_MOVIL = [
   "sticky top-[140px] z-50 md:static md:z-auto",
 ]
 
-function Encabezado({ icon: Icon, color, titulo }: { icon: typeof CreditCard; color: "sky" | "emerald"; titulo: string }) {
+type IconoTarjeta = React.ComponentType<{ className?: string; strokeWidth?: string | number }>
+
+function Encabezado({ icon: Icon, color }: { icon: IconoTarjeta; color: "sky" | "emerald" }) {
   const tonos = color === "sky" ? "bg-sky-400/10 text-sky-400" : "bg-emerald-400/10 text-emerald-400"
   return (
     <div className="flex items-center gap-3">
@@ -87,6 +90,43 @@ function BadgePago({ label, dot }: { label: string; dot: string }) {
   )
 }
 
+// Terminal POS en línea (no hay ícono de "terminal de pago" en lucide-react)
+// — cuerpo + pantalla + teclado numérico, igual de genérico que el resto de
+// los íconos de línea del set, sin calcar el logo de ningún proveedor real.
+function IconoTerminal({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <rect x="4" y="2" width="16" height="20" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="7" y="5" width="10" height="6.5" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8.5" cy="16" r="1" fill="currentColor" />
+      <circle cx="12" cy="16" r="1" fill="currentColor" />
+      <circle cx="15.5" cy="16" r="1" fill="currentColor" />
+      <circle cx="8.5" cy="19" r="1" fill="currentColor" />
+      <circle cx="12" cy="19" r="1" fill="currentColor" />
+      <circle cx="15.5" cy="19" r="1" fill="currentColor" />
+    </svg>
+  )
+}
+
+// Línea punteada con 3 nodos (círculos) entre los medios de pago y el
+// terminal — el "flujo" del mockup de referencia, adaptado a una franja
+// horizontal para que se sostenga igual en una tarjeta angosta (celular)
+// que en una ancha (escritorio), sin un SVG en zigzag que se rompería en
+// los anchos intermedios.
+function LineaConexion() {
+  return (
+    <div className="flex items-center gap-1.5 my-2.5 px-1" aria-hidden="true">
+      <span className="flex-1 border-t border-dashed border-white/15" />
+      <span className="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0" />
+      <span className="flex-1 border-t border-dashed border-white/15" />
+      <span className="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0" />
+      <span className="flex-1 border-t border-dashed border-white/15" />
+    </div>
+  )
+}
+
+// Solo los 3 proveedores realmente integrados hoy (ver lib/pagos/) — se
+// sacó Transbank del mockup de referencia porque todavía no está conectado.
 function VisualPagos() {
   return (
     <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3.5">
@@ -94,21 +134,24 @@ function VisualPagos() {
         <BadgePago label="Mercado Pago" dot="#2563EB" />
         <BadgePago label="TUU" dot="#A855F7" />
         <BadgePago label="SumUp" dot="#F97316" />
-        <BadgePago label="Transbank" dot="#DC2626" />
-        <span className="flex items-center gap-2 rounded-lg bg-white/5 border border-white/10 px-3 py-1.5 ml-auto">
-          <CreditCard className="w-4 h-4 text-sky-400 shrink-0" strokeWidth={1.75} />
-          <span className="text-sm font-semibold text-white tabular-nums font-sans">{formatCLP(15000)}</span>
-        </span>
+      </div>
+      <LineaConexion />
+      <div className="flex items-center justify-center gap-3 rounded-lg bg-white/5 border border-white/10 px-3 py-2.5">
+        <IconoTerminal className="w-6 h-6 text-sky-400 shrink-0" />
+        <CreditCard className="w-5 h-5 text-slate-400 shrink-0" strokeWidth={1.5} />
+        <span className="text-sm font-semibold text-white tabular-nums font-sans">{formatCLP(15000)}</span>
       </div>
     </div>
   )
 }
 
-function FilaPermiso({ inicial, nombre, detalle, badge, tonoBadge }: { inicial: string; nombre: string; detalle: string; badge: string; tonoBadge: "emerald" | "sky" }) {
+function FilaPermiso({ nombre, detalle, badge, tonoBadge }: { nombre: string; detalle: string; badge: string; tonoBadge: "emerald" | "sky" }) {
   const badgeClass = tonoBadge === "emerald" ? "bg-emerald-400/15 text-emerald-400" : "bg-sky-400/15 text-sky-400"
   return (
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
-      <div className="w-8 h-8 rounded-full bg-sky-400/15 flex items-center justify-center text-sky-300 text-xs font-bold shrink-0 font-heading">{inicial}</div>
+      <div className="w-8 h-8 rounded-full bg-sky-400/15 flex items-center justify-center text-sky-300 shrink-0">
+        <User className="w-4 h-4" strokeWidth={1.75} />
+      </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-white truncate font-sans">{nombre}</p>
         <p className="text-xs text-slate-400 truncate font-sans">{detalle}</p>
@@ -121,8 +164,8 @@ function FilaPermiso({ inicial, nombre, detalle, badge, tonoBadge }: { inicial: 
 function VisualPermisos() {
   return (
     <div className="mt-4 space-y-2">
-      <FilaPermiso inicial="D" nombre="Dueño" detalle="Acceso total" badge="Admin" tonoBadge="emerald" />
-      <FilaPermiso inicial="V" nombre="Vendedor" detalle="Solo ventas y caja" badge="Restringido" tonoBadge="sky" />
+      <FilaPermiso nombre="Dueño" detalle="Acceso total" badge="Admin" tonoBadge="emerald" />
+      <FilaPermiso nombre="Vendedor" detalle="Solo ventas y caja" badge="Restringido" tonoBadge="sky" />
     </div>
   )
 }
@@ -149,7 +192,9 @@ function VisualCobranza() {
         <p className="text-sm font-semibold text-emerald-400 font-sans">Recordatorio enviado</p>
         <p className="text-xs text-slate-400 truncate font-sans">Hola María, tu saldo pendiente de...</p>
       </div>
-      <Send className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={1.75} />
+      <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#25D366" }}>
+        <Send className="w-3.5 h-3.5 text-white" strokeWidth={2} />
+      </div>
     </div>
   )
 }
@@ -227,7 +272,7 @@ export function PorQueNelyx() {
                 ].join(" ")}
               >
                 <div>
-                  <Encabezado icon={t.icon} color={t.color} titulo={t.titulo} />
+                  <Encabezado icon={t.icon} color={t.color} />
                   <h3 className="font-heading text-lg md:text-xl font-semibold text-white tracking-tight mt-4">{t.titulo}</h3>
                   <p className="text-sm text-slate-400 mt-1.5 font-sans">{t.texto}</p>
                 </div>
