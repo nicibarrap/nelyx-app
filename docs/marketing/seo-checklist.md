@@ -48,6 +48,10 @@
 - [x] **DNS de `nelyx.cl`**: verificado en Vercel — el registro A de la raíz
       apunta a `76.76.21.21` y el dominio está `verified: true`,
       `misconfigured: false`. `nelyx.cl` ya sirve la landing en producción.
+- [x] **Google Search Console**: propiedad `https://nelyx.cl/` dada de alta
+      y verificada (método: etiqueta HTML — ver `verification.google` en
+      `app/layout.tsx`) con la cuenta `nelyx.app@gmail.com`. Sitemap
+      (`sitemap.xml`) ya enviado.
 
 ## Hecho en el código (2026-12-26)
 
@@ -71,16 +75,6 @@
          variable de entorno `NEXT_PUBLIC_GA_MEASUREMENT_ID` en Vercel
          (Settings → Environment Variables del proyecto `nelyx`), en
          Production. Redeploy para que tome efecto.
-- [ ] **Dar de alta la propiedad en Google Search Console y enviar el
-      sitemap** — el DNS y la landing en `nelyx.cl` ya están en producción,
-      así que este paso ya se puede hacer:
-      1. Ir a [search.google.com/search-console](https://search.google.com/search-console)
-         y agregar la propiedad `nelyx.cl` (tipo "Dominio", verifica por
-         DNS — Cloudflare permite agregar el TXT de verificación
-         directamente) o tipo "Prefijo de URL" con `https://nelyx.cl`
-         (verifica con el archivo HTML o la metaetiqueta).
-      2. Una vez verificada, ir a Sitemaps y enviar
-         `https://nelyx.cl/sitemap.xml`.
 - [ ] **Google Business Profile** (gratis, es lo que hace aparecer en
       Google Maps y en los resultados locales):
       1. Crear en business.google.com/create.
