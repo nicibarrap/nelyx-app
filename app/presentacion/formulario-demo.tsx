@@ -1,5 +1,6 @@
 "use client"
 import { useState, useTransition } from "react"
+import { sendGAEvent } from "@next/third-parties/google"
 import { solicitarDemo } from "@/app/actions/presentacion-acciones"
 
 const inp =
@@ -18,7 +19,10 @@ export function FormularioDemo() {
     startTransition(async () => {
       const r = await solicitarDemo({ nombre, local, telefono, correo })
       setResultado(r)
-      if (r.ok) { setNombre(""); setLocal(""); setTelefono(""); setCorreo("") }
+      if (r.ok) {
+        setNombre(""); setLocal(""); setTelefono(""); setCorreo("")
+        if (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) sendGAEvent("event", "submit_demo_form")
+      }
     })
   }
 
