@@ -43,15 +43,44 @@
       nombres, opiniones genuinas); no se debe mostrar gente o reseñas
       inventadas.
 
+## Hecho fuera del código (2026-12-26)
+
+- [x] **DNS de `nelyx.cl`**: verificado en Vercel — el registro A de la raíz
+      apunta a `76.76.21.21` y el dominio está `verified: true`,
+      `misconfigured: false`. `nelyx.cl` ya sirve la landing en producción.
+
+## Hecho en el código (2026-12-26)
+
+- [x] Soporte para Google Analytics (GA4) en `app/presentacion/layout.tsx`,
+      mismo patrón que Clarity: se carga solo si existe
+      `NEXT_PUBLIC_GA_MEASUREMENT_ID`, solo en `/presentacion`. Los eventos
+      de conversión que ya se mandaban a Vercel Analytics
+      (`click_whatsapp`, `submit_demo_form`) ahora también se mandan a GA4,
+      para poder usarlos como conversión en una futura campaña de Google
+      Ads. **Falta un paso fuera del código: crear la propiedad GA4 y
+      cargar el Measurement ID — ver más abajo.**
+
 ## Pendiente, fuera del código
 
-- [ ] **DNS de `nelyx.cl` en Cloudflare** (el dominio ya está agregado en
-      Vercel, pero el DNS real todavía apunta a otro lado): agregar un
-      registro **A** en `nelyx.cl` (la raíz, "@") hacia `76.76.21.21`, con
-      el proxy de Cloudflare en modo "DNS only" (nube gris, no naranja) para
-      que Vercel pueda emitir el certificado SSL sin conflictos. Si se
-      prefiere usar un CNAME para `www`, apuntar a `cname.vercel-dns.com`
-      (ya está configurado para redirigir a `nelyx.cl`).
+- [ ] **Crear la propiedad de Google Analytics (GA4)** — el código ya está
+      listo, solo falta:
+      1. Crear una propiedad en [analytics.google.com](https://analytics.google.com)
+         para `nelyx.cl` (Admin > Crear propiedad).
+      2. Agregar un "flujo de datos" tipo Web con la URL `https://nelyx.cl`.
+      3. Copiar el "ID de medición" (`G-XXXXXXXXXX`) y agregarlo como
+         variable de entorno `NEXT_PUBLIC_GA_MEASUREMENT_ID` en Vercel
+         (Settings → Environment Variables del proyecto `nelyx`), en
+         Production. Redeploy para que tome efecto.
+- [ ] **Dar de alta la propiedad en Google Search Console y enviar el
+      sitemap** — el DNS y la landing en `nelyx.cl` ya están en producción,
+      así que este paso ya se puede hacer:
+      1. Ir a [search.google.com/search-console](https://search.google.com/search-console)
+         y agregar la propiedad `nelyx.cl` (tipo "Dominio", verifica por
+         DNS — Cloudflare permite agregar el TXT de verificación
+         directamente) o tipo "Prefijo de URL" con `https://nelyx.cl`
+         (verifica con el archivo HTML o la metaetiqueta).
+      2. Una vez verificada, ir a Sitemaps y enviar
+         `https://nelyx.cl/sitemap.xml`.
 - [ ] **Google Business Profile** (gratis, es lo que hace aparecer en
       Google Maps y en los resultados locales):
       1. Crear en business.google.com/create.
@@ -71,8 +100,3 @@
       archivo cuando exista.
 - [ ] Una imagen OG dedicada (1200×630), hoy se usa `nelyx-logo-full.png`
       como respaldo — se ve bien pero no está pensada para esa proporción.
-- [ ] Una vez que el cambio esté en producción y el DNS propague: dar de alta
-      la propiedad en
-      [Google Search Console](https://search.google.com/search-console) y
-      enviar el sitemap (`https://nelyx.cl/sitemap.xml`) para que Google
-      empiece a indexar más rápido que esperando el rastreo normal.
