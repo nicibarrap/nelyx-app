@@ -18,4 +18,4 @@ export function linkWhatsApp(mensaje: string = MENSAJE_WHATSAPP_DEFAULT) {
 // en la landing se ocultan solos mientras estén vacíos (ver page.tsx) — completar
 // acá apenas existan, sin tocar el resto del componente.
 export const INSTAGRAM_URL = ""
-export const GOOGLE_REVIEW_URL = ""
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CVPd75Hnfpf6EBM/review"
