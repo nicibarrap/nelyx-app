@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/next"
+import { GoogleAnalytics } from "@next/third-parties/google"
 import { TrackeoConversion } from "./trackeo-conversion"
 
 // Layout propio solo para las páginas públicas de marketing (/presentacion,
@@ -15,6 +16,9 @@ export default function PresentacionLayout({ children }: { children: React.React
       {children}
       <Analytics />
       <TrackeoConversion />
+      {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      )}
       {process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID && (
         <script
           dangerouslySetInnerHTML={{
