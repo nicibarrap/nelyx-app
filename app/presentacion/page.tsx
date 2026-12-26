@@ -113,104 +113,119 @@ export default function PresentacionPage() {
       <FondoAnimado />
 
       <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
-        <NavLanding />
+        {/* Nav + hero + franja de confianza agrupados en un bloque de al
+            menos un alto de pantalla en escritorio (lg:min-h-dvh): pedido
+            explícito — al entrar a la página sin scrollear se veía el fondo
+            blanco de "Cómo funciona" asomando abajo porque el encabezado no
+            llegaba a llenar la pantalla. El nav queda arriba fijo y el resto
+            (flex-1 + justify-center) se centra en el espacio que sobra, en
+            vez de forzarlo con más padding a mano. Solo en lg: en celular el
+            alto natural ya estaba bien y no era parte de este pedido. */}
+        <div className="w-full lg:min-h-dvh flex flex-col">
+          <NavLanding />
 
-        {/* Hero — en dos columnas desde escritorio (texto + vista previa real
-            del producto, lado a lado como en los sitios de referencia);
-            apiladas en celular, texto primero. */}
-        {/* lg:grid-cols-[4fr_5fr]: la columna de texto necesita ancho suficiente
-            para que los dos botones CTA entren en una sola fila (como en el
-            mockup) — con mitad y mitad las tarjetas de KPI (4 por fila) cortaban
-            sus montos, así que la vista previa sigue siendo la columna más ancha. */}
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[4fr_5fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
-          <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            {/* Insignia en pastilla (antes era solo texto suelto), sin emoji
-                (pedido explícito) — "CHILENAS" en el texto ya limitaba a un
-                solo país, así que se sacó también en una ronda anterior. */}
-            <p
-              className="flex items-center gap-2 text-xs font-semibold tracking-wider px-4 py-1.5 rounded-full border"
-              style={{ color: "#38BDF8", background: "rgba(56,189,248,0.08)", borderColor: "rgba(56,189,248,0.25)" }}
-            >
-              SISTEMA DE GESTIÓN PARA PYMES
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
-              El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
-            </h1>
-            <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
-              Nada de planillas ni programas sueltos: controla todo tu negocio desde tu computador o celular. Primer mes gratis.
-            </p>
+          <div className="w-full flex-1 flex flex-col items-center justify-center">
+            {/* Hero — en dos columnas desde escritorio (texto + vista previa real
+                del producto, lado a lado como en los sitios de referencia);
+                apiladas en celular, texto primero. */}
+            {/* lg:grid-cols-[4fr_5fr]: la columna de texto necesita ancho suficiente
+                para que los dos botones CTA entren en una sola fila (como en el
+                mockup) — con mitad y mitad las tarjetas de KPI (4 por fila) cortaban
+                sus montos, así que la vista previa sigue siendo la columna más ancha. */}
+            <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[4fr_5fr] gap-10 lg:gap-12 items-center mt-2 lg:mt-4">
+              <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
+                {/* Insignia en pastilla (antes era solo texto suelto), sin emoji
+                    (pedido explícito) — "CHILENAS" en el texto ya limitaba a un
+                    solo país, así que se sacó también en una ronda anterior. */}
+                <p
+                  className="flex items-center gap-2 text-xs font-semibold tracking-wider px-4 py-1.5 rounded-full border"
+                  style={{ color: "#38BDF8", background: "rgba(56,189,248,0.08)", borderColor: "rgba(56,189,248,0.25)" }}
+                >
+                  SISTEMA DE GESTIÓN PARA PYMES
+                </p>
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
+                  El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
+                </h1>
+                <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
+                  Nada de planillas ni programas sueltos: controla todo tu negocio desde tu computador o celular. Primer mes gratis.
+                </p>
 
-            {/* Un solo CTA (antes había 3 repetidos en el encabezado: este,
-                "Comenzar prueba gratis" acá mismo y "Prueba gratis" del
-                navbar — los 3 iban al mismo WhatsApp real, acá no hay alta
-                de cuenta self-service, ver CLAUDE.md de este módulo, así que
-                eran el mismo botón repetido 3 veces). Pedido explícito:
-                dejar solo este, como CTA primario — el navbar ya no tiene
-                uno propio (ver nav-footer-landing.tsx) y el cierre de la
-                página ("¿Listo para empezar?") sigue teniendo el suyo para
-                quien llegue scrolleando hasta el final. */}
-            <a
-              href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cta-glow-verde flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98] mt-8"
-              style={{ background: "#25D366" }}
-            >
-              <IconoWhatsApp color="#fff" /> Hablar por WhatsApp
-            </a>
+                {/* Un solo CTA (antes había 3 repetidos en el encabezado: este,
+                    "Comenzar prueba gratis" acá mismo y "Prueba gratis" del
+                    navbar — los 3 iban al mismo WhatsApp real, acá no hay alta
+                    de cuenta self-service, ver CLAUDE.md de este módulo, así que
+                    eran el mismo botón repetido 3 veces). Pedido explícito:
+                    dejar solo este, como CTA primario — el navbar ya no tiene
+                    uno propio (ver nav-footer-landing.tsx) y el cierre de la
+                    página ("¿Listo para empezar?") sigue teniendo el suyo para
+                    quien llegue scrolleando hasta el final. */}
+                <a
+                  href={linkWhatsApp("Hola, quiero comenzar mi prueba gratis de Nelyx")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cta-glow-verde flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98] mt-8"
+                  style={{ background: "#25D366" }}
+                >
+                  <IconoWhatsApp color="#fff" /> Hablar por WhatsApp
+                </a>
 
-            <Link
-              href="/presentacion/demo"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold mt-4 transition-opacity hover:opacity-80"
-              style={{ color: "#38BDF8" }}
-            >
-              ▶ Ver cómo funciona
-            </Link>
+                <Link
+                  href="/presentacion/demo"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold mt-4 transition-opacity hover:opacity-80"
+                  style={{ color: "#38BDF8" }}
+                >
+                  ▶ Ver cómo funciona
+                </Link>
 
-            {/* Checkmarks de confianza — mismas afirmaciones que ya hacemos
-                en el resto del sitio (FAQ, hero actual), no datos nuevos. */}
-            <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
-              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
-              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
-              <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Cancela cuando quieras</li>
-            </ul>
-          </div>
-
-          {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
-              replica el menú del dashboard, más la marca X de fondo.
-              animate-float-slow: bobbing continuo y sutil para que el
-              encabezado no se sienta como una captura fija (la regla
-              prefers-reduced-motion global en globals.css ya anula esta
-              animación para quien pidió menos movimiento). */}
-          <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <div className="animate-float-slow">
-              <DispositivosMockup />
-            </div>
-          </div>
-        </div>
-
-        {/* Franja de confianza — misma idea que las 3 tarjetas de "Beneficios"
-            de más abajo, pero como señales rápidas de un vistazo, justo bajo
-            el hero (afirmaciones genéricas ya respaldadas en el resto del
-            sitio, no datos nuevos). Tarjetas horizontales (ícono en caja a la
-            izquierda, texto a la derecha) en vez del layout centrado anterior
-            — pedido explícito del mockup de referencia. */}
-        <div className="w-full max-w-7xl mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {CONFIANZA_RAPIDA.map((c) => (
-            <div
-              key={c.titulo}
-              className="flex items-center gap-3 rounded-2xl p-4 border"
-              style={{ background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(56,189,248,0.1)", color: "#38BDF8" }}>
-                {c.icon}
+                {/* Checkmarks de confianza — mismas afirmaciones que ya hacemos
+                    en el resto del sitio (FAQ, hero actual), no datos nuevos. */}
+                <ul className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 mt-5 text-xs" style={{ color: "#94A3B8" }}>
+                  <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Sin tarjeta de crédito</li>
+                  <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Listo en 15 minutos</li>
+                  <li className="flex items-center gap-1"><span style={{ color: "#4ADE80" }}>✓</span> Cancela cuando quieras</li>
+                </ul>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{c.titulo}</p>
-                <p className="text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+
+              {/* Laptop con el panel real (KPIs + gráfico) y un sidebar que
+                  replica el menú del dashboard, más la marca X de fondo.
+                  animate-float-slow: bobbing continuo y sutil para que el
+                  encabezado no se sienta como una captura fija (la regla
+                  prefers-reduced-motion global en globals.css ya anula esta
+                  animación para quien pidió menos movimiento). */}
+              <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
+                <div className="animate-float-slow">
+                  <DispositivosMockup />
+                </div>
               </div>
             </div>
-          ))}
+
+            {/* Franja de confianza — misma idea que las 3 tarjetas de "Beneficios"
+                de más abajo, pero como señales rápidas de un vistazo, justo bajo
+                el hero (afirmaciones genéricas ya respaldadas en el resto del
+                sitio, no datos nuevos). Tarjetas horizontales (ícono en caja a la
+                izquierda, texto a la derecha) en vez del layout centrado anterior
+                — pedido explícito del mockup de referencia. mt-4→lg:mt-16 y
+                mb-0→lg:mb-16: más separación del hero de arriba y del contenido
+                claro de abajo, solo en escritorio (pedido explícito; en celular
+                ya estaba bien). */}
+            <div className="w-full max-w-7xl mt-4 lg:mt-16 mb-0 lg:mb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {CONFIANZA_RAPIDA.map((c) => (
+                <div
+                  key={c.titulo}
+                  className="flex items-center gap-3 rounded-2xl p-4 border"
+                  style={{ background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.1)" }}
+                >
+                  <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(56,189,248,0.1)", color: "#38BDF8" }}>
+                    {c.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white">{c.titulo}</p>
+                    <p className="text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <VistaFunciones />

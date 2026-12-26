@@ -13,15 +13,15 @@ import { PRODUCTOS_DEMO, CLIENTES_DEMO, CAJA_DEMO } from "./demo/datos-demo"
 // mismo patrón que ya usa VistaPreviaVenta al mostrar solo 3 de 8 productos.
 
 function CardShell({ children }: { children: React.ReactNode }) {
-  // min-h solo desde lg: en escritorio evita que la tarjeta salte de alto al
-  // cambiar de pestaña con un click (el contenido se reemplaza en el mismo
-  // lugar, sin scroll). En celular cada pestaña es su propio slide del
-  // carrusel (ver vista-funciones.tsx) — ahí un piso parejo de 380px solo
-  // infla con espacio vacío a las pestañas con menos contenido (Caja,
-  // Clientes) sin ahorrarle nada a la más larga (Resumen, la que de verdad
-  // define cuánto hay que scrollear).
+  // min-h-[380px] en todos los tamaños: evita que la tarjeta salte de alto
+  // al cambiar de pestaña con un click (escritorio) y, en celular, hace que
+  // las 5 pestañas del carrusel se vean a la misma altura al deslizar entre
+  // ellas (pedido explícito — se probó solo en lg: una ronda antes, pero
+  // dejaba a cada pestaña con su propia altura natural y se sentía
+  // inconsistente al swipear). Ver Resumen (como-funciona-cards.tsx) para
+  // cómo se acotó el contenido más largo en vez de inflar los demás.
   return (
-    <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 lg:min-h-[380px] flex flex-col justify-between">
+    <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 min-h-[380px] flex flex-col justify-between">
       {children}
     </div>
   )
@@ -128,8 +128,16 @@ export function TarjetaResumen() {
           <div>
             <p className="text-xs font-semibold text-[#0F172A] mb-2.5">Próximos vencimientos</p>
             <div className="space-y-2.5">
-              {PROXIMOS_VENCIMIENTOS.map((e) => (
-                <div key={e.titulo} className="flex items-center justify-between gap-2 text-xs">
+              {PROXIMOS_VENCIMIENTOS.map((e, idx) => (
+                // El 3er vencimiento solo se ve desde lg: en celular esta
+                // pestaña (Resumen) ya era la más larga de las 5 del
+                // carrusel — con 2 alcanza para mostrar la idea sin ser la
+                // que fuerza la altura pareja de todas (pedido explícito;
+                // en escritorio se mantienen los 3).
+                <div
+                  key={e.titulo}
+                  className={`flex items-center justify-between gap-2 text-xs ${idx === 2 ? "hidden lg:flex" : ""}`}
+                >
                   <div className="min-w-0">
                     <p className="text-[#0F172A] font-medium truncate">{e.titulo}</p>
                     <p className="text-[#64748B]">{e.fecha} · {formatCLP(e.monto)}</p>

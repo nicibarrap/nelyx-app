@@ -195,7 +195,7 @@ export function VistaFunciones() {
         <div
           ref={scrollerRef}
           onScroll={onScroll}
-          className="flex items-start lg:hidden overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
+          className="flex lg:hidden overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar scroll-smooth mt-10"
         >
           {FUNCIONES.map((f) => (
             <div key={f.id} className="shrink-0 w-full snap-center">
