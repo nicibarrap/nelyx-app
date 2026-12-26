@@ -1,6 +1,7 @@
 "use server"
 import { headers } from "next/headers"
 import * as Sentry from "@sentry/nextjs"
+import { track } from "@vercel/analytics/server"
 import { db } from "@/lib/db"
 import { enviarEmail } from "@/lib/email"
 import { notificar } from "@/lib/notificaciones"
@@ -82,6 +83,11 @@ export async function solicitarDemo(input: SolicitudDemoInput): Promise<{ ok: bo
     Sentry.captureException(err)
     return { ok: false, mensaje: "No se pudo enviar — inténtalo de nuevo o escríbenos por WhatsApp." }
   }
+
+  // Server-side (no client-side): se registra solo tras un envío real y
+  // exitoso, sin depender de que el navegador de quien llena el formulario
+  // no tenga un bloqueador de rastreo.
+  await track("submit_demo_form").catch(() => {})
 
   return { ok: true, mensaje: MENSAJE_OK }
 }
