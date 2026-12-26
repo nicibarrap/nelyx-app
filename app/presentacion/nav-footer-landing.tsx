@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
+import { linkWhatsApp } from "./constantes"
 import { FUNCIONES } from "./vista-funciones"
 
 // Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
@@ -335,55 +335,60 @@ function MenuDesplegable({
   )
 }
 
+// Mismo fondo oscuro y grilla sutil que cierre-contacto.tsx (sin destellos de
+// color, acá no hacen falta) para que la franja final de la página —ese
+// bloque + este footer— se sienta continua, sin quiebre de color entre
+// ambos aunque sean dos componentes separados (este también se usa solo,
+// sin CierreContacto antes, en las páginas por rubro).
 export function FooterLanding() {
   return (
-    <footer className="relative border-t mt-16" style={{ borderColor: "rgba(255,255,255,0.08)", zIndex: 1 }}>
-      <div className="max-w-5xl mx-auto px-5 pt-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-        <div className="max-w-xs">
+    <footer className="relative w-full" style={{ width: "100vw", marginInline: "calc(50% - 50vw)", background: "#070B14", zIndex: 1 }}>
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{
+        backgroundImage:
+          "linear-gradient(rgba(148,197,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,197,255,0.05) 1px, transparent 1px)",
+        backgroundSize: "42px 42px",
+        maskImage: "radial-gradient(ellipse 80% 100% at 50% 0%, black 30%, transparent 85%)",
+        WebkitMaskImage: "radial-gradient(ellipse 80% 100% at 50% 0%, black 30%, transparent 85%)",
+      }} />
+
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8 border-t border-white/10 flex flex-col md:flex-row md:justify-between gap-10">
+        <div className="shrink-0">
           <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 object-contain" />
-          <p className="text-xs mt-3" style={{ color: "#64748B" }}>
-            Sistema de ventas, caja y stock para pymes en Chile.
-          </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
+
+        <div className="grid grid-cols-3 gap-4 sm:gap-12 md:gap-16">
           <div>
-            <p className="font-semibold text-white mb-3">Producto</p>
-            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-              <li><Link href="/presentacion/demo" className="transition-opacity hover:opacity-80">Ver cómo funciona</Link></li>
-              <li><Link href="/presentacion/precios" className="transition-opacity hover:opacity-80">Precios</Link></li>
+            <p className="text-sm font-semibold text-white mb-3 font-sans">Producto</p>
+            <ul className="space-y-2 text-sm font-sans" style={{ color: "#94A3B8" }}>
+              <li><Link href="/presentacion/demo" className="hover:text-white transition-colors">Ver cómo funciona</Link></li>
+              <li><Link href="/presentacion/precios" className="hover:text-white transition-colors">Precios</Link></li>
+              <li><a href={`${URL_APP}/auth/login`} className="hover:text-white transition-colors">Iniciar sesión</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white mb-3 font-sans">Rubros</p>
+            <ul className="space-y-2 text-sm font-sans" style={{ color: "#94A3B8" }}>
               {RUBROS_FOOTER.map((r) => (
-                <li key={r.href}><Link href={r.href} className="transition-opacity hover:opacity-80">{r.label}</Link></li>
+                <li key={r.href}><Link href={r.href} className="hover:text-white transition-colors">{r.label}</Link></li>
               ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white mb-3 font-sans">Legal</p>
+            <ul className="space-y-2 text-sm font-sans" style={{ color: "#94A3B8" }}>
+              <li><Link href="/legal/privacidad" className="hover:text-white transition-colors">Privacidad</Link></li>
+              <li><Link href="/legal/terminos" className="hover:text-white transition-colors">Términos</Link></li>
               <li>
-                <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">
+                <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
                   Hablar por WhatsApp
                 </a>
               </li>
             </ul>
           </div>
-          <div>
-            <p className="font-semibold text-white mb-3">Legal</p>
-            <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-              <li><Link href="/legal/privacidad" className="transition-opacity hover:opacity-80">Privacidad</Link></li>
-              <li><Link href="/legal/terminos" className="transition-opacity hover:opacity-80">Términos</Link></li>
-            </ul>
-          </div>
-          {(INSTAGRAM_URL || GOOGLE_REVIEW_URL) && (
-            <div>
-              <p className="font-semibold text-white mb-3">Síguenos</p>
-              <ul className="space-y-2" style={{ color: "#94A3B8" }}>
-                {INSTAGRAM_URL && (
-                  <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Instagram</a></li>
-                )}
-                {GOOGLE_REVIEW_URL && (
-                  <li><a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">Opinar en Google</a></li>
-                )}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
-      <div className="text-center text-xs pb-6 mt-10" style={{ color: "#475569" }}>
+
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 border-t border-white/10 mt-10 pt-6 pb-6 text-center text-xs font-sans" style={{ color: "#475569" }}>
         Nelyx © {new Date().getFullYear()}
       </div>
     </footer>

@@ -5,7 +5,7 @@ import { linkWhatsApp } from "./constantes"
 import { VistaFunciones } from "./vista-funciones"
 import { PorQueNelyx } from "./por-que-nelyx"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
-import { FormularioDemo } from "./formulario-demo"
+import { CierreContacto } from "./cierre-contacto"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { FaqLanding } from "./faq-landing"
 import { DispositivosMockup } from "./device-mockup"
@@ -87,7 +87,7 @@ export default function PresentacionPage() {
       />
       <FondoAnimado />
 
-      <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
+      <main className="relative flex-1 flex flex-col items-center px-5" style={{ zIndex: 1 }}>
         {/* Nav + hero + franja de confianza agrupados en un bloque de al
             menos un alto de pantalla en escritorio (lg:min-h-dvh): pedido
             explícito — al entrar a la página sin scrollear se veía el fondo
@@ -217,21 +217,7 @@ export default function PresentacionPage() {
             más directa de avanzar (WhatsApp) en vez de obligarlo a volver a
             subir, más la alternativa de dejar sus datos para que lo
             contactemos nosotros, sin depender de que tenga WhatsApp a mano. */}
-        <div className="w-full max-w-md mt-16 text-center">
-          <h2 className="font-heading text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
-          <a
-            href={linkWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="cta-glow-verde mt-4 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-            style={{ background: "#25D366" }}
-          >
-            💬 Hablar por WhatsApp
-          </a>
-          <div className="mt-5">
-            <FormularioDemo />
-          </div>
-        </div>
+        <CierreContacto />
       </main>
 
       <FooterLanding />
