@@ -27,6 +27,9 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "Nelyx",
   },
+  verification: {
+    google: "h0dJLmzF0NjMl1QVYZj36bjBJ5yA-lIKLdhpu69_g7M",
+  },
 }
 
 export const viewport: Viewport = {
