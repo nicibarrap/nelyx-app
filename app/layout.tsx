@@ -1,9 +1,19 @@
 import type { Metadata, Viewport } from "next"
 import { cookies } from "next/headers"
+import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "sonner"
 import { EmojiConsistente } from "@/components/shared/emoji-consistente"
 import "./globals.css"
+
+// Variables CSS expuestas en <html> — Tailwind las referencia en
+// tailwind.config.js (theme.fontFamily.sans / .heading). Antes se cargaban
+// con un @import de Google Fonts suelto en globals.css (Inter) y otro
+// dentro de nav-footer-landing.tsx (Space Grotesk, solo para /presentacion):
+// next/font/google las descarga en build y sirve self-hosted, sin el salto
+// de red extra a fonts.googleapis.com.
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" })
+const plusJakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-plus-jakarta", display: "swap" })
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 
@@ -39,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const esClaro = cookieStore.get("nelyx-theme")?.value === "light"
 
   return (
-    <html lang="es" className={esClaro ? "light" : undefined} suppressHydrationWarning>
+    <html lang="es" className={`${inter.variable} ${plusJakarta.variable} ${esClaro ? "light" : ""}`} suppressHydrationWarning>
       <head>
         {/* Migración de la preferencia vieja (solo localStorage) a la
             cookie, para quienes ya habían elegido modo claro antes de

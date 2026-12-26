@@ -3,6 +3,7 @@ import Link from "next/link"
 import { FondoAnimado } from "./fondo-animado"
 import { linkWhatsApp } from "./constantes"
 import { VistaFunciones } from "./vista-funciones"
+import { PorQueNelyx } from "./por-que-nelyx"
 import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { FormularioDemo } from "./formulario-demo"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
@@ -85,27 +86,9 @@ const CONFIANZA_RAPIDA = [
   { icon: <IconoSoporte />, titulo: "Soporte humano", texto: "Atención directa por WhatsApp o la app" },
 ]
 
-const BENEFICIOS = [
-  {
-    icon: "📱",
-    titulo: "Todo desde el celular",
-    texto: "Nada de instalar programas ni comprar un equipo especial: funciona en el navegador, desde tu celular o el computador del local.",
-  },
-  {
-    icon: "🔒",
-    titulo: "Tu información, segura y separada",
-    texto: "Cada negocio ve solo sus propios datos. Vos decidís qué puede ver y hacer cada empleado con su propio acceso.",
-  },
-  {
-    icon: "⚡",
-    titulo: "Pensado para pymes chilenas",
-    texto: "Ventas, caja, stock, cobranza y reportes en un solo lugar, con precios y flujos de trabajo pensados para un negocio chico, no para una corporación.",
-  },
-]
-
 export default function PresentacionPage() {
   return (
-    <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
+    <div className="min-h-dvh flex flex-col relative overflow-x-clip" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f" }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
@@ -143,7 +126,7 @@ export default function PresentacionPage() {
                 >
                   SISTEMA DE GESTIÓN PARA PYMES
                 </p>
-                <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
+                <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white max-w-md mt-3">
                   El sistema de ventas, caja y stock <span style={{ color: "#38BDF8" }}>hecho para tu negocio</span>
                 </h1>
                 <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>
@@ -234,34 +217,7 @@ export default function PresentacionPage() {
 
         <VistaFunciones />
 
-        <div id="beneficios" className="w-full max-w-2xl mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-24">
-          {BENEFICIOS.map((b) => (
-            <div
-              key={b.titulo}
-              className="rounded-2xl p-5 border"
-              style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <div className="text-2xl">{b.icon}</div>
-              <h3 className="mt-2 text-sm font-semibold text-white">{b.titulo}</h3>
-              <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>{b.texto}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="w-full max-w-2xl mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
-            <h3 className="text-sm font-semibold text-white">Nuestra misión</h3>
-            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
-              Darle a cada pyme y emprendedor chileno las mismas herramientas de gestión que usan los negocios grandes, simples y accesibles desde el celular.
-            </p>
-          </div>
-          <div className="rounded-2xl p-5 border" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}>
-            <h3 className="text-sm font-semibold text-white">Nuestra visión</h3>
-            <p className="mt-1 text-xs" style={{ color: "#94A3B8" }}>
-              Ser la plataforma de gestión elegida por los emprendedores y pequeños negocios de Chile para vender, controlar su stock y hacer crecer su negocio.
-            </p>
-          </div>
-        </div>
+        <PorQueNelyx />
 
         <FaqLanding />
 
@@ -270,7 +226,7 @@ export default function PresentacionPage() {
             subir, más la alternativa de dejar sus datos para que lo
             contactemos nosotros, sin depender de que tenga WhatsApp a mano. */}
         <div className="w-full max-w-md mt-16 text-center">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
+          <h2 className="font-heading text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
           <a
             href={linkWhatsApp()}
             target="_blank"

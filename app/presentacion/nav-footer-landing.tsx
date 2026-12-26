@@ -49,13 +49,13 @@ export function NavLanding() {
 
   return (
     <>
-      {/* Sombra fija (no animada) detrás de los CTA, y la fuente de los
-          títulos (más "técnica" que el Inter del resto de la app) — ambos
-          selectores globales, por eso basta con declararlos una vez acá
-          aunque el nav se monte en varias páginas. */}
+      {/* Sombra fija (no animada) detrás de los CTA — selector global, por
+          eso basta con declararlo una vez acá aunque el nav se monte en
+          varias páginas. La fuente de los títulos (antes Space Grotesk,
+          cargada con un @import suelto acá mismo) ahora es la utilidad
+          Tailwind font-heading (Plus Jakarta Sans vía next/font/google en
+          app/layout.tsx, ver tailwind.config.js). */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap');
-        .font-display { font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
         .cta-glow-verde { box-shadow: 0 8px 24px rgba(37,211,102,0.25); }
         .cta-glow-celeste { box-shadow: 0 4px 16px rgba(56,189,248,0.12); }
       `}</style>

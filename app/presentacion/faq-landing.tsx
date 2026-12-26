@@ -47,7 +47,7 @@ export function FaqLanding() {
       <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-12">
         <div className="text-center lg:text-left">
           <p className="text-xs font-semibold tracking-wider" style={{ color: "#38BDF8" }}>PREGUNTAS FRECUENTES</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+          <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white mt-2">
             Todo lo que necesitas saber
           </h2>
           <p className="text-sm mt-3" style={{ color: "#94A3B8" }}>

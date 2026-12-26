@@ -103,8 +103,8 @@ export function TarjetaResumen() {
           {KPIS_HOY.map((k) => (
             <div key={k.label}>
               <p className="text-[11px] text-[#64748B]">{k.label}</p>
-              <p className="text-sm sm:text-base font-bold text-[#0F172A] mt-0.5">{formatCLP(k.valor)}</p>
-              <p className={`text-[11px] font-semibold mt-0.5 ${k.positivo ? "text-emerald-600" : "text-red-500"}`}>{k.pct}</p>
+              <p className="text-sm sm:text-base font-bold text-[#0F172A] mt-0.5 tabular-nums">{formatCLP(k.valor)}</p>
+              <p className={`text-[11px] font-semibold mt-0.5 tabular-nums ${k.positivo ? "text-emerald-600" : "text-red-500"}`}>{k.pct}</p>
             </div>
           ))}
         </div>
@@ -140,7 +140,7 @@ export function TarjetaResumen() {
                 >
                   <div className="min-w-0">
                     <p className="text-[#0F172A] font-medium truncate">{e.titulo}</p>
-                    <p className="text-[#64748B]">{e.fecha} · {formatCLP(e.monto)}</p>
+                    <p className="text-[#64748B] tabular-nums">{e.fecha} · {formatCLP(e.monto)}</p>
                   </div>
                   <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${ESTADO_BADGE[e.estado]}`}>{e.estado}</span>
                 </div>
@@ -175,13 +175,13 @@ export function TarjetaVenta() {
                 <IconoProducto id={p.id} />
                 <span className="truncate">{p.nombre} <span className="text-[#94A3B8]">· 1 un.</span></span>
               </span>
-              <span className="font-semibold text-[#0F172A] shrink-0 ml-2">{formatCLP(p.precio)}</span>
+              <span className="font-semibold text-[#0F172A] shrink-0 ml-2 tabular-nums">{formatCLP(p.precio)}</span>
             </div>
           ))}
         </div>
         <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#E2E8F0]">
           <span className="text-sm font-semibold text-[#0F172A]">Total</span>
-          <span className="text-lg font-bold text-blue-600">{formatCLP(TOTAL_VENTA)}</span>
+          <span className="text-lg font-bold text-blue-600 tabular-nums">{formatCLP(TOTAL_VENTA)}</span>
         </div>
       </div>
       <div>
@@ -227,11 +227,11 @@ export function TarjetaCaja() {
         <div className="grid grid-cols-2 gap-3 pb-4 mb-4 border-b border-[#E2E8F0]">
           <div>
             <p className="text-[11px] text-[#64748B]">Efectivo inicial</p>
-            <p className="text-base font-bold text-[#0F172A] mt-0.5">{formatCLP(CAJA_DEMO.montoApertura)}</p>
+            <p className="text-base font-bold text-[#0F172A] mt-0.5 tabular-nums">{formatCLP(CAJA_DEMO.montoApertura)}</p>
           </div>
           <div>
             <p className="text-[11px] text-[#64748B]">Debería haber ahora</p>
-            <p className="text-base font-bold text-emerald-600 mt-0.5">{formatCLP(deberiaHaber)}</p>
+            <p className="text-base font-bold text-emerald-600 mt-0.5 tabular-nums">{formatCLP(deberiaHaber)}</p>
           </div>
         </div>
         <p className="text-xs font-semibold text-[#0F172A] mb-2.5">Ventas de este turno</p>
@@ -244,7 +244,7 @@ export function TarjetaCaja() {
                 </span>
                 {v.metodo}
               </span>
-              <span className="font-semibold text-[#0F172A]">{formatCLP(v.monto)}</span>
+              <span className="font-semibold text-[#0F172A] tabular-nums">{formatCLP(v.monto)}</span>
             </div>
           ))}
         </div>
@@ -274,11 +274,11 @@ export function TarjetaProductos() {
         <div className="grid grid-cols-2 gap-3 pb-4 mb-4 border-b border-[#E2E8F0]">
           <div>
             <p className="text-[11px] text-[#64748B]">Stock bajo</p>
-            <p className="text-base font-bold text-amber-600 mt-0.5">{STOCK_BAJO_TOTAL}</p>
+            <p className="text-base font-bold text-amber-600 mt-0.5 tabular-nums">{STOCK_BAJO_TOTAL}</p>
           </div>
           <div>
             <p className="text-[11px] text-[#64748B]">Total productos</p>
-            <p className="text-base font-bold text-[#0F172A] mt-0.5">{PRODUCTOS_DEMO.length}</p>
+            <p className="text-base font-bold text-[#0F172A] mt-0.5 tabular-nums">{PRODUCTOS_DEMO.length}</p>
           </div>
         </div>
         <div className="space-y-3">
@@ -289,8 +289,8 @@ export function TarjetaProductos() {
                 <span className="truncate">{p.nombre}</span>
               </span>
               <span className="text-right shrink-0">
-                <span className="block font-semibold text-[#0F172A]">{formatCLP(p.precio)}</span>
-                <span className={`flex items-center gap-1 justify-end text-[10px] ${p.stock <= 5 ? "text-amber-600 font-semibold" : "text-[#94A3B8]"}`}>
+                <span className="block font-semibold text-[#0F172A] tabular-nums">{formatCLP(p.precio)}</span>
+                <span className={`flex items-center gap-1 justify-end text-[10px] tabular-nums ${p.stock <= 5 ? "text-amber-600 font-semibold" : "text-[#94A3B8]"}`}>
                   {p.stock} en stock
                 </span>
               </span>
@@ -313,11 +313,11 @@ export function TarjetaClientes() {
         <div className="grid grid-cols-2 gap-3 pb-4 mb-4 border-b border-[#E2E8F0]">
           <div>
             <p className="text-[11px] text-[#64748B]">Total clientes</p>
-            <p className="text-base font-bold text-[#0F172A] mt-0.5">{CLIENTES_DEMO.length}</p>
+            <p className="text-base font-bold text-[#0F172A] mt-0.5 tabular-nums">{CLIENTES_DEMO.length}</p>
           </div>
           <div>
             <p className="text-[11px] text-[#64748B]">Con deuda</p>
-            <p className="text-base font-bold text-red-500 mt-0.5">{conDeuda}</p>
+            <p className="text-base font-bold text-red-500 mt-0.5 tabular-nums">{conDeuda}</p>
           </div>
         </div>
         <div className="space-y-3">
@@ -330,8 +330,8 @@ export function TarjetaClientes() {
                 <span className="truncate">{c.nombre}</span>
               </span>
               <span className="text-right shrink-0">
-                <span className="block font-semibold text-[#0F172A]">{formatCLP(c.totalComprado)}</span>
-                <span className={`block text-[10px] ${c.deuda > 0 ? "text-red-500 font-semibold" : "text-emerald-600"}`}>
+                <span className="block font-semibold text-[#0F172A] tabular-nums">{formatCLP(c.totalComprado)}</span>
+                <span className={`block text-[10px] tabular-nums ${c.deuda > 0 ? "text-red-500 font-semibold" : "text-emerald-600"}`}>
                   {c.deuda > 0 ? `Debe ${formatCLP(c.deuda)}` : "Al día"}
                 </span>
               </span>
