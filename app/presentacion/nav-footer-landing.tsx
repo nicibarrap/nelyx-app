@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { linkWhatsApp } from "./constantes"
+import { linkWhatsApp, GOOGLE_REVIEW_URL } from "./constantes"
 import { FUNCIONES } from "./vista-funciones"
 
 // Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
@@ -363,6 +363,14 @@ export function FooterLanding() {
               <li><Link href="/presentacion/demo" className="hover:text-white transition-colors">Ver cómo funciona</Link></li>
               <li><Link href="/presentacion/precios" className="hover:text-white transition-colors">Precios</Link></li>
               <li><a href={`${URL_APP}/auth/login`} className="hover:text-white transition-colors">Iniciar sesión</a></li>
+              {/* Oculto solo mientras GOOGLE_REVIEW_URL esté vacío (ver constantes.ts) */}
+              {GOOGLE_REVIEW_URL && (
+                <li>
+                  <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                    Déjanos tu reseña ⭐
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
           <div>
