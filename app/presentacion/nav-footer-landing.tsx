@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { linkWhatsApp, INSTAGRAM_URL, GOOGLE_REVIEW_URL } from "./constantes"
 import { FUNCIONES } from "./vista-funciones"
@@ -35,6 +35,17 @@ const NAV_LINKS = [
 export function NavLanding() {
   const [abierto, setAbierto] = useState<"funciones" | "rubros" | null>(null)
   const [menuCelular, setMenuCelular] = useState(false)
+
+  // Bloquea el scroll de la página mientras el menú de celular está abierto
+  // — ahora que es un overlay a pantalla completa (pedido explícito, ver
+  // referencia nss.cl), sin esto el fondo detrás se movía junto al dedo al
+  // intentar scrollear la lista de opciones.
+  useEffect(() => {
+    if (!menuCelular) return
+    const original = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => { document.body.style.overflow = original }
+  }, [menuCelular])
 
   return (
     <>
@@ -141,15 +152,13 @@ export function NavLanding() {
           >
             Iniciar sesión
           </a>
-          <a
-            href={linkWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="cta-glow-verde px-4 py-2 rounded-xl text-sm font-semibold text-white transition-transform active:scale-[0.98]"
-            style={{ background: "#25D366" }}
-          >
-            Prueba gratis
-          </a>
+
+          {/* Antes había acá un botón "Prueba gratis" que iba al mismo
+              WhatsApp que el CTA del hero (pedido explícito: un solo CTA de
+              WhatsApp en todo el encabezado, no repetido en navbar + hero).
+              Se sacó para no competir con el del hero ni ocupar espacio del
+              encabezado en celular; el cierre de la página mantiene su
+              propio CTA de WhatsApp para quien ya scrolleó hasta el final. */}
 
           {/* Botón de menú de celular/tablet — el nav completo de escritorio
               recién se muestra desde lg (1024px); abajo de eso se colapsa acá. */}
@@ -157,7 +166,10 @@ export function NavLanding() {
             type="button"
             aria-label={menuCelular ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={menuCelular}
-            onClick={() => setMenuCelular((v) => !v)}
+            onClick={() => {
+              setMenuCelular((v) => !v)
+              setAbierto(null)
+            }}
             className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border"
             style={{ borderColor: "rgba(255,255,255,0.15)", color: "#CBD5E1" }}
           >
@@ -166,56 +178,126 @@ export function NavLanding() {
         </div>
       </nav>
 
-      {/* Panel de celular/tablet — con <details> para los submenús, sin
-          estado propio por ítem (mismo patrón que el acordeón de FAQ). */}
-      {menuCelular && (
-        <div className="lg:hidden w-full max-w-7xl mx-auto -mt-1 mb-2 rounded-2xl border p-3" style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}>
-          {NAV_LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setMenuCelular(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm font-medium"
-              style={{ color: "#CBD5E1" }}
-            >
-              {l.label}
+      </div>
+
+      {/* Overlay de celular/tablet — a pantalla completa (pedido explícito,
+          referencia nss.cl: antes era una caja chica y redondeada debajo
+          del nav que dejaba ver el fondo oscuro del Hero asomando detrás).
+          Siempre montado (no solo cuando está abierto) para animar su alto
+          con grid-template-rows en vez de aparecer de golpe — mismo truco
+          que antes (0fr/1fr + overflow-hidden en el hijo), pero ahora sobre
+          un contenedor fixed inset-0: con el row en 0fr el hijo (que lleva
+          el fondo) no tiene alto visible y pointer-events-none desvincula
+          los clicks, y en 1fr toma el alto completo del viewport fijo,
+          revelándose de arriba hacia abajo como pidió el usuario. Los
+          acordeones "Funciones"/"Rubros" (AcordeonMovil) solo tocan su
+          propio estado `abierto` — nunca `menuCelular` — así que
+          expandirlos no cierra el panel. */}
+      <div
+        className={`fixed inset-0 z-[60] lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${menuCelular ? "pointer-events-auto" : "pointer-events-none"}`}
+        style={{ gridTemplateRows: menuCelular ? "1fr" : "0fr" }}
+        aria-hidden={!menuCelular}
+      >
+        <div className="overflow-hidden flex flex-col" style={{ background: "#0A1530" }}>
+          <div className="flex items-center justify-between px-5 py-3 border-b shrink-0" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            <Link href="/presentacion" onClick={() => setMenuCelular(false)} className="shrink-0">
+              <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
             </Link>
-          ))}
-          <details className="px-3 py-2.5">
-            <summary className="text-sm font-medium cursor-pointer" style={{ color: "#CBD5E1" }}>Funciones</summary>
-            <div className="mt-2 ml-2 flex flex-col gap-1">
+            <button
+              type="button"
+              aria-label="Cerrar menú"
+              onClick={() => setMenuCelular(false)}
+              className="w-9 h-9 flex items-center justify-center rounded-lg border"
+              style={{ borderColor: "rgba(255,255,255,0.15)", color: "#CBD5E1" }}
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Scroll propio: con el panel ocupando toda la pantalla, si los
+              acordeones abiertos no caben, scrollea acá adentro en vez de
+              desbordar la pantalla (mismo patrón que nss.cl). */}
+          <div className="flex-1 overflow-y-auto px-3 py-3">
+            {NAV_LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuCelular(false)}
+                className="block px-3 py-2.5 rounded-lg text-sm font-medium"
+                style={{ color: "#CBD5E1" }}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <AcordeonMovil
+              label="Funciones"
+              abierto={abierto === "funciones"}
+              onToggle={() => setAbierto(abierto === "funciones" ? null : "funciones")}
+            >
               {FUNCIONES.map((f) => (
                 <Link key={f.id} href={f.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm flex items-center gap-2" style={{ color: "#94A3B8" }}>
                   <f.icon className="w-4 h-4 shrink-0" /> {f.label}
                 </Link>
               ))}
-            </div>
-          </details>
-          <details className="px-3 py-2.5">
-            <summary className="text-sm font-medium cursor-pointer" style={{ color: "#CBD5E1" }}>Rubros</summary>
-            <div className="mt-2 ml-2 flex flex-col gap-1">
+            </AcordeonMovil>
+            <AcordeonMovil
+              label="Rubros"
+              abierto={abierto === "rubros"}
+              onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
+            >
               {RUBROS_FOOTER.map((r) => (
                 <Link key={r.href} href={r.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm" style={{ color: "#94A3B8" }}>
                   {r.label}
                 </Link>
               ))}
-            </div>
-          </details>
+            </AcordeonMovil>
 
-          {/* "Iniciar sesión" queda oculto en el nav de escritorio bajo sm
-              (hidden sm:inline); sin esto, en celular angosto no había forma
-              de llegar a login salvo adivinando la URL. */}
-          <a
-            href={`${URL_APP}/auth/login`}
-            className="block px-3 py-2.5 rounded-lg text-sm font-medium border-t mt-1 pt-3"
-            style={{ color: "#CBD5E1", borderColor: "rgba(255,255,255,0.08)" }}
-          >
-            Iniciar sesión
-          </a>
+            {/* "Iniciar sesión" queda oculto en el nav de escritorio bajo sm
+                (hidden sm:inline); sin esto, en celular angosto no había forma
+                de llegar a login salvo adivinando la URL. */}
+            <a
+              href={`${URL_APP}/auth/login`}
+              className="block px-3 py-2.5 rounded-lg text-sm font-medium border-t mt-1 pt-3"
+              style={{ color: "#CBD5E1", borderColor: "rgba(255,255,255,0.08)" }}
+            >
+              Iniciar sesión
+            </a>
+          </div>
         </div>
-      )}
       </div>
     </>
+  )
+}
+
+function AcordeonMovil({
+  label,
+  abierto,
+  onToggle,
+  children,
+}: {
+  label: string
+  abierto: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="px-3">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={abierto}
+        className="w-full flex items-center justify-between py-2.5 text-sm font-medium"
+        style={{ color: "#CBD5E1" }}
+      >
+        {label}
+        <span className="text-[10px] transition-transform duration-200" style={{ transform: abierto ? "rotate(180deg)" : undefined }}>▾</span>
+      </button>
+      <div className="grid transition-[grid-template-rows] duration-200 ease-out" style={{ gridTemplateRows: abierto ? "1fr" : "0fr" }}>
+        <div className="overflow-hidden">
+          <div className="pb-2 ml-2 flex flex-col gap-1">{children}</div>
+        </div>
+      </div>
+    </div>
   )
 }
 
