@@ -1,22 +1,28 @@
 import Link from "next/link"
+import { Play, Share2 } from "lucide-react"
 import { FondoAnimado } from "../fondo-animado"
 import { linkWhatsApp } from "../constantes"
 import { BotonCompartir } from "@/components/shared/boton-compartir"
-import { VistaPreviaResumen } from "../vista-previa-resumen"
 import { TEMA_OSCURO_FORZADO } from "../tema-oscuro-forzado"
-import { FormularioDemo } from "../formulario-demo"
 import { NavLanding, FooterLanding } from "../nav-footer-landing"
-import { RUBROS, type Rubro } from "./datos-rubros"
+import { CierreContacto } from "../cierre-contacto"
+import { IconoWhatsApp } from "../iconos"
+import { type Rubro } from "./datos-rubros"
+import { ACENTOS } from "./acentos-rubros"
+import { VentanaApp, MOCKUP_POR_RUBRO } from "./mockup-rubro"
+import { SeccionBeneficiosRubro } from "./seccion-beneficios-rubro"
 
 // Plantilla compartida por las 3 páginas /presentacion/para/<rubro> — mismo
-// armado que la landing principal (app/presentacion/page.tsx) pero más corta
-// y con contenido propio por rubro, a propósito: clonar la landing completa
-// con el título cambiado es justo el contenido duplicado que se busca evitar
+// armado que la landing principal (app/presentacion/page.tsx) pero con un
+// Hero que replica una pantalla real de la app (no una maqueta genérica) y
+// contenido propio por rubro, a propósito: clonar la landing completa con
+// el título cambiado es justo el contenido duplicado que se busca evitar
 // (ver el fix de canonical/metadata de la auditoría SEO anterior).
 export function PaginaRubro({ rubro }: { rubro: Rubro }) {
+  const a = ACENTOS[rubro.acento]
   const url = `https://nelyx.cl/presentacion/para/${rubro.slug}`
   const textoCompartir = `Mira Nelyx: el sistema de ventas, caja y stock para tu ${rubro.nombreSingular}. Primer mes gratis 👇`
-  const otrosRubros = RUBROS.filter((r) => r.slug !== rubro.slug)
+  const mockup = MOCKUP_POR_RUBRO[rubro.slug]
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -31,100 +37,59 @@ export function PaginaRubro({ rubro }: { rubro: Rubro }) {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col relative" style={{ ...TEMA_OSCURO_FORZADO, background: "#030b1f", overflow: "hidden" }}>
+    <div className="min-h-dvh flex flex-col relative overflow-x-clip" style={{ ...TEMA_OSCURO_FORZADO, background: "#070B14" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <FondoAnimado />
 
-      <main className="relative flex-1 flex flex-col items-center px-5 pb-6" style={{ zIndex: 1 }}>
+      <main className="relative flex-1 flex flex-col items-center" style={{ zIndex: 1 }}>
         <NavLanding />
 
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-12 items-center mt-8 lg:mt-12">
-          <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold text-white max-w-md">{rubro.h1}</h1>
-            <p className="text-sm sm:text-base mt-3 max-w-sm" style={{ color: "#94A3B8" }}>{rubro.subcopy}</p>
+        <div className="w-full max-w-7xl px-4 sm:px-6 pt-28 pb-20 lg:pt-36 lg:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5">
+            <span className={`inline-flex items-center gap-2 text-[11px] font-semibold tracking-wider px-4 py-1.5 rounded-full ${a.badge}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${a.dot}`} /> {rubro.badge}
+            </span>
+            <h1 className="font-heading text-4xl sm:text-5xl font-bold text-white tracking-tight leading-[1.1] mt-4">
+              {rubro.h1} <span className={a.tituloDestacado}>{rubro.h1Destacado}</span>
+            </h1>
+            <p className="text-slate-400 text-base sm:text-lg mt-5 leading-relaxed">{rubro.subcopy}</p>
 
-            <div className="flex flex-col sm:flex-row gap-3 mt-8 w-full max-w-md">
+            <div className="flex flex-wrap items-center gap-3.5 mt-8">
               <a
                 href={linkWhatsApp()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="cta-glow-verde flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-                style={{ background: "#25D366" }}
+                className="bg-emerald-500 hover:bg-emerald-400 text-white font-semibold px-6 py-3.5 rounded-xl inline-flex items-center gap-2.5 transition-colors"
               >
-                💬 Hablar por WhatsApp
+                <IconoWhatsApp className="w-5 h-5" color="#fff" /> Hablar por WhatsApp
               </a>
               <Link
                 href="/presentacion/demo"
-                className="cta-glow-celeste flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center border transition-transform active:scale-[0.98]"
-                style={{ borderColor: "rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)" }}
+                className="bg-white/5 hover:bg-white/10 border border-white/15 text-white font-medium px-6 py-3.5 rounded-xl inline-flex items-center gap-2.5 transition-colors"
               >
-                ▶ Ver cómo funciona
+                <Play className="w-4 h-4" /> Ver cómo funciona
               </Link>
             </div>
 
             <BotonCompartir
               url={url}
               texto={textoCompartir}
-              className="mt-3 text-xs font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+              className="mt-5 inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white transition-colors"
             >
-              <span style={{ color: "#94A3B8" }}>¿No eres el dueño del local? Compártele este link ↗</span>
+              <Share2 className="w-3.5 h-3.5" /> ¿No eres el dueño? Compártele este link al dueño
             </BotonCompartir>
           </div>
 
-          <div className="w-full animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
-            <VistaPreviaResumen minimal />
+          <div className="lg:col-span-7 animate-fade-up" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
+            <VentanaApp acento={rubro.acento} url={mockup.url}>
+              <mockup.Contenido />
+            </VentanaApp>
           </div>
         </div>
 
-        <div className="w-full max-w-2xl mt-16">
-          <h2 className="font-heading text-lg sm:text-xl font-bold text-white text-center">
-            Hecho para tu {rubro.nombreSingular}
-          </h2>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {rubro.bullets.map((b) => (
-              <div
-                key={b}
-                className="rounded-2xl p-4 border flex items-start gap-3"
-                style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.1)" }}
-              >
-                <span style={{ color: "#38bdf8" }}>✓</span>
-                <p className="text-sm" style={{ color: "#CBD5E1" }}>{b}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        <SeccionBeneficiosRubro rubro={rubro} />
 
-        {/* Nelyx no es exclusivo de este rubro — este enlace cruzado deja
-            explícito que sirve para cualquier pyme, además de ayudar al
-            rastreo entre las 3 páginas. */}
-        <p className="mt-10 text-xs text-center" style={{ color: "#64748B" }}>
-          Nelyx también lo usan otros rubros, como{" "}
-          {otrosRubros.map((r, i) => (
-            <span key={r.slug}>
-              <Link href={`/presentacion/para/${r.slug}`} className="underline underline-offset-2 hover:opacity-80">
-                {r.nombreSingular}
-              </Link>
-              {i < otrosRubros.length - 1 ? " y " : ""}
-            </span>
-          ))}
-          .
-        </p>
-
-        <div className="w-full max-w-md mt-12 text-center">
-          <h2 className="font-heading text-lg sm:text-xl font-bold text-white">¿Listo para empezar?</h2>
-          <a
-            href={linkWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="cta-glow-verde mt-4 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-            style={{ background: "#25D366" }}
-          >
-            💬 Hablar por WhatsApp
-          </a>
-          <div className="mt-5">
-            <FormularioDemo />
-          </div>
-        </div>
+        <CierreContacto titulo={rubro.cierreTitulo} />
       </main>
 
       <FooterLanding />

@@ -7,7 +7,7 @@ import { FormularioDemo } from "./formulario-demo"
 // grilla sutil que "Por qué Nelyx" (ver por-que-nelyx.tsx) para que la
 // franja oscura final de la página (este bloque + el footer) se sienta
 // continua, sin quiebre de color entre ambos.
-export function CierreContacto() {
+export function CierreContacto({ titulo = "¿Listo para empezar?" }: { titulo?: string }) {
   return (
     <section
       className="w-full pt-20 md:pt-28 pb-16 px-4 sm:px-6 relative overflow-x-clip"
@@ -33,7 +33,7 @@ export function CierreContacto() {
         <div className="bg-white/[0.03] backdrop-blur-sm border border-white/10 rounded-3xl p-6 sm:p-8 md:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-5">
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-white tracking-tight">¿Listo para empezar?</h2>
+              <h2 className="font-heading text-3xl md:text-4xl font-bold text-white tracking-tight">{titulo}</h2>
               <p className="text-slate-400 mt-3 leading-relaxed font-sans">
                 Activa tu primer mes gratis o conversa con nuestro equipo para agendar una demo.
               </p>
