@@ -84,7 +84,11 @@ export function NavLanding() {
           marginInline: "calc(50% - 50vw)",
           background: "#0A1530",
           borderBottom: "1px solid rgba(255,255,255,0.1)",
-          zIndex: 10,
+          // Por encima del overlay que cierra los menús desplegables (z-40,
+          // ver más abajo) — si no, ese overlay queda arriba de todo el nav
+          // (incluido el dropdown abierto) y los clicks en Funciones/Rubros
+          // lo cierran en vez de navegar al link de abajo.
+          zIndex: 45,
         }}
       >
       <nav className="relative w-full max-w-7xl mx-auto flex items-center justify-between py-3" style={{ zIndex: 50 }}>
