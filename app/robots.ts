@@ -4,7 +4,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/presentacion", "/legal/"],
+      allow: ["/", "/presentacion", "/legal/", "/blog"],
       // Todo lo que requiere sesión no aporta nada indexado (y es contenido
       // privado de cada cuenta) — se lo excluye explícitamente en vez de
       // confiar en que el rastreador respete el redirect a /auth/login.
