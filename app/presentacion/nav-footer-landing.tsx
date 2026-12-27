@@ -1,8 +1,16 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { linkWhatsApp, GOOGLE_REVIEW_URL } from "./constantes"
 import { FUNCIONES } from "./vista-funciones"
+import { RUBROS } from "./para/datos-rubros"
+import { ACENTOS } from "./para/acentos-rubros"
+
+// Acento de color por slug de rubro — solo para el puntito del dropdown
+// "Rubros" del nav (ver acentos-rubros.ts), no se repite la lista completa
+// de datos-rubros.ts acá.
+const ACENTO_POR_SLUG = Object.fromEntries(RUBROS.map((r) => [r.slug, r.acento])) as Record<string, keyof typeof ACENTOS>
 
 // Login siempre en app.nelyx.cl, nunca en el dominio de marketing: la sesión
 // se guarda como cookie del host exacto que la crea, así que iniciar sesión
@@ -15,9 +23,9 @@ const URL_APP = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
 // sitemap, y para que quien llega a una página le quede fácil ver que Nelyx
 // sirve a los otros rubros también.
 const RUBROS_FOOTER = [
-  { href: "/presentacion/para/almacenes", label: "Para almacenes" },
-  { href: "/presentacion/para/botillerias", label: "Para botillerías" },
-  { href: "/presentacion/para/ferreterias", label: "Para ferreterías" },
+  { slug: "almacenes", href: "/presentacion/para/almacenes", label: "Para almacenes" },
+  { slug: "botillerias", href: "/presentacion/para/botillerias", label: "Para botillerías" },
+  { slug: "ferreterias", href: "/presentacion/para/ferreterias", label: "Para ferreterías" },
 ]
 
 // Links simples (sin submenú) del nav principal. "Inicio" y "Beneficios" ya
@@ -35,6 +43,8 @@ const NAV_LINKS = [
 export function NavLanding() {
   const [abierto, setAbierto] = useState<"funciones" | "rubros" | null>(null)
   const [menuCelular, setMenuCelular] = useState(false)
+  const pathname = usePathname()
+  const enPaginaRubro = pathname?.startsWith("/presentacion/para/") ?? false
 
   // Bloquea el scroll de la página mientras el menú de celular está abierto
   // — ahora que es un overlay a pantalla completa (pedido explícito, ver
@@ -78,12 +88,10 @@ export function NavLanding() {
           de "Cómo funciona"/FAQ) y con su propio padding horizontal porque,
           al salir del <main>, pierde el px-5 que tenía éste. */}
       <div
-        className="relative w-full px-5"
+        className="relative w-full px-5 bg-[#070B14]/80 backdrop-blur-md border-b border-white/10"
         style={{
           width: "100vw",
           marginInline: "calc(50% - 50vw)",
-          background: "#0A1530",
-          borderBottom: "1px solid rgba(255,255,255,0.1)",
           // Por encima del overlay que cierra los menús desplegables (z-40,
           // ver más abajo) — si no, ese overlay queda arriba de todo el nav
           // (incluido el dropdown abierto) y los clicks en Funciones/Rubros
@@ -127,19 +135,24 @@ export function NavLanding() {
             <MenuDesplegable
               label="Rubros"
               abierto={abierto === "rubros"}
+              activo={enPaginaRubro}
               onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
             >
-              {RUBROS_FOOTER.map((r) => (
-                <Link
-                  key={r.href}
-                  href={r.href}
-                  onClick={() => setAbierto(null)}
-                  className="block px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
-                  style={{ color: "#CBD5E1" }}
-                >
-                  {r.label}
-                </Link>
-              ))}
+              {RUBROS_FOOTER.map((r) => {
+                const activoItem = pathname === r.href
+                return (
+                  <Link
+                    key={r.href}
+                    href={r.href}
+                    onClick={() => setAbierto(null)}
+                    className="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5"
+                    style={{ color: activoItem ? "#fff" : "#CBD5E1" }}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-opacity ${ACENTOS[ACENTO_POR_SLUG[r.slug]].dot} ${activoItem ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
+                    {r.label}
+                  </Link>
+                )
+              })}
             </MenuDesplegable>
 
             <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
@@ -151,8 +164,7 @@ export function NavLanding() {
 
           <a
             href={`${URL_APP}/auth/login`}
-            className="text-sm font-medium hidden sm:inline transition-opacity hover:opacity-80"
-            style={{ color: "#CBD5E1" }}
+            className="hidden sm:inline-flex items-center text-sm font-medium border border-white/15 bg-white/5 hover:bg-white/10 text-white rounded-lg px-4 py-2 transition-colors"
           >
             Iniciar sesión
           </a>
@@ -250,7 +262,8 @@ export function NavLanding() {
               onToggle={() => setAbierto(abierto === "rubros" ? null : "rubros")}
             >
               {RUBROS_FOOTER.map((r) => (
-                <Link key={r.href} href={r.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm" style={{ color: "#94A3B8" }}>
+                <Link key={r.href} href={r.href} onClick={() => setMenuCelular(false)} className="py-1.5 text-sm flex items-center gap-2" style={{ color: pathname === r.href ? "#fff" : "#94A3B8" }}>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ACENTOS[ACENTO_POR_SLUG[r.slug]].dot}`} />
                   {r.label}
                 </Link>
               ))}
@@ -308,11 +321,13 @@ function AcordeonMovil({
 function MenuDesplegable({
   label,
   abierto,
+  activo = false,
   onToggle,
   children,
 }: {
   label: string
   abierto: boolean
+  activo?: boolean
   onToggle: () => void
   children: React.ReactNode
 }) {
@@ -322,15 +337,15 @@ function MenuDesplegable({
         type="button"
         onClick={onToggle}
         aria-expanded={abierto}
-        className="flex items-center gap-1 px-3 py-2 rounded-lg transition-colors hover:text-white"
+        className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors hover:text-white ${activo ? "bg-white/10 text-white" : ""}`}
       >
         {label}
         <span className="text-[10px] transition-transform" style={{ transform: abierto ? "rotate(180deg)" : undefined }}>▾</span>
       </button>
       {abierto && (
         <div
-          className="absolute top-full left-0 mt-1 min-w-[12rem] rounded-xl border p-2 shadow-xl"
-          style={{ background: "#0A1530", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}
+          className="absolute top-full left-0 mt-1 min-w-[12rem] rounded-xl border p-2 shadow-2xl"
+          style={{ background: "#0B1120", borderColor: "rgba(255,255,255,0.1)", zIndex: 50 }}
         >
           {children}
         </div>
