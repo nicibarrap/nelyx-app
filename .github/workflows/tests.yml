@@ -30,7 +30,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # isomorphic-dompurify (sanitización del blog) trae jsdom 31, que
+          # requiere Node >=22.22 — con Node 20 el build rompe en "Collecting
+          # page data" con un error críptico ("Cannot read properties of
+          # undefined (reading 'bind')").
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias
@@ -38,6 +42,14 @@ jobs:
 
       - name: Generar el cliente de Prisma
         run: npx prisma generate
+
+      # Tiene que correr ANTES del build: /sitemap.xml se pre-renderiza
+      # estático en build time y consulta la DB (posts publicados del
+      # blog) — sin el schema aplicado todavía, next build rompe con
+      # "The table public.PostBlog does not exist" contra el Postgres
+      # efímero de este job.
+      - name: Aplicar el schema a la base de datos de pruebas
+        run: npx prisma db push --skip-generate
 
       - name: Verificar tipos (TypeScript)
         run: npx tsc --noEmit -p .
@@ -72,9 +84,6 @@ jobs:
         run: |
           pip install semgrep
           semgrep scan --config=p/javascript --config=p/typescript --config=p/secrets --severity=ERROR --error app lib components middleware.ts
-
-      - name: Aplicar el schema a la base de datos de pruebas
-        run: npx prisma db push --skip-generate
 
       - name: Correr tests
         run: npx vitest run
@@ -116,7 +125,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias

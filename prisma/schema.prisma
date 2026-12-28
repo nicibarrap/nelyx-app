@@ -1109,3 +1109,26 @@ model CobroSumup {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
+
+// ── Blog de Nelyx (nelyx.cl/blog) ───────────────────────────────────────
+// Contenido editorial del propio Nelyx (no de una cuenta/negocio) — lo
+// escribe y publica el equipo de Nelyx desde /admin/blog, sin relación con
+// el modelo de tenancy de User. `contenido` llega sanitizado desde el
+// editor antes de guardarse (ver sanitizarHtmlBlog en lib/blog.ts) y se
+// vuelve a sanitizar al renderizar, en defensa en profundidad.
+model PostBlog {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  titulo           String
+  resumen          String    @db.Text
+  contenido        String    @db.Text
+  imagenPortada    String?
+  metaDescripcion  String?
+  autorNombre      String?
+  publicado        Boolean   @default(false)
+  fechaPublicacion DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([publicado, fechaPublicacion])
+}

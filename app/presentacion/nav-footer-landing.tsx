@@ -33,6 +33,7 @@ const RUBROS_FOOTER = [
 // sección de beneficios no necesita su propio enlace de nav.
 const NAV_LINKS = [
   { href: "/presentacion/precios", label: "Precios" },
+  { href: "/blog", label: "Blog" },
 ]
 
 // Nav y footer compartidos entre la landing principal (app/presentacion/page.tsx)
@@ -156,6 +157,7 @@ export function NavLanding() {
             </MenuDesplegable>
 
             <Link href="/presentacion/precios" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Precios</Link>
+            <Link href="/blog" className="px-3 py-2 rounded-lg transition-colors hover:text-white">Blog</Link>
           </div>
 
           {/* Línea divisoria entre la navegación y las acciones — solo
@@ -381,6 +383,7 @@ export function FooterLanding() {
             <ul className="space-y-2 text-sm font-sans" style={{ color: "#94A3B8" }}>
               <li><Link href="/presentacion/demo" className="hover:text-white transition-colors">Ver cómo funciona</Link></li>
               <li><Link href="/presentacion/precios" className="hover:text-white transition-colors">Precios</Link></li>
+              <li><Link href="/blog" className="hover:text-white transition-colors">Blog</Link></li>
               <li><a href={`${URL_APP}/auth/login`} className="hover:text-white transition-colors">Iniciar sesión</a></li>
               {/* Oculto solo mientras GOOGLE_REVIEW_URL esté vacío (ver constantes.ts) */}
               {GOOGLE_REVIEW_URL && (

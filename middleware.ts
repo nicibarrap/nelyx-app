@@ -56,7 +56,12 @@ export default async function middleware(req: NextRequest) {
   // La demo NUNCA llama a una Server Action real ni toca la DB (ver
   // app/presentacion/demo/datos-demo.ts): es solo UI con datos fijos, así
   // que no hay ningún permiso real que verificar acá.
-  if (pathname === "/auth/login" || pathname === "/auth/forzar-salida" || pathname === "/auth/recuperar" || pathname === "/auth/restablecer" || pathname.startsWith("/legal/") || pathname.startsWith("/presentacion")) {
+  //
+  // /blog es el blog público (nelyx.cl/blog) — mismo criterio: cualquiera
+  // sin cuenta tiene que poder leerlo. /admin/blog (donde se escribe) no
+  // entra en esta rama — sigue el camino normal de abajo, que exige sesión
+  // y después valida el rol ADMIN.
+  if (pathname === "/auth/login" || pathname === "/auth/forzar-salida" || pathname === "/auth/recuperar" || pathname === "/auth/restablecer" || pathname.startsWith("/legal/") || pathname.startsWith("/presentacion") || pathname.startsWith("/blog")) {
     // Una Server Action invocada DESDE /auth/login (p. ej. obtenerEmpleadosDeMiCuenta,
     // que se llama justo después de iniciar sesión, antes de salir de esta pantalla)
     // también le llega al middleware como POST a esta misma ruta. Si se redirige
