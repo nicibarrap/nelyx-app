@@ -3,6 +3,14 @@ const { withSentryConfig } = require("@sentry/nextjs/config")
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: true },
+  // isomorphic-dompurify (sanitización del blog, lib/blog.ts) usa jsdom por
+  // debajo, que a su vez depende de html-encoding-sniffer → @exodus/bytes
+  // (un paquete ESM-only). Si Next intenta empaquetar/tracear eso, termina
+  // haciendo require() sobre un módulo ESM y rompe en runtime (serverless,
+  // en Vercel) con "ERR_REQUIRE_ESM" — no pasaba localmente ("next dev") ni
+  // en el build, solo al correr la función real. Dejarlo afuera del bundle
+  // (resuelto con require() normal de Node en vez de empaquetado) lo evita.
+  serverExternalPackages: ["isomorphic-dompurify", "jsdom"],
   // Identificador de este build — Vercel expone VERCEL_GIT_COMMIT_SHA al
   // proceso de build (no solo al runtime), así que cada deploy nuevo lo
   // reemplaza en el bundle del cliente Y en las funciones serverless (la
