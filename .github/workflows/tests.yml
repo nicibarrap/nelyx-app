@@ -43,6 +43,14 @@ jobs:
       - name: Generar el cliente de Prisma
         run: npx prisma generate
 
+      # Tiene que correr ANTES del build: /sitemap.xml se pre-renderiza
+      # estático en build time y consulta la DB (posts publicados del
+      # blog) — sin el schema aplicado todavía, next build rompe con
+      # "The table public.PostBlog does not exist" contra el Postgres
+      # efímero de este job.
+      - name: Aplicar el schema a la base de datos de pruebas
+        run: npx prisma db push --skip-generate
+
       - name: Verificar tipos (TypeScript)
         run: npx tsc --noEmit -p .
 
@@ -76,9 +84,6 @@ jobs:
         run: |
           pip install semgrep
           semgrep scan --config=p/javascript --config=p/typescript --config=p/secrets --severity=ERROR --error app lib components middleware.ts
-
-      - name: Aplicar el schema a la base de datos de pruebas
-        run: npx prisma db push --skip-generate
 
       - name: Correr tests
         run: npx vitest run
