@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify"
+import sanitizeHtml from "sanitize-html"
 
 // Único punto de sanitización del HTML que produce el editor del blog
 // (Tiptap) — se usa tanto al guardar (app/actions/blog-acciones.ts) como al
@@ -15,9 +15,9 @@ const TAGS_PERMITIDOS = [
 const ATRIBUTOS_PERMITIDOS = ["href", "src", "alt", "title", "target", "rel"]
 
 export function sanitizarHtmlBlog(html: string): string {
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: TAGS_PERMITIDOS,
-    ALLOWED_ATTR: ATRIBUTOS_PERMITIDOS,
+  return sanitizeHtml(html, {
+    allowedTags: TAGS_PERMITIDOS,
+    allowedAttributes: { "*": ATRIBUTOS_PERMITIDOS },
   })
 }
 
