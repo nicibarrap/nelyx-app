@@ -30,7 +30,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # isomorphic-dompurify (sanitización del blog) trae jsdom 31, que
+          # requiere Node >=22.22 — con Node 20 el build rompe en "Collecting
+          # page data" con un error críptico ("Cannot read properties of
+          # undefined (reading 'bind')").
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias
@@ -116,7 +120,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Instalar dependencias
