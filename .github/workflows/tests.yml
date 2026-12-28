@@ -30,10 +30,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # isomorphic-dompurify (sanitización del blog) trae jsdom 31, que
-          # requiere Node >=22.22 — con Node 20 el build rompe en "Collecting
-          # page data" con un error críptico ("Cannot read properties of
-          # undefined (reading 'bind')").
+          # vitest usa jsdom 31 como entorno de test, que requiere Node
+          # >=22.22 — con Node 20 el build rompe en "Collecting page data"
+          # con un error críptico ("Cannot read properties of undefined
+          # (reading 'bind')").
           node-version: 22
           cache: npm
 
