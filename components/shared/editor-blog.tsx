@@ -53,11 +53,11 @@ export function EditorBlog({ contenidoInicial, onChange }: { contenidoInicial: s
 
   if (!editor) return null
 
-  async function agregarImagen(file: File) {
+  async function agregarImagen(file: File, alt: string) {
     setSubiendoImagen(true)
     try {
       const url = await subirImagenBlog(file)
-      editor!.chain().focus().setImage({ src: url }).run()
+      editor!.chain().focus().setImage({ src: url, alt }).run()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo subir la imagen")
     } finally {
@@ -93,7 +93,10 @@ export function EditorBlog({ contenidoInicial, onChange }: { contenidoInicial: s
           className="hidden"
           onChange={e => {
             const file = e.target.files?.[0]
-            if (file) agregarImagen(file)
+            if (file) {
+              const alt = window.prompt("Descripción breve de la imagen (alt, para SEO y accesibilidad):")
+              if (alt !== null) agregarImagen(file, alt)
+            }
             e.target.value = ""
           }}
         />
