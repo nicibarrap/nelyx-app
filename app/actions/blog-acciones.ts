@@ -15,6 +15,9 @@ async function getAdminSession() {
 function revalidarBlog(slugAnterior?: string | null) {
   revalidatePath("/admin/blog")
   revalidatePath("/blog")
+  // sitemap.ts no tiene revalidate propio — sin esto, Google no se entera de
+  // un post nuevo hasta el próximo deploy en vez de al publicarlo.
+  revalidatePath("/sitemap.xml")
   if (slugAnterior) revalidatePath(`/blog/${slugAnterior}`)
 }
 
