@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { db } from "@/lib/db"
 import { NavLanding, FooterLanding } from "@/app/presentacion/nav-footer-landing"
@@ -48,10 +49,15 @@ export default async function BlogPage() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
               {posts.map(post => (
                 <Link key={post.slug} href={`/blog/${post.slug}`} className="group flex flex-col rounded-2xl border border-slate-200 overflow-hidden hover:border-emerald-300 hover:shadow-lg transition-all">
-                  <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
                     {post.imagenPortada ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={post.imagenPortada} alt={post.titulo} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <Image
+                        src={post.imagenPortada}
+                        alt={post.titulo}
+                        fill
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl">📝</div>
                     )}
