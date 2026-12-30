@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { Inter, Plus_Jakarta_Sans } from "next/font/google"
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "sonner"
@@ -50,6 +50,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // la persona hubiera elegido claro.
   const cookieStore = await cookies()
   const esClaro = cookieStore.get("nelyx-theme")?.value === "light"
+  // El middleware genera un nonce por request y lo manda en este header
+  // (ver middleware.ts) — hace falta pasarlo a mano a cada <script> inline
+  // de acá abajo para que la CSP (lib/csp.ts) los deje ejecutar.
+  const nonce = (await headers()).get("x-nonce") ?? undefined
 
   return (
     <html lang="es" className={`${inter.variable} ${plusJakarta.variable} ${esClaro ? "light" : ""}`} suppressHydrationWarning>
@@ -57,7 +61,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Migración de la preferencia vieja (solo localStorage) a la
             cookie, para quienes ya habían elegido modo claro antes de
             este cambio — una sola vez, después el servidor manda. */}
-        <script dangerouslySetInnerHTML={{ __html: `
+        {/* suppressHydrationWarning: React borra el valor de nonce del DOM
+            después de hidratar (para que no quede legible leyendo el HTML ya
+            cargado) — eso hace que el nonce real del server y el "" del
+            cliente no calcen, aunque no sea un bug real. Mismo criterio que
+            usan los propios ejemplos de Next.js para CSP con nonce. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `
           try {
             if (!document.documentElement.classList.contains('light') && localStorage.getItem('nelyx-theme') === 'light') {
               document.documentElement.classList.add('light')
@@ -85,7 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             nadie tiene un formulario largo a medio llenar que perder, así
             que no tiene sentido mostrarle ese aviso ahí a alguien que
             todavía ni inició sesión. */}
-        <script dangerouslySetInnerHTML={{ __html: `
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `
           (function(){
             try {
               function esErrorDeClienteDesactualizado(msg) {
@@ -117,7 +126,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <EmojiConsistente />
           <Toaster richColors position="top-right" />
           {/* Register service worker */}
-          <script dangerouslySetInnerHTML={{ __html: `
+          <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `
             if('serviceWorker' in navigator){
               window.addEventListener('load',function(){
                 navigator.serviceWorker.register('/sw.js').catch(function(){});

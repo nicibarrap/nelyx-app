@@ -2,6 +2,28 @@ import { getToken } from "next-auth/jwt"
 import { NextResponse, type NextRequest } from "next/server"
 import { tieneAcceso, rutaDeInicio } from "@/lib/permisos"
 import { db } from "@/lib/db"
+import { construirCSP } from "@/lib/csp"
+
+// Nonce + CSP solo tienen sentido en una respuesta que de verdad renderiza
+// HTML (NextResponse.next()/rewrite()) — en un redirect() el navegador nunca
+// llega a ejecutar nada de esa respuesta, así que no hace falta tocarla, y
+// esa request de todos modos dispara una navegación nueva que vuelve a pasar
+// por este middleware y genera su propio nonce fresco.
+function siguienteConNonce(req: NextRequest, nonce: string): NextResponse {
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set("x-nonce", nonce)
+  const res = NextResponse.next({ request: { headers: requestHeaders } })
+  res.headers.set("Content-Security-Policy-Report-Only", construirCSP(nonce))
+  return res
+}
+
+function rewriteConNonce(req: NextRequest, destino: URL, nonce: string): NextResponse {
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set("x-nonce", nonce)
+  const res = NextResponse.rewrite(destino, { request: { headers: requestHeaders } })
+  res.headers.set("Content-Security-Policy-Report-Only", construirCSP(nonce))
+  return res
+}
 
 // Antes esto se cacheaba por unos segundos en una cookie (nlx_sc) para no
 // pagar una consulta a la DB en cada clic — primero 20s, después bajado a
@@ -35,6 +57,7 @@ import { db } from "@/lib/db"
 // en paralelo sobre la misma request que pueda chocar.
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const token = await getToken({
     req,
     secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
@@ -74,7 +97,7 @@ export default async function middleware(req: NextRequest) {
     // quedar sujetas a esta redirección.
     const esServerAction = req.headers.get("next-action") !== null
     if (session && pathname === "/auth/login" && !esServerAction) return NextResponse.redirect(new URL("/dashboard/resumen", req.url))
-    return NextResponse.next()
+    return siguienteConNonce(req, nonce)
   }
 
   if (pathname === "/") {
@@ -90,7 +113,7 @@ export default async function middleware(req: NextRequest) {
         const baseApp = process.env.NEXT_PUBLIC_APP_URL || "https://app.nelyx.cl"
         return NextResponse.redirect(new URL("/dashboard/resumen", baseApp))
       }
-      return NextResponse.rewrite(new URL("/presentacion", req.url))
+      return rewriteConNonce(req, new URL("/presentacion", req.url), nonce)
     }
 
     // Antes mandaba a quien no tenía sesión directo a /auth/login: Google
@@ -195,7 +218,7 @@ export default async function middleware(req: NextRequest) {
   // Multi-usuario: si es un empleado con módulos restringidos (no el
   // dueño, que siempre tiene modulosPermitidos = null), bloquea el acceso
   // real a rutas fuera de lo permitido — no solo ocultarlas en el menú.
-  let respuesta = NextResponse.next()
+  let respuesta = siguienteConNonce(req, nonce)
   if (pathname.startsWith("/dashboard")) {
     if (modulosFrescos != null) {
       const match = pathname.match(/^\/dashboard\/([^\/]+)/)
