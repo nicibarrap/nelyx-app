@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { linkWhatsApp, GOOGLE_REVIEW_URL } from "./constantes"
@@ -105,7 +106,7 @@ export function NavLanding() {
           {/* Logo más chico que antes (h-12/h-16 quedaba enorme al lado de
               los links del nav) — referencia pedida: su alto debe rondar
               1.5-2x el alto de la línea de texto de los links, no 3x. */}
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
+          <Image src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" width={657} height={157} priority className="h-7 sm:h-8 w-auto object-contain" />
         </Link>
 
         {/* Todo lo demás agrupado a la derecha (pedido explícito): antes el
@@ -219,7 +220,7 @@ export function NavLanding() {
         <div className="overflow-hidden flex flex-col" style={{ background: "#0A1530" }}>
           <div className="flex items-center justify-between px-5 py-3 border-b shrink-0" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             <Link href="/presentacion" onClick={() => setMenuCelular(false)} className="shrink-0">
-              <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 sm:h-8 object-contain" />
+              <Image src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" width={657} height={157} className="h-7 sm:h-8 w-auto object-contain" />
             </Link>
             <button
               type="button"
@@ -374,7 +375,7 @@ export function FooterLanding() {
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8 border-t border-white/10 flex flex-col md:flex-row md:justify-between gap-10">
         <div className="shrink-0">
-          <img src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" className="h-7 object-contain" />
+          <Image src="/nelyx-logotipo-sinfondo.png" alt="Nelyx" width={657} height={157} className="h-7 w-auto object-contain" />
         </div>
 
         <div className="grid grid-cols-3 gap-4 sm:gap-12 md:gap-16">

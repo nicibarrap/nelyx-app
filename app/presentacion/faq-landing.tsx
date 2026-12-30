@@ -3,39 +3,7 @@ import { useState } from "react"
 import { Plus, Minus } from "lucide-react"
 import { linkWhatsApp } from "./constantes"
 import { IconoWhatsApp } from "./iconos"
-
-const PREGUNTAS = [
-  {
-    pregunta: "¿Cuánto cuesta usar Nelyx?",
-    respuesta:
-      "El primer mes es gratis, sin tarjeta. Después tiene un plan mensual simple, sin contrato de permanencia — escríbenos por WhatsApp y te contamos el valor exacto para tu negocio.",
-  },
-  {
-    pregunta: "¿Necesito instalar algo?",
-    respuesta:
-      "No. Nelyx funciona 100% en la nube desde el navegador de tu celular, tablet o computador — sin descargar nada ni requerir equipos especiales.",
-  },
-  {
-    pregunta: "¿Mis datos están seguros?",
-    respuesta:
-      "Sí. Cada negocio ve solo su propia información, separada de la de otros negocios. Tú decides qué puede ver y hacer cada empleado con su propio acceso.",
-  },
-  {
-    pregunta: "¿Puedo dar acceso a mis empleados?",
-    respuesta:
-      "Sí, con su propio PIN y permisos por módulo — por ejemplo, que puedan registrar ventas pero no ver los reportes.",
-  },
-  {
-    pregunta: "¿Qué pasa si no me convence?",
-    respuesta:
-      "No hay contrato de permanencia. El primer mes es gratis para probarlo tranquilo, y puedes dejar de usarlo cuando quieras.",
-  },
-  {
-    pregunta: "¿Funciona para mi tipo de negocio?",
-    respuesta:
-      "Sí — lo usan almacenes, botillerías, ferreterías y otros tipos de pyme y emprendimiento en Chile.",
-  },
-]
+import { PREGUNTAS } from "./faq-datos"
 
 function PreguntaItem({
   pregunta,

@@ -8,6 +8,7 @@ import { TEMA_OSCURO_FORZADO } from "./tema-oscuro-forzado"
 import { CierreContacto } from "./cierre-contacto"
 import { NavLanding, FooterLanding } from "./nav-footer-landing"
 import { FaqLanding } from "./faq-landing"
+import { PREGUNTAS } from "./faq-datos"
 import { DispositivosMockup } from "./device-mockup"
 import { IconoWhatsApp } from "./iconos"
 
@@ -63,6 +64,19 @@ const JSON_LD_SOFTWARE_APPLICATION = {
   areaServed: { "@type": "Country", name: "Chile" },
 }
 
+// Mismas preguntas/respuestas que se ven en la sección FAQ más abajo (ver
+// faq-landing.tsx) — nada de texto nuevo acá, solo el schema que le permite
+// a Google mostrarlas como "rich result" desplegable en los resultados.
+const JSON_LD_FAQ = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: PREGUNTAS.map((p) => ({
+    "@type": "Question",
+    name: p.pregunta,
+    acceptedAnswer: { "@type": "Answer", text: p.respuesta },
+  })),
+}
+
 // Mismo estilo de ícono (stroke, 24x24) que ya usa la franja de confianza
 // de app/auth/login/page.tsx — franja de confianza rápida, bajo el hero.
 const IconoNube = () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
@@ -84,6 +98,10 @@ export default function PresentacionPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_SOFTWARE_APPLICATION) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_FAQ) }}
       />
       <FondoAnimado />
 
