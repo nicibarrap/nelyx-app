@@ -11,11 +11,11 @@ const nextConfig = {
   // distinta a la que tiene cargada — ver ActualizacionDisponible.
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now()) },
   // Encabezados de seguridad del navegador — protecciones de bajo riesgo
-  // que Next.js no activa solo. No incluye Content-Security-Policy: una
-  // CSP mal armada rompería silenciosamente cosas reales de la app (el
-  // service worker, el scanner de código de barras por cámara, Sentry) y
-  // merece su propia revisión con pruebas en el navegador, no meterla acá
-  // sin poder probarla visualmente.
+  // que Next.js no activa solo. La Content-Security-Policy vive aparte, en
+  // middleware.ts + lib/csp.ts (necesita un nonce distinto por request,
+  // algo que este archivo — estático, sin acceso a cada request — no puede
+  // generar), y por ahora corre en modo Report-Only: solo reporta
+  // violaciones a la consola del navegador, todavía no bloquea nada.
   async headers() {
     return [
       {
