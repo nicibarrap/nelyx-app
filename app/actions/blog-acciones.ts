@@ -38,6 +38,8 @@ export async function crearPostBlog(datos: {
   resumen: string
   contenido: string
   imagenPortada: string | null
+  imagenPortadaAncho: number | null
+  imagenPortadaAlto: number | null
   metaDescripcion: string | null
   autorNombre: string | null
 }) {
@@ -65,6 +67,8 @@ export async function crearPostBlog(datos: {
       resumen: datos.resumen.trim(),
       contenido: sanitizarHtmlBlog(datos.contenido),
       imagenPortada: datos.imagenPortada,
+      imagenPortadaAncho: datos.imagenPortadaAncho,
+      imagenPortadaAlto: datos.imagenPortadaAlto,
       metaDescripcion: datos.metaDescripcion?.trim() || null,
       autorNombre: datos.autorNombre?.trim() || session.user.name || null,
     },
@@ -80,6 +84,8 @@ export async function actualizarPostBlog(
     resumen: string
     contenido: string
     imagenPortada: string | null
+    imagenPortadaAncho: number | null
+    imagenPortadaAlto: number | null
     metaDescripcion: string | null
     autorNombre: string | null
   }
@@ -99,6 +105,8 @@ export async function actualizarPostBlog(
       resumen: datos.resumen.trim(),
       contenido: sanitizarHtmlBlog(datos.contenido),
       imagenPortada: datos.imagenPortada,
+      imagenPortadaAncho: datos.imagenPortadaAncho,
+      imagenPortadaAlto: datos.imagenPortadaAlto,
       metaDescripcion: datos.metaDescripcion?.trim() || null,
       autorNombre: datos.autorNombre?.trim() || null,
     },
