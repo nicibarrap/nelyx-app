@@ -1117,18 +1117,20 @@ model CobroSumup {
 // editor antes de guardarse (ver sanitizarHtmlBlog en lib/blog.ts) y se
 // vuelve a sanitizar al renderizar, en defensa en profundidad.
 model PostBlog {
-  id               String    @id @default(cuid())
-  slug             String    @unique
-  titulo           String
-  resumen          String    @db.Text
-  contenido        String    @db.Text
-  imagenPortada    String?
-  metaDescripcion  String?
-  autorNombre      String?
-  publicado        Boolean   @default(false)
-  fechaPublicacion DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  slug               String    @unique
+  titulo             String
+  resumen            String    @db.Text
+  contenido          String    @db.Text
+  imagenPortada      String?
+  imagenPortadaAncho Int?
+  imagenPortadaAlto  Int?
+  metaDescripcion    String?
+  autorNombre        String?
+  publicado          Boolean   @default(false)
+  fechaPublicacion   DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   @@index([publicado, fechaPublicacion])
 }

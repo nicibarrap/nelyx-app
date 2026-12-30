@@ -56,7 +56,7 @@ export function EditorBlog({ contenidoInicial, onChange }: { contenidoInicial: s
   async function agregarImagen(file: File, alt: string) {
     setSubiendoImagen(true)
     try {
-      const url = await subirImagenBlog(file)
+      const { url } = await subirImagenBlog(file)
       editor!.chain().focus().setImage({ src: url, alt }).run()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo subir la imagen")

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { db } from "@/lib/db"
@@ -73,10 +74,23 @@ export default async function PostBlogPage({ params }: { params: Promise<{ slug:
             {post.fechaPublicacion && formatFecha(post.fechaPublicacion)}
           </p>
 
-          {post.imagenPortada && (
+          {post.imagenPortada && post.imagenPortadaAncho && post.imagenPortadaAlto ? (
+            <Image
+              src={post.imagenPortada}
+              alt={post.titulo}
+              width={post.imagenPortadaAncho}
+              height={post.imagenPortadaAlto}
+              sizes="(min-width: 672px) 672px, 100vw"
+              className="w-full h-auto rounded-2xl mt-6 object-cover"
+              priority
+            />
+          ) : post.imagenPortada ? (
+            // Posts de antes de este cambio, sin ancho/alto guardado todavía
+            // (next/image los necesita para reservar el espacio) — se suben
+            // de nuevo la próxima vez que se edite el post.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={post.imagenPortada} alt={post.titulo} className="w-full rounded-2xl mt-6 object-cover" />
-          )}
+          ) : null}
 
           <div
             className={`mt-8 ${CLASES_CONTENIDO_BLOG}`}

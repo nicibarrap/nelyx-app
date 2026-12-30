@@ -12,6 +12,8 @@ type PostExistente = {
   resumen: string
   contenido: string
   imagenPortada: string | null
+  imagenPortadaAncho: number | null
+  imagenPortadaAlto: number | null
   metaDescripcion: string | null
   autorNombre: string | null
   publicado: boolean
@@ -24,6 +26,8 @@ export function BlogFormClient({ postExistente }: { postExistente?: PostExistent
   const [resumen, setResumen] = useState(postExistente?.resumen ?? "")
   const [contenido, setContenido] = useState(postExistente?.contenido ?? "")
   const [imagenPortada, setImagenPortada] = useState<string | null>(postExistente?.imagenPortada ?? null)
+  const [imagenPortadaAncho, setImagenPortadaAncho] = useState<number | null>(postExistente?.imagenPortadaAncho ?? null)
+  const [imagenPortadaAlto, setImagenPortadaAlto] = useState<number | null>(postExistente?.imagenPortadaAlto ?? null)
   const [metaDescripcion, setMetaDescripcion] = useState(postExistente?.metaDescripcion ?? "")
   const [autorNombre, setAutorNombre] = useState(postExistente?.autorNombre ?? "")
   const [subiendoPortada, setSubiendoPortada] = useState(false)
@@ -34,8 +38,10 @@ export function BlogFormClient({ postExistente }: { postExistente?: PostExistent
     if (error) { toast.error(error); return }
     setSubiendoPortada(true)
     try {
-      const url = await subirImagenBlog(file)
+      const { url, ancho, alto } = await subirImagenBlog(file)
       setImagenPortada(url)
+      setImagenPortadaAncho(ancho)
+      setImagenPortadaAlto(alto)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo subir la imagen")
     } finally {
@@ -49,7 +55,16 @@ export function BlogFormClient({ postExistente }: { postExistente?: PostExistent
 
     start(async () => {
       try {
-        const datos = { titulo, resumen, contenido, imagenPortada, metaDescripcion: metaDescripcion || null, autorNombre: autorNombre || null }
+        const datos = {
+          titulo,
+          resumen,
+          contenido,
+          imagenPortada,
+          imagenPortadaAncho,
+          imagenPortadaAlto,
+          metaDescripcion: metaDescripcion || null,
+          autorNombre: autorNombre || null,
+        }
         const post = postExistente
           ? await actualizarPostBlog(postExistente.id, datos)
           : await crearPostBlog(datos)
