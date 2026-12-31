@@ -157,7 +157,7 @@ export default function PresentacionPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="cta-glow-verde flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-white text-center whitespace-nowrap transition-transform active:scale-[0.98] mt-8"
-                  style={{ background: "#25D366" }}
+                  style={{ background: "#167F3D" }}
                 >
                   <IconoWhatsApp color="#fff" /> Hablar por WhatsApp
                 </a>
@@ -217,7 +217,7 @@ export default function PresentacionPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-white">{c.titulo}</p>
-                    <p className="text-xs" style={{ color: "#64748B" }}>{c.texto}</p>
+                    <p className="text-xs" style={{ color: "#829AB1" }}>{c.texto}</p>
                   </div>
                 </div>
               ))}

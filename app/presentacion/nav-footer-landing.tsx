@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -47,6 +47,7 @@ export function NavLanding() {
   const [menuCelular, setMenuCelular] = useState(false)
   const pathname = usePathname()
   const enPaginaRubro = pathname?.startsWith("/presentacion/para/") ?? false
+  const overlayMenuRef = useRef<HTMLDivElement>(null)
 
   // Bloquea el scroll de la página mientras el menú de celular está abierto
   // — ahora que es un overlay a pantalla completa (pedido explícito, ver
@@ -57,6 +58,19 @@ export function NavLanding() {
     const original = document.body.style.overflow
     document.body.style.overflow = "hidden"
     return () => { document.body.style.overflow = original }
+  }, [menuCelular])
+
+  // El overlay queda siempre montado (para animar su alto, ver comentario
+  // más abajo) y cuando está "cerrado" solo se encoge con grid-template-rows
+  // — aria-hidden por sí solo no saca del tabulado a los links/botones de
+  // adentro (Lighthouse lo marca: "aria-hidden contiene descendientes
+  // seleccionables"). `inert` sí lo hace — bloquea foco e interacción de
+  // todo el subárbol — pero @types/react no lo tipa como boolean en esta
+  // versión y React 18 no lo trata como atributo booleano nativo (si se le
+  // pasa `true` lo descarta con un warning), así que se setea a mano sobre
+  // el DOM en vez de como prop JSX.
+  useEffect(() => {
+    if (overlayMenuRef.current) overlayMenuRef.current.inert = !menuCelular
   }, [menuCelular])
 
   return (
@@ -213,6 +227,7 @@ export function NavLanding() {
           propio estado `abierto` — nunca `menuCelular` — así que
           expandirlos no cierra el panel. */}
       <div
+        ref={overlayMenuRef}
         className={`fixed inset-0 z-[60] lg:hidden grid transition-[grid-template-rows] duration-300 ease-out ${menuCelular ? "pointer-events-auto" : "pointer-events-none"}`}
         style={{ gridTemplateRows: menuCelular ? "1fr" : "0fr" }}
         aria-hidden={!menuCelular}

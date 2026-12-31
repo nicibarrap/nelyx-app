@@ -82,7 +82,7 @@ function Kpi({ label, valor, detalle, color }: { label: string; valor: string; d
     <div className="min-w-0">
       <p className="text-[10px] uppercase tracking-wide text-slate-500 font-sans truncate">{label}</p>
       <p className="text-base font-bold text-white tabular-nums mt-0.5 truncate">{valor}</p>
-      <p className="text-[10px] font-sans mt-0.5 truncate" style={{ color: color ?? "#64748B" }}>{detalle}</p>
+      <p className="text-[10px] font-sans mt-0.5 truncate" style={{ color: color ?? "#829AB1" }}>{detalle}</p>
     </div>
   )
 }
@@ -139,7 +139,7 @@ export function MockupCuentasPorCobrar() {
                     </span>
                   </td>
                   <td className="py-2 text-xs text-slate-400 font-sans hidden sm:table-cell tabular-nums">{f.venc}</td>
-                  <td className="py-2 text-xs font-semibold tabular-nums font-sans" style={{ color: f.saldo === "$0" ? "#64748B" : "#F87171" }}>{f.saldo}</td>
+                  <td className="py-2 text-xs font-semibold tabular-nums font-sans" style={{ color: f.saldo === "$0" ? "#829AB1" : "#F87171" }}>{f.saldo}</td>
                   <td className="py-2">
                     <Badge tono={f.estado === "Pagada" ? "verde" : f.estado === "Vencida" ? "rojo" : "ambar"}>{f.estado}</Badge>
                   </td>
@@ -171,7 +171,7 @@ export function MockupCuentasPorCobrar() {
           <div className="mt-4 pt-3 border-t border-white/10">
             <p className="text-[11px] font-semibold text-white font-sans">Centro de cobranza</p>
             <p className="text-[10px] text-slate-500 mt-1 font-sans leading-relaxed">Selecciona el nivel de mensaje y contacta a tu cliente por WhatsApp.</p>
-            <button type="button" className="mt-2.5 w-full rounded-lg bg-[#25D366] text-white text-[11px] font-semibold py-2 flex items-center justify-center gap-1.5 font-sans">
+            <button type="button" className="mt-2.5 w-full rounded-lg bg-[#167F3D] text-white text-[11px] font-semibold py-2 flex items-center justify-center gap-1.5 font-sans">
               <IconoWhatsApp className="w-3.5 h-3.5" color="#fff" /> Enviar recordatorio
             </button>
           </div>

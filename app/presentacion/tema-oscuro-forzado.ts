@@ -25,7 +25,12 @@ export const TEMA_OSCURO_FORZADO: CSSProperties = {
   "--c-text": "#F8FAFC",
   "--c-text2": "#CBD5E1",
   "--c-text3": "#94A3B8",
-  "--c-text4": "#64748B",
+  // Más claro que el --c-text4 real del dashboard (#64748B): ese valor no
+  // llega al contraste mínimo AA (4.5:1) contra los fondos oscuros propios
+  // de esta demo/landing — Lighthouse lo marcó. Como esta constante solo
+  // pisa las variables --c-* dentro de /presentacion (nunca el :root real
+  // de globals.css), este cambio no afecta al dashboard de verdad.
+  "--c-text4": "#829AB1",
   "--c-accent": "#3B82F6",
   "--c-primary": "#38BDF8",
   "--c-primary-hover": "#0EA5E9",
