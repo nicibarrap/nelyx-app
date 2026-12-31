@@ -46,7 +46,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-white"
-              style={{ background: "#25D366" }}
+              style={{ background: "#167F3D" }}
             >
               💬 Crear mi cuenta real
             </a>

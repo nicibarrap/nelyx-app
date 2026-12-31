@@ -32,12 +32,25 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // Fuerza HTTPS en visitas futuras durante 2 años, incluidos
           // subdominios — Vercel ya sirve todo por HTTPS, esto solo evita
-          // que un navegador intente por HTTP alguna vez.
-          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          // que un navegador intente por HTTP alguna vez. La directiva
+          // "preload" acá solo deja la cabecera lista — no inscribe el
+          // dominio en la lista precargada de los navegadores (eso es un
+          // trámite aparte en hstspreload.org, y es muy difícil de revertir
+          // una vez hecho, así que se deja para cuando el dueño lo pida
+          // explícitamente).
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           // Cámara: se necesita (self) para el escáner de código de
           // barras — el resto de permisos del navegador que la app no usa
           // quedan desactivados por defecto.
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), usb=()" },
+          // Aísla la pestaña de otras páginas que intenten abrirla como
+          // popup o referenciarla vía window.opener (reduce superficie de
+          // ataques tipo Spectre y de "reverse tabnabbing"). Se usa
+          // "same-origin-allow-popups" en vez de "same-origin" a propósito:
+          // la app abre popups propios hacia WhatsApp/Gmail (window.open)
+          // y esta variante no corta la relación opener<->popup en esos
+          // casos, solo aísla a la app de ventanas de OTROS orígenes.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
         ],
       },
     ]

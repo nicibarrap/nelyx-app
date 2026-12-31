@@ -64,7 +64,7 @@ export default function PaginaPrecios() {
         <div className="w-full max-w-md mt-10 rounded-3xl border p-6 sm:p-8" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(56,189,248,0.3)" }}>
           <p className="text-sm font-semibold" style={{ color: "#38BDF8" }}>Plan mensual</p>
           <p className="font-heading text-2xl font-bold text-white mt-1">Primer mes gratis</p>
-          <p className="text-xs mt-1" style={{ color: "#64748B" }}>Sin tarjeta de crédito. Después, un valor mensual simple.</p>
+          <p className="text-xs mt-1" style={{ color: "#829AB1" }}>Sin tarjeta de crédito. Después, un valor mensual simple.</p>
 
           <ul className="mt-6 space-y-3">
             {INCLUIDO.map((item) => (
@@ -79,7 +79,7 @@ export default function PaginaPrecios() {
             target="_blank"
             rel="noopener noreferrer"
             className="cta-glow-verde mt-7 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white text-center transition-transform active:scale-[0.98]"
-            style={{ background: "#25D366" }}
+            style={{ background: "#167F3D" }}
           >
             💬 Consultar el valor por WhatsApp
           </a>

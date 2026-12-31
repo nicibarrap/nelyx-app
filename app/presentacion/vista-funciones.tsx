@@ -212,15 +212,21 @@ export function VistaFunciones() {
         {/* Puntos de progreso — solo debajo de lg (donde está el
             carrusel), clicables para saltar directo a un slide igual que
             tocando su pestaña. */}
-        <div className="flex lg:hidden justify-center gap-1.5 mt-5">
+        <div className="flex lg:hidden justify-center mt-5">
           {FUNCIONES.map((f, idx) => (
+            // El punto visual sigue midiendo 6px (w-1.5 h-1.5), pero el
+            // <button> que lo envuelve mide 24x24 — el mínimo de WCAG 2.5.8
+            // para el área táctil, que Lighthouse marcó como insuficiente
+            // cuando el botón y el punto eran del mismo tamaño.
             <button
               key={f.id}
               type="button"
               aria-label={`Ir a ${f.label}`}
               onClick={() => setActivaIdx(idx)}
-              className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === activaIdx ? "bg-blue-600" : "bg-[#CBD5E1]"}`}
-            />
+              className="w-6 h-6 shrink-0 flex items-center justify-center"
+            >
+              <span className={`block w-1.5 h-1.5 rounded-full transition-colors ${idx === activaIdx ? "bg-blue-600" : "bg-[#CBD5E1]"}`} />
+            </button>
           ))}
         </div>
 

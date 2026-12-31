@@ -63,7 +63,7 @@ function MockupCelular() {
         <div className="grid grid-cols-2 gap-1.5 px-3">
           {KPIS_CELULAR.map((k) => (
             <div key={k.label} className="rounded-lg p-1.5" style={{ background: "rgba(255,255,255,0.04)" }}>
-              <p className="text-[7px] truncate" style={{ color: "#64748B" }}>{k.label}</p>
+              <p className="text-[7px] truncate" style={{ color: "#829AB1" }}>{k.label}</p>
               <p className="text-[10px] font-bold text-white truncate tabular-nums">{k.valor}</p>
               <p className="text-[7px] font-semibold tabular-nums" style={{ color: k.color }}>{k.pct}</p>
             </div>
@@ -76,7 +76,7 @@ function MockupCelular() {
             <span
               key={t}
               className="flex-1 text-center text-[6px] font-medium py-1 rounded-md truncate"
-              style={i === 0 ? { background: "rgba(56,189,248,0.15)", color: "#38BDF8" } : { color: "#64748B" }}
+              style={i === 0 ? { background: "rgba(56,189,248,0.15)", color: "#38BDF8" } : { color: "#829AB1" }}
             >
               {t}
             </span>
@@ -100,7 +100,7 @@ function MockupCelular() {
             el recorte del mockup de referencia en vez de agregar contenido
             nuevo que nunca se termina de ver. */}
         <div className="px-3 pt-2.5 pb-6 overflow-hidden" style={{ maxHeight: 22 }}>
-          <p className="text-[7px]" style={{ color: "#64748B" }}>Gastos del mes</p>
+          <p className="text-[7px]" style={{ color: "#829AB1" }}>Gastos del mes</p>
         </div>
 
         {/* Home indicator */}
@@ -138,7 +138,7 @@ export function DispositivosMockup() {
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: "#F87171" }} />
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: "#FBBF24" }} />
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: "#4ADE80" }} />
-          <span className="ml-2 px-3 py-0.5 rounded-md text-[10px] truncate" style={{ background: "rgba(255,255,255,0.06)", color: "#64748B" }}>
+          <span className="ml-2 px-3 py-0.5 rounded-md text-[10px] truncate" style={{ background: "rgba(255,255,255,0.06)", color: "#829AB1" }}>
             app.nelyx.cl
           </span>
         </div>
@@ -153,7 +153,7 @@ export function DispositivosMockup() {
               <div
                 key={m.label}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[10px] md:text-[11px]"
-                style={m.activo ? { background: "rgba(56,189,248,0.12)", color: "#38BDF8" } : { color: "#64748B" }}
+                style={m.activo ? { background: "rgba(56,189,248,0.12)", color: "#38BDF8" } : { color: "#829AB1" }}
               >
                 <span className="w-3 text-center shrink-0">{m.icon}</span>
                 <span className="truncate">{m.label}</span>
