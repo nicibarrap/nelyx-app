@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     siteName: "Nelyx",
     locale: "es_CL",
     type: "website",
-    images: [{ url: "/nelyx-logo-full.png", width: 1024, height: 1024, alt: "Nelyx" }],
+    images: [{ url: "/og-nelyx.png", width: 1200, height: 630, alt: "Nelyx" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: TITULO_SEO,
     description: DESCRIPCION,
-    images: ["/nelyx-logo-full.png"],
+    images: ["/og-nelyx.png"],
   },
 }
 
