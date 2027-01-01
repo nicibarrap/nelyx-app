@@ -40,13 +40,21 @@ export const metadata: Metadata = {
     siteName: "Nelyx",
     locale: "es_CL",
     type: "website",
-    images: [{ url: "/nelyx-logo-full.png", width: 1024, height: 1024, alt: "Nelyx" }],
+    // nelyx-logo-full.png (el usado antes acá) es el isotipo blanco
+    // transparente pensado para fondos oscuros — como vista previa de link
+    // (WhatsApp, etc.) se renderiza sobre una tarjeta blanca, así que
+    // quedaba casi invisible (texto blanco sobre blanco). og-nelyx.png es
+    // una versión aparte: el mismo isotipo compuesto sobre el fondo oscuro
+    // real de la marca (#0B1220, el --c-bg del dashboard), en el tamaño
+    // 1200x630 que WhatsApp/Facebook/LinkedIn esperan para mostrarla a
+    // ancho completo en vez de recortada.
+    images: [{ url: "/og-nelyx.png", width: 1200, height: 630, alt: "Nelyx" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: TITULO_SOCIAL,
     description: DESCRIPCION,
-    images: ["/nelyx-logo-full.png"],
+    images: ["/og-nelyx.png"],
   },
 }
 
